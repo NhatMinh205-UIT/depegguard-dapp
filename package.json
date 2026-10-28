@@ -1,0 +1,9 @@
+{
+  "name": "depegguard-dapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chỉ dùng để lấy mã nguồn OpenZeppelin khi compile contract. Logic DApp nằm ở Python (Web3.py + Flask).",
+  "dependencies": {
+    "@openzeppelin/contracts": "5.0.2"
+  }
+}

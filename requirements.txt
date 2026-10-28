@@ -1,0 +1,11 @@
+# DepegGuard DApp — phụ thuộc Python
+web3==8.0.0            # tương tác chuỗi (Web3.py) — yêu cầu của rubric
+py-solc-x==2.0.3       # compile Solidity từ Python (tải solc tự động)
+eth-account>=0.13      # ký giao dịch
+flask==3.1.3           # frontend DApp
+cryptography>=43       # AES-256-GCM + RSA (mã hóa I/O nhạy cảm)
+requests>=2.32         # gọi API Pinata (IPFS)
+python-dotenv>=1.0     # đọc .env
+pytest>=8.0            # test
+eth-tester>=0.12       # chuỗi EVM cục bộ để test không cần mạng (tùy chọn)
+py-evm>=0.10           # backend cho eth-tester

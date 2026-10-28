@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Công bố cảnh báo depeg</h1>
+  <form method="post" action="/publish" enctype="multipart/form-data">
+    <p>Coin:
+      <select name="coin">
+        {% for c in ["USDC","USDT","DAI","UST","LUSD","FRAX","USDe"] %}<option>{{ c }}</option>{% endfor %}
+      </select></p>
+    <p>Thời điểm dự báo (unix giây): <input name="prediction_time" type="number"></p>
+    <p>Horizon:
+      <select name="horizon"><option>1</option><option>6</option><option>24</option></select></p>
+    <p>Hướng:
+      <select name="direction"><option value="0">Down (&lt;1$)</option><option value="1">Up (&gt;1$)</option></select></p>
+    <p>Xác suất (bps 0–10000): <input name="prob_bps" type="number" min="0" max="10000"></p>
+    <p>Báo cáo PDF: <input name="report_pdf" type="file" accept="application/pdf"></p>
+    <p>Biểu đồ PNG: <input name="chart_png" type="file" accept="image/png"></p>
+    <p>Ghi chú nhạy cảm (sẽ mã hóa AES+RSA): <input name="note"></p>
+    <button type="submit">Gửi giao dịch</button>
+  </form>
+  <!-- TODO: routes.publish() xử lý upload IPFS + mã hóa + send_tx publishAlert -->
+</div>
+{% endblock %}
