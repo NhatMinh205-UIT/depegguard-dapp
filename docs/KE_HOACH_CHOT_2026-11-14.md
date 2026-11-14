@@ -11,12 +11,14 @@
 > và hôm nay gõ cái gì. Xong §0 thì sang §3.1 lấy chữ ký hàm phần của bạn.
 >
 > Bản này gộp hai lộ trình đã bàn, giữ phần khung Flask hiện có và sửa ba điểm kỹ thuật sai
-> ở phương án Alert Registry mở rộng (xem §2). Phần còn để trống: tên 4 thành viên (§4) và
-> các câu hỏi ở §9.
+> ở phương án Alert Registry mở rộng (xem §2). Phần còn để trống: các câu hỏi ở §9.
 
 ---
 
 ## 0. Bắt đầu từ đâu (ai mới pull repo về thì đọc hết mục này, khoảng 5 phút)
+
+**Ai là T mấy:** T1 = Minh · T2 = Bảo · T3 = Kiên · T4 = Đức. Tìm đúng chữ T của mình, mọi bảng
+bên dưới đều dùng T1–T4.
 
 Mục này trả lời ba câu: hệ thống chạy thế nào, bạn có phải chờ ai không, và tối nay/mai bạn
 gõ cái gì. Đọc xong thì sang §3.1 xem chữ ký hàm, rồi làm.
@@ -349,10 +351,10 @@ def decrypt_bundle(ct: bytes, wrapped_key: bytes, nonce: bytes, rsa_priv) -> byt
 
 | Người | Tên | Mục rubric | Việc chính | Tệp phụ trách |
 |---|---|---|---|---|
-| **T1** | _(điền)_ | **Mục 1 — Hợp đồng thông minh (10đ)** | `DepegRegistry.sol` đầy đủ; 6 ràng buộc §3.1; neo provenance; test; deploy Sepolia; viết mục "trình bày kỹ thuật ràng buộc" kèm ảnh tx revert | `contracts/DepegRegistry.sol`, `tests/test_contracts.py`, `scripts/compile.py`, `scripts/deploy.py` |
-| **T2** | _(điền)_ | **Mục 4 — NFT (10đ)** | `DepegEventCertificate.sol`; 3 nghiệp vụ token; kịch bản giao dịch demo; `sample_data/` 3 sự kiện × 3 định dạng — **`alerts.json` và 5 ảnh SHAP đã có sẵn trong repo, còn thiếu PDF**; **tạo khoá RPC mới + ví testnet**, giữ `.env` | `contracts/DepegEventCertificate.sol`, `scripts/seed_demo.py`, `scripts/interact.py`, `sample_data/`, `.env.example` |
-| **T3** | _(điền)_ | **Mục 2 — Web3.py / DApp (10đ)** | `send_tx`; 3 chức năng on-chain: `/publish` (ghi), `/alerts` (đọc), `/` (trạng thái + hộp minh bạch §7); AES-256-GCM + RSA-OAEP; tập chạy để lỗi tx khi demo ≤ 1 | `app/web3_client.py`, `app/routes.py`, `app/crypto.py`, `app/templates/*`, `scripts/gen_keys.py` |
-| **T4** | _(điền)_ | **Mục 3 — IPFS + RBAC (10đ)** và **chủ trì Mục 5 (10đ)** | `pin_file`/`pin_json`/`fetch`; RBAC kiểm `hasRole` trước khi phục vụ/giải mã; demo upload + retrieve; tổng hợp báo cáo, slide, video có caption | `app/ipfs.py`, `app/rbac.py`, `docs/DEMO_SCRIPT.md`, `docs/REPORT_CHECKLIST.md` |
+| **T1** | Minh | **Mục 1 — Hợp đồng thông minh (10đ)** | `DepegRegistry.sol` đầy đủ; 6 ràng buộc §3.1; neo provenance; test; deploy Sepolia; viết mục "trình bày kỹ thuật ràng buộc" kèm ảnh tx revert | `contracts/DepegRegistry.sol`, `tests/test_contracts.py`, `scripts/compile.py`, `scripts/deploy.py` |
+| **T2** | Bảo | **Mục 4 — NFT (10đ)** | `DepegEventCertificate.sol`; 3 nghiệp vụ token; kịch bản giao dịch demo; `sample_data/` 3 sự kiện × 3 định dạng — **`alerts.json` và 5 ảnh SHAP đã có sẵn trong repo, còn thiếu PDF**; **tạo khoá RPC mới + ví testnet**, giữ `.env` | `contracts/DepegEventCertificate.sol`, `scripts/seed_demo.py`, `scripts/interact.py`, `sample_data/`, `.env.example` |
+| **T3** | Kiên | **Mục 2 — Web3.py / DApp (10đ)** | `send_tx`; 3 chức năng on-chain: `/publish` (ghi), `/alerts` (đọc), `/` (trạng thái + hộp minh bạch §7); AES-256-GCM + RSA-OAEP; tập chạy để lỗi tx khi demo ≤ 1 | `app/web3_client.py`, `app/routes.py`, `app/crypto.py`, `app/templates/*`, `scripts/gen_keys.py` |
+| **T4** | Đức | **Mục 3 — IPFS + RBAC (10đ)** và **chủ trì Mục 5 (10đ)** | `pin_file`/`pin_json`/`fetch`; RBAC kiểm `hasRole` trước khi phục vụ/giải mã; demo upload + retrieve; tổng hợp báo cáo, slide, video có caption | `app/ipfs.py`, `app/rbac.py`, `docs/DEMO_SCRIPT.md`, `docs/REPORT_CHECKLIST.md` |
 
 **Đã chuyển `sample_data/` từ T4 sang T2** so với bản đề xuất: T4 đang gánh mục 3 cộng chủ trì
 mục 5 cộng video, mà mục 5 là 10 điểm hình thức, mất là mất oan. T2 đã cầm `seed_demo.py` nên
@@ -367,7 +369,7 @@ chính tả, caption, cỡ chữ (slide > 18pt, Word > 14pt), tương phản mà
 
 | Mốc | Việc | Ai |
 |---|---|---|
-| **14/11 tối** | Họp: điền tên vào §4, chốt các câu hỏi §9 | cả nhóm |
+| **14/11 tối** | Họp: chốt các câu hỏi §9 (tên đã điền ở §4) | cả nhóm |
 | **15–17/11** | T1 + T2 viết **chữ ký hàm** và contract biên dịch được (logic có thể `revert("TODO")`). T3 + T4 dựng môi trường, viết hàm thuần Python chưa cần chuỗi | T1, T2 / T3, T4 |
 | **18/11** | **ĐÓNG BĂNG GIAO DIỆN.** Chạy `compile.py`, push ABI vào `deployments/abi/`. Sau mốc này đổi chữ ký hàm phải báo cả nhóm | T1, T2 |
 | **18–23/11** | Cài đặt đầy đủ từng phần; test cục bộ (`tests/test_contracts.py` chạy xanh) | cả 4, song song |
