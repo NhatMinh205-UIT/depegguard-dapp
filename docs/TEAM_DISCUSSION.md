@@ -1,5 +1,9 @@
 # Điểm cần team thảo luận
 
+> **Phần lớn các điểm dưới đây ĐÃ CHỐT ngày 14/11** — xem `KE_HOACH_CHOT_2026-11-14.md`:
+> hướng là Alert Registry hai pha (§1), giữ NFT không thêm ERC-20 (§2.3), phân công ở §4.
+> Giữ tệp này làm biên bản bàn luận. Việc còn phải chốt trong họp: §9 của bản chốt.
+
 Repo này chỉ là khung. Trước khi viết code, nên chốt các điểm sau.
 
 ## 1. Rubric chấm gì

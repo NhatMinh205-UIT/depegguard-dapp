@@ -1,13 +1,17 @@
 # Đối chiếu Rubric ↔ Repo
 
-Mỗi mục rubric (10đ) → dự kiến nằm ở đâu. **Tất cả đang ở trạng thái chưa làm (chỉ có khung).** Cột "Ở đâu" là đề xuất.
+Mỗi mục rubric (10đ) → dự kiến nằm ở đâu. **Tất cả đang ở trạng thái chưa làm (chỉ có khung),
+trừ dữ liệu mẫu đã có thật ở `sample_data/`.**
+
+> **Nguồn sự thật của repo là `docs/KE_HOACH_CHOT_2026-11-14.md`.** Chỗ nào tệp này nói khác thì tin tệp đó.
+
 
 ## Mục 1 — Xây dựng & Triển khai Hợp đồng thông minh (10đ)
 
 | Yêu cầu | Ở đâu | Trạng thái |
 |---|---|---|
 | ≥3 nghiệp vụ chính | `contracts/DepegRegistry.sol`: `publishAlert` (công bố), `attestOutcome` (xác minh), `getAlert`/`getAlertsByCoin` (truy xuất) | ⬜ chưa làm |
-| ≥2 ràng buộc logic | (1) kiểm tra quyền: `onlyRole(PUBLISHER_ROLE)`, `onlyRole(VERIFIER_ROLE)`; (2) điều kiện hợp lệ: `probBps ≤ 10000`, coin ∈ tập cho phép, `horizon ∈ {1,6,24}`, chống trùng (`_usedKey`), không xác minh trước khi hết horizon | ⬜ chưa làm |
+| ≥2 ràng buộc logic | (1) kiểm tra quyền: `onlyRole(PUBLISHER_ROLE)`, `onlyRole(VERIFIER_ROLE)`; (2) điều kiện hợp lệ: `scoreE9 ≤ 1e9 && thetaE9 ≤ 1e9 && scoreE9 ≥ thetaE9`, coin ∈ tập cho phép, `horizon ∈ {1,6,24}`, chống trùng (`_seen`), không xác minh trước khi hết horizon — 6 ràng buộc đầy đủ ở §3.1 bản chốt | ⬜ chưa làm |
 | Deploy + test testnet | `scripts/deploy.py` (Sepolia), `tests/test_contracts.py` | ⬜ chưa làm |
 | Minh hoạ chức năng | `docs/ARCHITECTURE.md`, `docs/DEMO_SCRIPT.md` | ⬜ chưa làm |
 

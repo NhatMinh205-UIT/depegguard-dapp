@@ -1,6 +1,7 @@
 # Cài đặt chi tiết
 
-> **ĐỀ XUẤT — chưa chốt.** Nội dung dưới đây là hướng gợi ý để team thảo luận, chưa phải quyết định.
+> **Nguồn sự thật của repo là `docs/KE_HOACH_CHOT_2026-11-14.md`** (hướng đã chốt ngày 14/11).
+> Tệp này viết trước khi chốt; chỗ nào khác thì tin bản kế hoạch chốt.
 
 
 ## 1. Môi trường
@@ -39,6 +40,30 @@ python scripts/compile.py        # ghi build/DepegRegistry.json, DepegEventCerti
 **Compile offline / bị chặn tải solc:** nếu `binaries.soliditylang.org` bị chặn, cài solc
 qua npm (`npm i solc@0.8.24`) và compile bằng node, hoặc tải solc thủ công rồi
 `solcx.import_installed_solc()`. Trên máy cá nhân có internet thì `compile.py` chạy thẳng.
+
+## 5b. Test cục bộ, KHÔNG cần testnet (làm cái này trước)
+
+`requirements.txt` đã có `eth-tester` + `py-evm`: một blockchain giả chạy ngay trong tiến trình
+Python. Không cần RPC key, không cần faucet, không cần đợi block. Deploy mất khoảng một giây và
+có sẵn 10 ví đầy ETH giả.
+
+```python
+from web3 import Web3
+w3 = Web3(Web3.EthereumTesterProvider())
+admin, publisher, verifier = w3.eth.accounts[:3]
+assert w3.is_connected()
+```
+
+```bash
+pytest tests/ -v
+```
+
+Dùng cái này cho toàn bộ quá trình phát triển từ 18/11. **Sepolia (mục 6) chỉ để chụp ảnh
+Etherscan cho báo cáo** vì rubric đòi testnet — logic phải xanh trên `eth-tester` trước đã.
+
+Lưu ý: `block.timestamp` của `eth-tester` là thời gian thật của máy, nên ràng buộc
+"không xác minh trước khi hết horizon" test được bằng cách truyền `predTs` ở tương lai và
+kiểm giao dịch bị revert.
 
 ## 6. Deploy
 

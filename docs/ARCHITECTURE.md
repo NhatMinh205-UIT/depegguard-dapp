@@ -1,6 +1,9 @@
 # Kiến trúc DepegGuard DApp
 
-> **ĐỀ XUẤT — chưa chốt.** Nội dung dưới đây là hướng gợi ý để team thảo luận, chưa phải quyết định.
+> **Viết trước khi chốt — đã được `docs/KE_HOACH_CHOT_2026-11-14.md` thay thế ở phần chữ ký hàm
+> và luồng dữ liệu.** Chỗ nào khác thì tin bản kế hoạch chốt. Tệp này giữ lại vì phần bảng thành
+> phần và phần "vì sao tách hai contract" vẫn đúng. Đã sửa ngày 14/11 cho khớp §3.1 và §0 của
+> bản chốt.
 
 
 ## Thành phần
@@ -16,16 +19,23 @@
 
 ## Luồng dữ liệu
 
-1. **Sinh cảnh báo (off-chain).** Mô hình ML (repo `data_v2`) xuất: coin, thời điểm,
-   horizon (1/6/24h), hướng (down/up), xác suất. Đóng gói bằng chứng: report PDF,
-   biểu đồ PNG, feature JSON.
-2. **Mã hóa + IPFS.** Trường nhạy cảm (ghi chú nội bộ, danh tính analyst) mã hóa bằng
-   AES-256-GCM; khóa AES bọc bằng RSA-OAEP với public key verifier. Toàn bộ metadata
-   (gồm CID của PDF/PNG) pin lên IPFS → nhận `evidenceCid`.
-3. **Công bố on-chain.** Ví PUBLISHER gọi `publishAlert(coin, time, horizon, dir, probBps,
-   evidenceCid)`. Contract kiểm ràng buộc, lưu `Alert`, phát event `AlertPublished`.
-4. **Xác minh.** Sau khi hết horizon, ví VERIFIER gọi `attestOutcome(id, outcome)`
-   (ConfirmedDepeg / NoDepeg). Không ai xác minh được trước khi hết cửa sổ.
+1. **Sinh cảnh báo (off-chain) — ĐÃ XONG.** Mô hình ML (repo `depegguard-ml`, đã đóng băng)
+   đã xuất sẵn 14 dòng cảnh báo ra `sample_data/alerts.json`: coin, `predTs` (thời điểm dự báo,
+   **không** phải onset của sự kiện), horizon (1/6/24h), hướng, `scoreE9`/`thetaE9`,
+   `devSignedBps`, `realizedDevBps`. Không ai phải chạy lại mô hình.
+2. **Mã hóa + IPFS.** Mã hoá đúng ba thứ: `audit_report.pdf`, hình SHAP, `shap_top10.json` —
+   bằng AES-256-GCM, một khoá ngẫu nhiên cho mỗi cảnh báo; khoá AES bọc bằng RSA-OAEP (SHA-256)
+   với public key verifier, để base64 trong `manifest.json` ở trường `wrappedKeys`.
+   `manifest.json` **để nguyên không mã hoá** để người ngoài kiểm được hash. Ghim cả gói lên
+   IPFS → nhận `evidenceCid`. Chi tiết 4 bước: §0.2 của bản kế hoạch chốt.
+3. **Công bố on-chain.** Ví PUBLISHER gọi `publishAlert(coin, predTs, horizonH, dir, scoreE9,
+   thetaE9, devSignedBps, evidenceCid)`. Contract kiểm 6 ràng buộc, lưu `Alert`, phát event
+   `AlertPublished`. (Trường `probBps` ở bản cũ đã bỏ: ngưỡng ở FPR 1% chỉ 0,15–0,34 bps nên
+   làm tròn về 0 — xem §3.1 bản chốt.)
+4. **Xác minh.** Sau khi hết horizon, ví VERIFIER gọi `attestOutcome(alertId, realizedDevBps)`;
+   hợp đồng tự chấm `ConfirmedDepeg` / `NoDepeg` theo ngưỡng 100 bps. Số `realizedDevBps` lấy
+   sẵn từ `alerts.json`. Không ai xác minh được trước khi hết cửa sổ — nhưng vì demo phát lại
+   sự kiện 2022/2023 nên điều kiện này luôn thoả ngay, phải ghi rõ là replay (§3.1 bản chốt).
 5. **NFT chứng nhận.** Với cảnh báo `ConfirmedDepeg`, MINTER gọi `mintCertificate(to,
    alertId, tokenURI=ipfs://metadata)`; rồi `linkCertificate(alertId, tokenId)` gắn NFT
    vào cảnh báo.

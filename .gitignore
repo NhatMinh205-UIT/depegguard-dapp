@@ -16,8 +16,11 @@ venv/
 
 # Build artifacts
 build/
+# sepolia.json bi loai (co the chua key) - xem muc 0.5 ke hoach chot
 deployments/*.json
 !deployments/.gitkeep
+# ABI PHAI commit: ca nhom dung chung, T3 va T4 can de goi ham
+!deployments/abi/
 
 # IPFS / tạm
 .ipfs_cache/

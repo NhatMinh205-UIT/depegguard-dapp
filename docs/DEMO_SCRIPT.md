@@ -1,6 +1,7 @@
 # Kịch bản demo (cho mục 5 — Thuyết trình)
 
-> **ĐỀ XUẤT — chưa chốt.** Nội dung dưới đây là hướng gợi ý để team thảo luận, chưa phải quyết định.
+> **Nguồn sự thật của repo là `docs/KE_HOACH_CHOT_2026-11-14.md`** (hướng đã chốt ngày 14/11).
+> Tệp này viết trước khi chốt; chỗ nào khác thì tin bản kế hoạch chốt.
 
 
 Mục tiêu: trong một lần chạy, chạm đủ 4 mục kỹ thuật của rubric. Quay màn hình có caption.

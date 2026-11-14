@@ -3,6 +3,10 @@
 Ngày lập: 14/11/2026, cho cuộc họp tối cùng ngày. Thư mục: `E:\BlockChains\depegguard-dapp\depegguard-dapp\`.
 Cơ sở: khung repo hiện có (commit `3376df2` "Initial skeleton") và rubric của bộ môn (5 mục × 10 điểm).
 
+> **ĐÃ BỊ THAY THẾ — đọc `KE_HOACH_CHOT_2026-11-14.md`, không làm theo tệp này.**
+> Giữ lại làm bản đề xuất gốc để đối chiếu. Phân công thật ở §4 bản chốt, chữ ký hàm ở §3.1
+> (bản này còn ghi `probBps`, đã bỏ).
+>
 > **Trạng thái: ĐỀ XUẤT, chưa chốt.** Các ngày mốc và việc của từng người là gợi ý để nhóm sửa trong cuộc họp. Hướng Alert Registry cũng đang ở mức đề xuất (xem `TEAM_DISCUSSION.md`).
 
 ## 1. Khung hiện có (đã kiểm trên máy)

@@ -7,5 +7,5 @@ cryptography>=43       # AES-256-GCM + RSA (mã hóa I/O nhạy cảm)
 requests>=2.32         # gọi API Pinata (IPFS)
 python-dotenv>=1.0     # đọc .env
 pytest>=8.0            # test
-eth-tester>=0.12       # chuỗi EVM cục bộ để test không cần mạng (tùy chọn)
-py-evm>=0.10           # backend cho eth-tester
+eth-tester>=0.12.0b1   # bản beta, phải ghi "b1" thì pip mới chịu cài
+py-evm>=0.10.0b1       # chạy chain giả trên máy để test
