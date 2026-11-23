@@ -1,11 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h1>Trạng thái hệ thống cảnh báo depeg</h1>
-  <p>Tổng số cảnh báo on-chain: <strong>{{ total }}</strong></p>
-  <!-- TODO: hiển thị stats: pending / confirmed depeg / no depeg từ routes.index() -->
-  <p>Pending: {{ stats.get('pending','—') }} ·
-     Confirmed depeg: {{ stats.get('confirmed','—') }} ·
-     No depeg: {{ stats.get('no_depeg','—') }}</p>
+  <h1>Sổ cảnh báo depeg có kiểm chứng</h1>
+  <p class="muted">Ghi lại cả cảnh báo đúng lẫn sai, neo vào mã nguồn và dữ liệu đã đóng băng.
+    Hợp đồng không chạy mô hình; nó chỉ lưu cảnh báo, kết quả hậu nghiệm và băm của mã/dữ liệu.</p>
+  <div class="grid">
+    <div class="stat"><span class="muted">Tổng cảnh báo</span><strong>{{ total }}</strong></div>
+    <div class="stat"><span class="muted">Chờ xác minh</span><strong>{{ stats.pending }}</strong></div>
+    <div class="stat"><span class="muted">ConfirmedDepeg</span><strong>{{ stats.confirmed }}</strong></div>
+    <div class="stat"><span class="muted">NoDepeg (báo sai)</span><strong>{{ stats.no_depeg }}</strong></div>
+  </div>
+  <p class="muted">Theo coin:
+    {% for c, n in stats.by_coin.items() %}{{ c }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% if source.mode == 'sample' %}
+  <p class="muted">Ở chế độ dữ liệu mẫu, cột kết quả là kết quả <em>kỳ vọng</em> theo realizedDevBps, chưa phải attest on-chain.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Minh bạch học thuật</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Trường</th><th>Giá trị</th><th>Nguồn</th></tr>
+    <tr><td>code_tree_sha256</td><td class="mono">{{ provenance.codeTreeSha256 }}</td>
+        <td>{{ 'getProvenance() on-chain' if provenance.fromChain else 'alerts.json (chưa on-chain)' }}</td></tr>
+    <tr><td>xy_sha256</td><td class="mono">{{ provenance.xySha256 }}</td>
+        <td>{{ 'getProvenance() on-chain' if provenance.fromChain else 'alerts.json (chưa on-chain)' }}</td></tr>
+    {% for name, value, src in transparency %}
+    <tr><td>{{ name }}</td><td>{{ value }}</td><td class="muted">{{ src }}</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="muted">{{ coverage.note }}</p>
+  <p class="muted"><strong>Phát lại sự kiện lịch sử:</strong> các cảnh báo demo là sự kiện 2022/2023, nên điều kiện
+    "chỉ xác minh sau khi hết horizon" luôn thoả ngay. Ràng buộc này được chứng minh qua test, không qua bản demo.</p>
 </div>
 {% endblock %}
