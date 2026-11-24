@@ -1,23 +1,124 @@
 {% extends "base.html" %}
+{% block title %}Công bố{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Công bố cảnh báo depeg</h1>
-  <form method="post" action="/publish" enctype="multipart/form-data">
-    <p>Coin:
-      <select name="coin">
-        {% for c in ["USDC","USDT","DAI","UST","LUSD","FRAX","USDe"] %}<option>{{ c }}</option>{% endfor %}
-      </select></p>
-    <p>Thời điểm dự báo (unix giây): <input name="prediction_time" type="number"></p>
-    <p>Horizon:
-      <select name="horizon"><option>1</option><option>6</option><option>24</option></select></p>
-    <p>Hướng:
-      <select name="direction"><option value="0">Down (&lt;1$)</option><option value="1">Up (&gt;1$)</option></select></p>
-    <p>Xác suất (bps 0–10000): <input name="prob_bps" type="number" min="0" max="10000"></p>
-    <p>Báo cáo PDF: <input name="report_pdf" type="file" accept="application/pdf"></p>
-    <p>Biểu đồ PNG: <input name="chart_png" type="file" accept="image/png"></p>
-    <p>Ghi chú nhạy cảm (sẽ mã hóa AES+RSA): <input name="note"></p>
-    <button type="submit">Gửi giao dịch</button>
-  </form>
-  <!-- TODO: routes.publish() xử lý upload IPFS + mã hóa + send_tx publishAlert -->
+{% set f = form if form is defined and form else {} %}
+{% macro val(name, sample_key) -%}
+  {%- if f.get(name) is not none and f.get(name) != '' -%}{{ f.get(name) }}
+  {%- elif selected -%}{{ selected[sample_key] }}{%- endif -%}
+{%- endmacro %}
+<style>
+  .steps { margin:0; padding:0; list-style:none; counter-reset:s; }
+  .steps li { counter-increment:s; position:relative; padding:0 0 14px 38px; color:var(--fg-2); font-size:.92rem; }
+  .steps li::before { content:counter(s); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%;
+                      display:grid; place-items:center; font-size:.8rem; font-weight:700; background:var(--accent-bg); color:var(--accent-2); }
+  .steps li b { color:var(--fg); }
+  .picker { display:flex; gap:8px; }
+  .picker select { flex:1; }
+  .result dl { display:grid; grid-template-columns:110px 1fr; gap:8px 12px; margin:0; font-size:.92rem; }
+  .result dt { color:var(--muted); }
+  .result dd { margin:0; }
+  .section-label { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:4px 0 12px; }
+</style>
+
+<div class="page-head">
+  <div>
+    <h1>Công bố cảnh báo</h1>
+    <p class="lead">Gọi <code>publishAlert</code> bằng ví PUBLISHER. Chọn một dòng có sẵn trong <code>alerts.json</code> để không phải gõ tay số liệu.</p>
+  </div>
+</div>
+
+{% if result %}
+<div class="card card-pad result" style="margin-bottom:16px; border-color:color-mix(in srgb, var(--ok) 40%, var(--line))">
+  <h2 style="margin-bottom:12px">✓ Đã ghi lên chuỗi</h2>
+  <dl>
+    <dt>alertId</dt><dd><b>#{{ result.alertId }}</b> · <a href="/alerts">xem trong danh sách →</a></dd>
+    <dt>Giao dịch</dt><dd class="mono break">{% if result.explorerUrl %}<a href="{{ result.explorerUrl }}" target="_blank" rel="noopener">{{ result.txHash }}</a>{% else %}{{ result.txHash }}{% endif %}</dd>
+    <dt>Block / gas</dt><dd>{{ result.block }} · {{ result.gasUsed }} gas</dd>
+  </dl>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <form method="get" action="/publish" class="picker" style="width:100%">
+        <select id="localId" name="localId" aria-label="Chọn sẵn từ alerts.json">
+          <option value="">— Nhập tay —</option>
+          {% for s in samples %}
+          <option value="{{ s.localId }}" {% if selected and selected.localId == s.localId %}selected{% endif %}>
+            #{{ s.localId }} · {{ s.coin }} {{ s.dir }} {{ s.horizonH }}h · {{ s.predTsUtc[:16]|replace('T', ' ') }} · {{ s.expectedOutcome }}
+          </option>
+          {% endfor %}
+        </select>
+        <button class="btn ghost" type="submit">Điền form</button>
+      </form>
+    </div>
+
+    <form method="post" action="/publish" class="card-pad">
+      <input type="hidden" name="local_id" value="{{ selected.localId if selected }}">
+      <div class="section-label">Tham số publishAlert</div>
+      <div class="form-grid">
+        <div><label class="field" for="coin">Coin</label>
+          <select id="coin" name="coin">
+            {% for c in COINS %}<option {% if val('coin','coin') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+          </select></div>
+        <div><label class="field" for="pred_ts">predTs</label>
+          <input id="pred_ts" name="pred_ts" type="number" value="{{ val('pred_ts','predTs') }}" required>
+          <div class="hint">Thời điểm dự báo (unix giây, UTC), không phải onset{% if selected %} · {{ selected.predTsUtc[:16]|replace('T', ' ') }} UTC{% endif %}</div></div>
+        <div><label class="field" for="horizon">Horizon</label>
+          <select id="horizon" name="horizon">
+            {% for h in HORIZONS %}<option value="{{ h }}" {% if val('horizon','horizonH')|string == h|string %}selected{% endif %}>{{ h }} giờ</option>{% endfor %}
+          </select></div>
+        <div><label class="field" for="direction">Hướng</label>
+          {% set d = val('direction','dir') %}
+          <select id="direction" name="direction">
+            <option value="0" {% if d in ['0','down'] %}selected{% endif %}>↓ Down (dưới 1$)</option>
+            <option value="1" {% if d in ['1','up'] %}selected{% endif %}>↑ Up (trên 1$)</option>
+          </select></div>
+        <div><label class="field" for="score_e9">scoreE9</label>
+          <input id="score_e9" name="score_e9" type="number" min="0" max="1000000000" value="{{ val('score_e9','scoreE9') }}" required>
+          <div class="hint">Điểm × 1e9</div></div>
+        <div><label class="field" for="theta_e9">thetaE9</label>
+          <input id="theta_e9" name="theta_e9" type="number" min="0" max="1000000000" value="{{ val('theta_e9','thetaE9') }}" required>
+          <div class="hint">Ngưỡng × 1e9 · phải ≤ scoreE9</div></div>
+        <div><label class="field" for="dev_signed_bps">devSignedBps</label>
+          <input id="dev_signed_bps" name="dev_signed_bps" type="number" value="{{ val('dev_signed_bps','devSignedBps') }}" required>
+          <div class="hint">Độ lệch giá tại predTs (bps)</div></div>
+        <div><label class="field" for="evidence_cid">evidenceCid</label>
+          <input id="evidence_cid" name="evidence_cid" value="{{ f.get('evidence_cid','') }}" placeholder="bafy… / Qm…">
+          <div class="hint">Để trống nếu tạo gói bằng chứng bên dưới</div></div>
+
+        <label class="check full"><input type="checkbox" name="build_evidence" value="1"
+            {% if not selected %}disabled{% endif %} {% if selected and not f.get('evidence_cid') %}checked{% endif %}>
+          <span><b>Mã hoá gói bằng chứng và ghim lên IPFS</b><br><span class="muted small">AES-256-GCM, khoá bọc RSA-OAEP cho verifier. Cần chọn một dòng mẫu.</span></span></label>
+        <label class="check danger full"><input type="checkbox" name="skip_checks" value="1">
+          <span><b>Bỏ kiểm tra phía app</b><br><span class="muted small">Chỉ dùng để demo giao dịch bị contract revert (tốn gas thật).</span></span></label>
+        <div class="full"><button class="btn block" type="submit">Gửi giao dịch publishAlert</button></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <h2 style="margin-bottom:14px">Điều gì xảy ra khi gửi</h2>
+      <ol class="steps">
+        <li><b>Kiểm phía app:</b> coin hợp lệ, horizon 1/6/24, score ≥ θ, có CID.</li>
+        <li><b>Chạy thử</b> bằng <code>eth_call</code>: contract sẽ từ chối thì báo lý do, không gửi, không tốn gas.</li>
+        <li><b>Ký và gửi</b> bằng ví PUBLISHER, chờ biên nhận.</li>
+        <li><b>Contract kiểm</b> role, khoảng điểm, horizon, coin, chống trùng, rồi phát event <code>AlertPublished</code>.</li>
+      </ol>
+    </div>
+    {% if selected %}
+    <div class="card card-pad">
+      <h2 style="margin-bottom:10px">Dòng #{{ selected.localId }}</h2>
+      <p class="small" style="margin:0">{{ selected.event|replace('_', ' ') }} · ô <code>{{ selected.cell }}</code> ·
+        {{ -selected.offsetHoursBeforeOnset }}h trước onset.<br>
+        Kết quả kỳ vọng sau khi xác minh: <span class="pill {{ selected.expectedOutcome }}">{{ selected.expectedOutcome }}</span>
+        <span class="muted">(lệch thực {{ selected.realizedDevBps }} bps)</span></p>
+    </div>
+    {% endif %}
+    <div class="callout"><b>Mỗi dòng chỉ công bố được một lần.</b> Contract chặn trùng (coin, predTs, horizon, hướng).
+      Trên Sepolia giao dịch là vĩnh viễn: dành dòng #7, #8, #5 cho buổi demo.</div>
+  </div>
 </div>
 {% endblock %}

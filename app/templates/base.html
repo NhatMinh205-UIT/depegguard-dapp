@@ -3,26 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}DepegGuard DApp{% endblock %}</title>
+  <title>{% block title %}DepegGuard{% endblock %} · DepegGuard</title>
   <style>
-    :root { --bg:#0f172a; --fg:#e2e8f0; --accent:#38bdf8; --card:#1e293b; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--fg); }
-    header { padding:16px 24px; background:var(--card); border-bottom:1px solid #334155; }
-    header a { color:var(--accent); margin-right:16px; text-decoration:none; }
-    main { max-width:900px; margin:0 auto; padding:24px 16px; }
-    .card { background:var(--card); border:1px solid #334155; border-radius:8px; padding:16px; margin-bottom:16px; }
-    table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:8px; border-bottom:1px solid #334155; }
-    input,select,button { padding:8px; border-radius:6px; border:1px solid #475569; background:#0b1220; color:var(--fg); }
-    button { background:var(--accent); color:#0b1220; border:none; font-weight:600; cursor:pointer; }
+    /* ---------- Màu: tối mặc định, sáng theo hệ điều hành ---------- */
+    :root {
+      --bg:#0b1020; --bg-2:#0f172a; --surface:#131b2e; --surface-2:#1a2438; --line:#26324a; --line-2:#334155;
+      --fg:#e6edf7; --fg-2:#b6c2d6; --muted:#8a98b0;
+      --accent:#5b8cff; --accent-2:#7aa2ff; --accent-bg:rgba(91,140,255,.12);
+      --ok:#34d399; --ok-bg:rgba(52,211,153,.12);
+      --warn:#fbbf24; --warn-bg:rgba(251,191,36,.12);
+      --bad:#f87171; --bad-bg:rgba(248,113,113,.12);
+      --info:#60a5fa; --info-bg:rgba(96,165,250,.12);
+      --radius:12px; --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.18);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:#f5f7fb; --bg-2:#eef2f8; --surface:#ffffff; --surface-2:#f6f8fc; --line:#e3e8f0; --line-2:#d5dce8;
+        --fg:#0f172a; --fg-2:#334155; --muted:#64748b;
+        --accent:#2f5bea; --accent-2:#1f46c8; --accent-bg:rgba(47,91,234,.08);
+        --ok:#047857; --ok-bg:#e7f7f0; --warn:#a16207; --warn-bg:#fdf4dc;
+        --bad:#b91c1c; --bad-bg:#fdecec; --info:#1d4ed8; --info-bg:#e8f0fe;
+        --shadow:0 1px 2px rgba(15,23,42,.06), 0 6px 20px rgba(15,23,42,.06);
+        color-scheme: light;
+      }
+    }
+
+    * { box-sizing:border-box; }
+    html { -webkit-text-size-adjust:100%; }
+    body { margin:0; font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+           background:var(--bg); color:var(--fg); }
+    a { color:var(--accent-2); text-decoration:none; } a:hover { text-decoration:underline; }
+    code,.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; }
+    .muted { color:var(--muted); } .small { font-size:.85rem; } .nowrap { white-space:nowrap; }
+    .break { word-break:break-all; }
+
+    /* ---------- Header ---------- */
+    .topbar { position:sticky; top:0; z-index:10; background:color-mix(in srgb, var(--bg) 85%, transparent);
+              backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line); }
+    .topbar-in { max-width:1180px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:10px; color:var(--fg); font-weight:700; letter-spacing:-.01em; font-size:1.05rem; }
+    .brand:hover { text-decoration:none; }
+    .brand svg { width:26px; height:26px; }
+    .brand small { display:block; font-weight:500; color:var(--muted); font-size:.72rem; letter-spacing:0; margin-top:-2px; }
+    nav.tabs { display:flex; gap:4px; }
+    nav.tabs a { color:var(--fg-2); padding:7px 12px; border-radius:8px; font-weight:500; font-size:.95rem; }
+    nav.tabs a:hover { background:var(--surface-2); text-decoration:none; color:var(--fg); }
+    nav.tabs a.active { background:var(--accent-bg); color:var(--accent-2); }
+    .netbadge { margin-left:auto; display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px;
+                border:1px solid var(--line-2); background:var(--surface); font-size:.85rem; color:var(--fg-2); }
+    .netbadge .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px var(--ok-bg); }
+    .netbadge.sample .dot { background:var(--warn); box-shadow:0 0 0 3px var(--warn-bg); }
+    .netbadge b { color:var(--fg); font-weight:600; }
+
+    /* ---------- Bố cục ---------- */
+    main { max-width:1180px; margin:0 auto; padding:28px 20px 48px; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+    h1 { font-size:1.75rem; line-height:1.2; margin:0; letter-spacing:-.02em; }
+    h2 { font-size:1.1rem; margin:0; letter-spacing:-.01em; }
+    .lead { color:var(--fg-2); margin:6px 0 0; max-width:720px; }
+    .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .card-pad { padding:20px; }
+    .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+    .stack > * + * { margin-top:16px; }
+    .grid-2 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:16px; }
+    @media (max-width:900px) { .grid-2 { grid-template-columns:1fr; } }
+
+    /* ---------- Thông báo ---------- */
+    .flash { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:10px; margin-bottom:12px;
+             background:var(--info-bg); border:1px solid color-mix(in srgb, var(--info) 35%, transparent); color:var(--fg); }
+    .flash::before { content:"ℹ"; font-weight:700; color:var(--info); }
+    .flash.ok { background:var(--ok-bg); border-color:color-mix(in srgb, var(--ok) 35%, transparent); }
+    .flash.ok::before { content:"✓"; color:var(--ok); }
+    .flash.error { background:var(--bad-bg); border-color:color-mix(in srgb, var(--bad) 35%, transparent); }
+    .flash.error::before { content:"!"; color:var(--bad); }
+    .callout { padding:12px 14px; border-radius:10px; background:var(--warn-bg); border:1px solid color-mix(in srgb, var(--warn) 35%, transparent); color:var(--fg); font-size:.92rem; }
+    .callout b { color:var(--warn); }
+
+    /* ---------- Nhãn ---------- */
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:.8rem; font-weight:600; white-space:nowrap; }
+    .pill::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .pill.ConfirmedDepeg { background:var(--bad-bg); color:var(--bad); }
+    .pill.NoDepeg { background:var(--info-bg); color:var(--info); }
+    .pill.Pending { background:var(--warn-bg); color:var(--warn); }
+    .tag { display:inline-block; padding:2px 8px; border-radius:6px; font-size:.78rem; font-weight:600; background:var(--surface-2); border:1px solid var(--line-2); color:var(--fg-2); }
+    .coin { font-weight:700; color:var(--fg); }
+
+    /* ---------- Bảng ---------- */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.93rem; }
+    th { text-align:left; font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
+         padding:10px 14px; border-bottom:1px solid var(--line); background:var(--surface-2); white-space:nowrap; }
+    td { padding:12px 14px; border-bottom:1px solid var(--line); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tbody tr:hover td { background:color-mix(in srgb, var(--surface-2) 60%, transparent); }
+    .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+    /* ---------- Form ---------- */
+    label.field { display:block; font-size:.85rem; font-weight:600; color:var(--fg-2); margin-bottom:6px; }
+    .hint { font-size:.78rem; color:var(--muted); margin-top:4px; }
+    input,select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line-2); background:var(--bg-2); color:var(--fg); font:inherit; }
+    input:focus,select:focus { outline:2px solid var(--accent); outline-offset:1px; border-color:transparent; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .form-grid .full { grid-column:1/-1; }
+    @media (max-width:640px) { .form-grid { grid-template-columns:1fr; } }
+    .check { display:flex; gap:10px; align-items:flex-start; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); cursor:pointer; }
+    .check input { width:18px; height:18px; margin-top:2px; accent-color:var(--accent); flex:none; }
+    .check.danger { border-color:color-mix(in srgb, var(--bad) 30%, var(--line)); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:8px; border:1px solid transparent;
+           background:var(--accent); color:#fff; font-family:inherit; font-size:.95rem; font-weight:600; line-height:1; cursor:pointer; white-space:nowrap; }
+    .btn:hover { filter:brightness(1.08); text-decoration:none; }
+    .btn.ghost { background:transparent; color:var(--fg-2); border-color:var(--line-2); }
+    .btn.sm { padding:7px 11px; font-size:.85rem; }
+    .btn.block { width:100%; padding:12px 16px; }
+    .inline-form { display:flex; gap:6px; align-items:center; }
+    .inline-form input { width:96px; padding:7px 9px; }
+
+    /* ---------- Footer ---------- */
+    footer { max-width:1180px; margin:0 auto; padding:0 20px 32px; color:var(--muted); font-size:.82rem; }
   </style>
 </head>
 <body>
-  <header>
-    <strong>DepegGuard</strong>
-    <a href="/">Trạng thái</a>
-    <a href="/alerts">Cảnh báo</a>
-    <a href="/publish">Công bố</a>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="/" aria-label="DepegGuard trang chủ">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5 4 5.5v6.2c0 4.6 3.3 8.7 8 9.8 4.7-1.1 8-5.2 8-9.8V5.5l-8-3Z" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.6"/>
+          <path d="m8.5 12.2 2.4 2.4 4.6-5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>DepegGuard<small>Sổ cảnh báo có kiểm chứng</small></span>
+      </a>
+      <nav class="tabs" aria-label="Điều hướng">
+        <a href="/" class="{{ 'active' if request.path == '/' }}">Tổng quan</a>
+        <a href="/alerts" class="{{ 'active' if request.path.startswith('/alerts') }}">Cảnh báo</a>
+        <a href="/publish" class="{{ 'active' if request.path.startswith('/publish') }}">Công bố</a>
+      </nav>
+      {% if source %}
+        {% if source.mode == 'chain' %}
+        <div class="netbadge" title="{{ source.label }}">
+          <span class="dot"></span><span>On-chain · <b>{{ source.network }}</b></span>
+          {% if source.explorer %}<a class="mono" href="{{ source.explorer }}/address/{{ source.address }}" target="_blank" rel="noopener">{{ source.address|short }}</a>
+          {% else %}<span class="mono">{{ source.address|short }}</span>{% endif %}
+        </div>
+        {% else %}
+        <div class="netbadge sample" title="{{ source.label }}"><span class="dot"></span><span><b>Dữ liệu mẫu</b> · chưa on-chain</span></div>
+        {% endif %}
+      {% endif %}
+    </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}" role="status"><div>{{ msg }}</div></div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    DepegGuard · Bài tập 10, Công nghệ Blockchain (UIT). Hợp đồng không chạy mô hình ML: chỉ lưu cảnh báo, kết quả hậu nghiệm và băm của mã/dữ liệu đã đóng băng.
+  </footer>
 </body>
 </html>
