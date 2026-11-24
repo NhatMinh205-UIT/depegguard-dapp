@@ -77,15 +77,15 @@ def _form(row, cid="bafy-demo"):
 def test_publish_then_attest_on_chain(client, chain):
     row = store.sample_row(8)  # ca NoDepeg thật: Terra down_6h tại −12h
     t = text(client.post("/publish", data=_form(row)))
-    assert "Đã công bố cảnh báo #0" in t and "0x" in t
+    assert "Đã công bố cảnh báo #1" in t and "0x" in t
 
     t = text(client.get("/alerts?coin=UST"))
     assert "On-chain" in t and "Pending" in t and 'value="-55"' in t  # gợi ý realizedDevBps
 
-    r = client.post("/attest/0", data={"coin": "UST", "realized_dev_bps": row["realizedDevBps"]},
+    r = client.post("/attest/1", data={"coin": "UST", "realized_dev_bps": row["realizedDevBps"]},
                     follow_redirects=True)
     t = text(r)
-    assert "Đã xác minh #0: NoDepeg" in t
+    assert "Đã xác minh #1: NoDepeg" in t
 
     t = text(client.get("/"))
     assert "<strong>1</strong>" in t  # tổng 1 cảnh báo on-chain

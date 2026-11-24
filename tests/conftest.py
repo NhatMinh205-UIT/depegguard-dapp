@@ -1,7 +1,8 @@
-"""Fixture dùng chung cho test của T3: chuỗi giả eth-tester + MockDepegRegistry.
+"""Fixture dùng chung cho test của T3: chuỗi giả eth-tester + DepegRegistry THẬT của T1.
 
-MockDepegRegistry (tests/fixtures/) chỉ làm đúng CHỮ KÝ §3.1 để kiểm lớp Python.
-Contract thật của T1 có test riêng ở tests/test_contracts.py.
+Cần build/DepegRegistry.json (abi + bytecode):  python scripts/compile.py
+Logic contract có test riêng của T1 ở tests/test_contracts.py; test của T3 kiểm lớp Python
+(web3_client, alert_store, routes) chạy đúng với contract đó.
 """
 import json
 import sys
@@ -12,29 +13,27 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-MOCK_SOL = ROOT / "tests" / "fixtures" / "MockDepegRegistry.sol"
+REGISTRY_BUILD = ROOT / "build" / "DepegRegistry.json"
 
 
 @pytest.fixture(scope="session")
-def mock_artifact():
-    solcx = pytest.importorskip("solcx")
-    if not any(str(v) == "0.8.24" for v in solcx.get_installed_solc_versions()):
-        pytest.skip("Chưa cài solc 0.8.24 (python -c \"import solcx; solcx.install_solc('0.8.24')\")")
-    out = solcx.compile_files([str(MOCK_SOL)], output_values=["abi", "bin"], solc_version="0.8.24", optimize=True)
-    art = next(v for k, v in out.items() if k.endswith(":MockDepegRegistry"))
-    return art["abi"], art["bin"]
+def registry_artifact():
+    if not REGISTRY_BUILD.exists():
+        pytest.fail("Thiếu build/DepegRegistry.json. Chạy: python scripts/compile.py", pytrace=False)
+    art = json.loads(REGISTRY_BUILD.read_text(encoding="utf-8"))
+    return art["abi"], art["bytecode"]
 
 
 @pytest.fixture
-def chain(mock_artifact, tmp_path, monkeypatch):
-    """Deploy MockDepegRegistry trên eth-tester, cấp role cho 2 ví ký bằng private key,
+def chain(registry_artifact, tmp_path, monkeypatch):
+    """Deploy DepegRegistry (T1) trên eth-tester, cấp role cho 2 ví ký bằng private key,
     trỏ web3_client tới đó qua biến môi trường. Trả dict tiện dùng."""
     from eth_account import Account
     from web3 import Web3
 
     from app import web3_client as wc
 
-    abi, bytecode = mock_artifact
+    abi, bytecode = registry_artifact
     w3 = Web3(Web3.EthereumTesterProvider())
     admin = w3.eth.accounts[0]
     C = w3.eth.contract(abi=abi, bytecode=bytecode)

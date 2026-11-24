@@ -1,7 +1,7 @@
 """Test lớp Web3 (T3): send_tx/call, ánh xạ alerts.json -> publishAlert, luồng publish -> attest.
 
-Chạy trên eth-tester với MockDepegRegistry (tests/fixtures/). Khi T1 xuất ABI thật,
-các test này vẫn giữ nguyên: chúng kiểm phần Python, không kiểm logic contract.
+Chạy trên eth-tester với DepegRegistry thật của T1 (build/ từ scripts/compile.py).
+Logic contract do T1 test; ở đây kiểm phần Python gọi đúng contract đó.
 """
 import time
 
@@ -51,6 +51,7 @@ def test_all_14_sample_rows_valid():
 def test_publish_and_read_back(chain):
     row = store.sample_row(5)  # USDC SVB
     receipt, alert_id = publish_row(chain, row)
+    assert alert_id == 1  # contract của T1: alertId bắt đầu từ 1
     assert receipt["status"] == 1 and receipt["txHash"].startswith("0x")
     raw = wc.call(chain["registry"].functions.getAlert, alert_id)
     a = store.ChainSource(chain["registry"]).alert(alert_id)
@@ -66,7 +67,7 @@ def test_preflight_blocks_revert_without_sending(chain):
     args = ("UST", 1652022000, 24, 0, 1, 15256, -24, "cid")  # score < theta -> contract revert
     with pytest.raises(wc.TxError) as ei:
         wc.send_tx(chain["registry"].functions.publishAlert, *args, role="publisher")
-    assert "score/theta" in ei.value.reason and ei.value.tx_hash is None
+    assert "diem thap hon nguong" in ei.value.reason and ei.value.tx_hash is None
     assert w3.eth.get_transaction_count(pub) == nonce_before  # không gửi, không tốn gas
 
 
@@ -74,7 +75,8 @@ def test_wrong_role_rejected(chain):
     row = store.sample_row(0)
     with pytest.raises(wc.TxError) as ei:  # ví verifier không có PUBLISHER_ROLE
         wc.send_tx(chain["registry"].functions.publishAlert, *store.to_publish_args(row, "c"), role="verifier")
-    assert "role" in ei.value.reason.lower()
+    # custom error AccessControlUnauthorizedAccount được giải mã thành câu đọc được
+    assert f"ví {chain['verifier'].address} thiếu quyền PUBLISHER_ROLE" in ei.value.reason
 
 
 def test_duplicate_rejected(chain):

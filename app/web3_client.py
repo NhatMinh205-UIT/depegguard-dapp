@@ -188,7 +188,70 @@ def call(fn, *args, sender: Optional[str] = None) -> Any:
     return bound.call({"from": sender} if sender else {})
 
 
-def _revert_reason(e: Exception) -> str:
+KNOWN_ROLES = {
+    b"\x00" * 32: "DEFAULT_ADMIN_ROLE",
+    **{bytes(Web3.keccak(text=r)): r for r in ("PUBLISHER_ROLE", "VERIFIER_ROLE", "MINTER_ROLE")},
+}
+_ERROR_HINTS = {  # custom error của OpenZeppelin -> câu dễ đọc khi demo
+    "AccessControlUnauthorizedAccount": "ví {account} thiếu quyền {neededRole}",
+}
+
+
+def _raw_revert_data(e: Exception) -> Optional[bytes]:
+    """Lấy dữ liệu revert thô (selector + tham số) nếu là custom error.
+
+    RPC thật: web3 ném ContractCustomError có .data (hex). eth-tester: TransactionFailed với
+    chuỗi 'execution reverted: b"..."' (xem ghi chú của T1 ở tests/test_contracts.py)."""
+    data = getattr(e, "data", None)
+    if isinstance(data, str) and data.startswith("0x") and len(data) >= 10:
+        return bytes.fromhex(data[2:])
+    if isinstance(data, (bytes, bytearray)) and len(data) >= 4:
+        return bytes(data)
+    msg = str(e.args[0]) if e.args else ""
+    msg = msg.split("execution reverted: ", 1)[-1]
+    if msg[:2] in ('b"', "b'"):
+        import ast
+        try:
+            raw = ast.literal_eval(msg)
+            return raw if isinstance(raw, bytes) and len(raw) >= 4 else None
+        except (ValueError, SyntaxError):
+            return None
+    return None
+
+
+def decode_custom_error(raw: bytes, abi: Optional[list]) -> Optional[str]:
+    """Giải mã custom error theo ABI contract: 'AccessControlUnauthorizedAccount' -> câu tiếng Việt."""
+    from eth_abi import decode as abi_decode
+    for item in abi or []:
+        if item.get("type") != "error":
+            continue
+        types = [i["type"] for i in item.get("inputs", [])]
+        sig = f"{item['name']}({','.join(types)})"
+        if Web3.keccak(text=sig)[:4] != raw[:4]:
+            continue
+        try:
+            values = abi_decode(types, raw[4:])
+        except Exception:
+            return item["name"]
+        args = {}
+        for inp, v in zip(item.get("inputs", []), values):
+            if isinstance(v, bytes) and len(v) == 32:
+                v = KNOWN_ROLES.get(v, "0x" + v.hex())
+            elif inp["type"] == "address":
+                v = Web3.to_checksum_address(v)
+            args[inp["name"]] = v
+        hint = _ERROR_HINTS.get(item["name"])
+        return hint.format(**args) if hint else f"{item['name']}({', '.join(f'{k}={v}' for k, v in args.items())})"
+    return None
+
+
+def _revert_reason(e: Exception, abi: Optional[list] = None) -> str:
+    raw = _raw_revert_data(e)
+    if raw is not None:
+        decoded = decode_custom_error(raw, abi)
+        if decoded:
+            return decoded
+        return f"custom error 0x{raw[:4].hex()}"
     msg = getattr(e, "message", None) or (e.args[0] if e.args else str(e))
     msg = str(msg)
     for prefix in ("execution reverted: ", "execution reverted"):
@@ -216,6 +279,7 @@ def send_tx(
     """
     bound = fn(*args)
     w3: Web3 = bound.w3
+    abi = getattr(bound, "contract_abi", None)
 
     acct = None
     key = private_key or (None if sender else private_key_for(role))
@@ -233,14 +297,14 @@ def send_tx(
         try:
             bound.call(txp)
         except REVERT_ERRORS as e:
-            raise TxError(f"Hợp đồng sẽ từ chối (chưa gửi, không tốn gas): {_revert_reason(e)}") from e
+            raise TxError(f"Hợp đồng sẽ từ chối (chưa gửi, không tốn gas): {_revert_reason(e, abi)}") from e
 
     if gas is None:
         try:
             gas = int(bound.estimate_gas(txp) * 1.2) + 10_000
         except REVERT_ERRORS as e:
             if preflight:
-                raise TxError(f"Không ước lượng được gas: {_revert_reason(e)}") from e
+                raise TxError(f"Không ước lượng được gas: {_revert_reason(e, abi)}") from e
             gas = 1_500_000  # cố ý gửi giao dịch sẽ revert (demo)
     txp["gas"] = gas
 
@@ -254,7 +318,7 @@ def send_tx(
         else:
             tx_hash = bound.transact(txp)
     except REVERT_ERRORS as e:  # eth-tester chạy giao dịch ngay khi gửi
-        raise TxError(f"Giao dịch bị revert: {_revert_reason(e)}") from e
+        raise TxError(f"Giao dịch bị revert: {_revert_reason(e, abi)}") from e
 
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=timeout)
     h = Web3.to_hex(tx_hash)

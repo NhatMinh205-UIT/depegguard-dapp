@@ -12,21 +12,27 @@ Nhánh `t3-web3-dapp`. Nguồn sự thật vẫn là `KE_HOACH_CHOT_2026-11-14.m
 | `send_tx` / `call` | `app/web3_client.py` | xong, test trên eth-tester |
 | Nguồn dữ liệu chain / mẫu | `app/alert_store.py` | xong |
 | 3 trang + xác minh | `app/routes.py`, `app/templates/*` | xong |
-| Test lớp Python | `tests/test_web3_client.py`, `tests/test_routes.py` | xong, chạy với contract giả |
+| Test lớp Python | `tests/test_web3_client.py`, `tests/test_routes.py` | xong, chạy với `DepegRegistry` thật của T1 |
+| Chạy thử DApp trên máy | `scripts/dev_dapp.py` | deploy contract T1 lên eth-tester + mở Flask |
 
-**Còn chờ:** ABI thật của T1 (`deployments/abi/DepegRegistry.json`) và địa chỉ Sepolia.
-Khi có hai thứ đó, DApp tự chuyển từ "dữ liệu mẫu" sang đọc on-chain, không phải sửa code.
+**Cập nhật 24/11:** đã rebase lên `main` có ABI + logic `DepegRegistry` của T1. Bỏ contract giả;
+test của T3 deploy `build/DepegRegistry.json` thật. 142 test toàn repo xanh, ABI không đổi.
 
-`tests/fixtures/MockDepegRegistry.sol` là contract **giả, chỉ dùng trong test** — làm đúng chữ ký §3.1
-để kiểm phần Python. Nó không thay contract của T1.
+**Còn chờ:** địa chỉ Sepolia (T1, `deploy.py`) và `app/ipfs.py` của T4 gộp vào `main`
+(API `pin_file(path)`, `pin_json(obj)` trên nhánh `t4-ipfs-rbac` đã khớp `evidence.pin_bundle`).
 
 ## Chạy
 
 ```bash
+npm install && python scripts/compile.py   # build/ (cần cho test và dev_dapp)
 python scripts/gen_keys.py                 # keys/verifier_*.pem (không commit)
 pytest tests -v
-python -m flask --app app.routes run       # http://127.0.0.1:5000
+python scripts/dev_dapp.py [--seed]        # DApp + contract thật trên eth-tester, http://127.0.0.1:5000
+python -m flask --app app.routes run       # DApp theo .env (Sepolia khi có REGISTRY_ADDRESS)
 ```
+
+Ghi nhớ theo contract của T1: `alertId` **bắt đầu từ 1**. Lỗi sai role là custom error
+`AccessControlUnauthorizedAccount`; `send_tx` giải mã thành câu "ví 0x… thiếu quyền PUBLISHER_ROLE".
 
 Chưa có ABI + `REGISTRY_ADDRESS` thì các trang đọc `sample_data/alerts.json` và ghi rõ
 "Dữ liệu mẫu, CHƯA on-chain"; nút gửi giao dịch bị chặn với thông báo.
@@ -78,15 +84,11 @@ ABI_DIR=deployments/abi  # tuỳ chọn
 
 Không đặt `RPC_URL` (hoặc để giá trị mẫu `YOUR_...`) thì `get_web3()` dùng eth-tester.
 
-## Cho T1 — ghi chú khi viết `DepegRegistry.sol`
+## Cho T1 — để deploy Sepolia
 
-- `Alert(...)` 12 trường + 8 tham số `publishAlert` gây **"Stack too deep"** với solc 0.8.24.
-  Cách tránh: `Alert storage a = _alerts.push(); a.coin = coin; ...` (xem contract giả).
-- Lớp Python đọc tên trường struct từ ABI `getAlert`, nên đổi thứ tự trường không làm gãy DApp —
-  nhưng đổi **tên** hàm/tham số thì phải báo.
-- `compile.py` nên ghi `deployments/abi/DepegRegistry.json` dạng list ABI hoặc `{"abi": [...]}` — cả hai đều đọc được.
-- Máy không tải được solc qua `solcx.install_solc` (`solc-bin.ethereum.org` không phân giải)? Tải thẳng
-  `https://binaries.soliditylang.org/<platform>/list.json` → `releases["0.8.24"]` vào `~/.solcx/solc-v0.8.24`.
+- Cấp `PUBLISHER_ROLE` / `VERIFIER_ROLE` cho 2 địa chỉ ví của T3 (gửi riêng, không dán khoá riêng).
+- `send_tx` đã có sẵn trong `app/web3_client.py` (ký bằng `raw_transaction`), `deploy.py` dùng lại được.
+- Muốn tạo giao dịch revert lên Etherscan: `send_tx(..., preflight=False, gas=300000)`.
 
 ## Giảm lỗi giao dịch khi demo (rubric mục 2: ≤ 1 lỗi)
 
