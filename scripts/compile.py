@@ -57,7 +57,8 @@ def ensure_solc() -> None:
 def main() -> int:
     # Console Windows (cp1252) không in được tiếng Việt: thay ký tự lạ thay vì sập giữa chừng khi đang ghi tệp.
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     # solc tìm file đầu vào theo thư mục làm việc hiện tại (không theo base_path), nên phải đứng ở gốc repo.
     os.chdir(ROOT)
     oz_dir = ROOT / "node_modules" / OZ_PREFIX
