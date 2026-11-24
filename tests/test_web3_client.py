@@ -140,3 +140,14 @@ def test_get_source_switches_mode(chain, monkeypatch, tmp_path):
 def test_load_abi_missing_has_clear_message(no_chain):
     with pytest.raises(FileNotFoundError, match="compile.py"):
         wc.load_abi("DepegRegistry")
+
+
+def test_unfunded_wallet_gives_clear_error(chain, monkeypatch):
+    """Ví có role nhưng 0 ETH: báo 'không đủ ETH' rõ ràng, không làm sập trang (gặp thật trên Sepolia 24/11)."""
+    from eth_account import Account
+    reg, admin = chain["registry"], chain["admin"]
+    poor = Account.create()
+    reg.functions.grantRole(wc.role_id("PUBLISHER_ROLE"), poor.address).transact({"from": admin})
+    with pytest.raises(wc.TxError, match="không đủ ETH"):
+        wc.send_tx(reg.functions.publishAlert, *store.to_publish_args(store.sample_row(0), "c"),
+                   private_key=poor.key.hex())

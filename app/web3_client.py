@@ -36,7 +36,7 @@ from typing import Any, Optional
 
 from eth_account import Account
 from web3 import Web3
-from web3.exceptions import ContractLogicError
+from web3.exceptions import ContractLogicError, Web3RPCError
 
 try:  # eth-tester (chuỗi giả) báo revert bằng TransactionFailed thay vì ContractLogicError
     from eth_tester.exceptions import TransactionFailed as _TesterFailed
@@ -293,11 +293,19 @@ def send_tx(
 
     txp: dict = {"from": sender, "value": value}
 
+    def _funds_guard(e: Exception) -> None:
+        # eth-tester kiểm số dư ngay khi chạy thử / ước lượng gas; RPC thật thì báo lúc gửi
+        if "afford" in str(e) or "insufficient funds" in str(e):
+            _check_balance(w3, sender, {"gas": gas or 100_000, "value": value})
+
     if preflight:
         try:
             bound.call(txp)
         except REVERT_ERRORS as e:
             raise TxError(f"Hợp đồng sẽ từ chối (chưa gửi, không tốn gas): {_revert_reason(e, abi)}") from e
+        except Exception as e:
+            _funds_guard(e)
+            raise
 
     if gas is None:
         try:
@@ -306,6 +314,9 @@ def send_tx(
             if preflight:
                 raise TxError(f"Không ước lượng được gas: {_revert_reason(e, abi)}") from e
             gas = 1_500_000  # cố ý gửi giao dịch sẽ revert (demo)
+        except Exception as e:
+            _funds_guard(e)
+            raise
     txp["gas"] = gas
 
     try:
@@ -313,12 +324,16 @@ def send_tx(
             txp["nonce"] = w3.eth.get_transaction_count(sender, "pending")
             txp["chainId"] = w3.eth.chain_id
             tx = bound.build_transaction(txp)
+            _check_balance(w3, sender, tx)
             signed = acct.sign_transaction(tx)
             tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
         else:
             tx_hash = bound.transact(txp)
     except REVERT_ERRORS as e:  # eth-tester chạy giao dịch ngay khi gửi
         raise TxError(f"Giao dịch bị revert: {_revert_reason(e, abi)}") from e
+    except Web3RPCError as e:  # node từ chối trước khi vào mempool (hết ETH, sai nonce, phí thấp...)
+        msg = e.rpc_response.get("error", {}).get("message") if getattr(e, "rpc_response", None) else None
+        raise TxError(f"Node từ chối giao dịch (chưa gửi): {msg or e}") from e
 
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=timeout)
     h = Web3.to_hex(tx_hash)
@@ -328,6 +343,18 @@ def send_tx(
     if receipt["status"] != 1:
         raise TxError("Giao dịch bị revert on-chain (đã tốn gas)", tx_hash=h, receipt=out)
     return out
+
+
+def _check_balance(w3: Web3, sender: str, tx: dict) -> None:
+    """Báo sớm, dễ hiểu khi ví không đủ ETH trả phí (thay vì lỗi -32003 của node)."""
+    fee_per_gas = tx.get("maxFeePerGas") or tx.get("gasPrice") or w3.eth.gas_price
+    need = int(tx["gas"]) * int(fee_per_gas) + int(tx.get("value", 0))
+    have = w3.eth.get_balance(sender)
+    if have < need:
+        raise TxError(
+            f"Ví {sender} không đủ ETH trả phí: có {format(Web3.from_wei(have, 'ether'), 'f')} ETH, "
+            f"cần khoảng {format(Web3.from_wei(need, 'ether'), 'f')} ETH. Nạp ETH Sepolia từ faucet rồi thử lại."
+        )
 
 
 def explorer_tx_url(w3: Web3, tx_hash: str) -> Optional[str]:
