@@ -176,21 +176,35 @@ def addr_link(w3: Web3, address: str) -> str:
 # Gửi giao dịch (cùng một đường cho tester và Sepolia)
 # ---------------------------------------------------------------------------------------
 
-def send(w3: Web3, account, call, label: str, log: dict) -> dict:
-    """Ký offline và gửi `call` (hàm hợp đồng hoặc constructor). Trả biên nhận; ném DeployError nếu revert."""
-    tx = call.build_transaction({
+def send(w3: Web3, account, call, label: str, log: dict, gas: int | None = None, expect_failure: bool = False) -> dict:
+    """Ký offline và gửi `call` (hàm hợp đồng hoặc constructor). Trả biên nhận; ném DeployError nếu revert.
+
+    gas: truyền sẵn thì web3 KHÔNG ước lượng gas trước khi gửi. Ước lượng thất bại thì giao dịch không bao giờ được gửi,
+         nên Etherscan không có gì để chụp: muốn có giao dịch revert nhìn thấy được thì phải truyền gas.
+    expect_failure: giao dịch này CỐ Ý bị revert (ca lỗi làm bằng chứng). Revert thì trả biên nhận bình thường; ngược lại,
+         nếu lại thành công thì ném DeployError vì trạng thái chuỗi đã bị đổi ngoài ý muốn."""
+    params = {
         "from": account.address,
         "nonce": w3.eth.get_transaction_count(account.address, "pending"),
         "chainId": w3.eth.chain_id,
-    })
+    }
+    if gas is not None:
+        params["gas"] = gas
+    tx = call.build_transaction(params)
     signed = account.sign_transaction(tx)
     # web3 8 / eth-account 0.14 dùng `raw_transaction`; bản cũ dùng `rawTransaction`.
     raw = getattr(signed, "raw_transaction", None) or signed.rawTransaction
     tx_hash = Web3.to_hex(w3.eth.send_raw_transaction(raw))   # KHÔNG dùng HexBytes.hex(): bản mới bỏ tiền tố 0x
     receipt = w3.eth.wait_for_transaction_receipt(tx_hash, timeout=RECEIPT_TIMEOUT_S, poll_latency=2)
     log[label] = tx_hash
-    say(f"  {label:34s} {'OK ' if receipt['status'] == 1 else 'LOI'} gas={receipt['gasUsed']:>8}  {tx_link(w3, tx_hash)}")
-    if receipt["status"] != 1:
+    succeeded = receipt["status"] == 1
+    tag = "OK " if succeeded else ("FAIL (du kien)" if expect_failure else "LOI")
+    say(f"  {label:34s} {tag} gas={receipt['gasUsed']:>8}  {tx_link(w3, tx_hash)}")
+    if expect_failure:
+        if succeeded:
+            raise DeployError(f"Giao dịch '{label}' lẽ ra phải bị revert nhưng lại THÀNH CÔNG ({tx_hash}): trạng thái chuỗi đã bị đổi")
+        return receipt
+    if not succeeded:
         raise DeployError(f"Giao dịch '{label}' bị revert ({tx_hash})")
     return receipt
 
