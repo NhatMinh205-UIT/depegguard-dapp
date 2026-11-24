@@ -29,6 +29,7 @@ HORIZONS = [1, 6, 24]
 DIRECTIONS = ["Down", "Up"]                         # enum Direction
 OUTCOMES = ["Pending", "ConfirmedDepeg", "NoDepeg"]  # enum Outcome
 SCORE_SCALE = 10**9
+NETWORK_NAMES = {11155111: "Sepolia", 1: "Ethereum Mainnet"}
 DEPEG_THRESHOLD_BPS = 100
 ALERT_FIELDS = [  # thứ tự trường của struct Alert — dùng khi ABI không kèm tên trường
     "coin", "predTs", "horizonH", "dir", "scoreE9", "thetaE9", "devSignedBps",
@@ -204,6 +205,9 @@ def compute_stats(alerts: list[dict]) -> dict:
 class SampleSource:
     mode = "sample"
     label = "Dữ liệu mẫu (sample_data/alerts.json), CHƯA on-chain"
+    network = "Dữ liệu mẫu"
+    address = None
+    explorer = None
 
     def alerts(self, coin: Optional[str] = None) -> list[dict]:
         rows = [normalize_sample_alert(r) for r in sample_rows()]
@@ -228,7 +232,11 @@ class ChainSource:
     def __init__(self, registry=None):
         self.registry = registry or wc.load_registry()
         self.w3 = self.registry.w3
-        self.label = f"On-chain: DepegRegistry {self.registry.address} (chain {self.w3.eth.chain_id})"
+        self.chain_id = self.w3.eth.chain_id
+        self.address = self.registry.address
+        self.network = NETWORK_NAMES.get(self.chain_id) or ("eth-tester" if wc.is_tester(self.w3) else f"chain {self.chain_id}")
+        self.explorer = wc.EXPLORERS.get(self.chain_id)
+        self.label = f"On-chain: DepegRegistry {self.address} (chain {self.chain_id})"
         self._fields = self._struct_fields()
 
     def _struct_fields(self) -> list[str]:

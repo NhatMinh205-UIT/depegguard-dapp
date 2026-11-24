@@ -1,57 +1,82 @@
 {% extends "base.html" %}
+{% block title %}Cảnh báo{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>Cảnh báo — {{ 'tất cả coin' if coin == 'ALL' else coin }}</h1>
-  <form method="get" action="/alerts">
-    <select name="coin" aria-label="Coin">
-      <option value="ALL" {% if coin == 'ALL' %}selected{% endif %}>Tất cả</option>
-      {% for c in COINS %}<option value="{{ c }}" {% if c == coin %}selected{% endif %}>{{ c }}</option>{% endfor %}
-    </select>
-    <button type="submit">Xem</button>
-  </form>
+<style>
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chips a { padding:6px 12px; border-radius:999px; border:1px solid var(--line-2); color:var(--fg-2); font-size:.88rem; font-weight:600; background:var(--surface); }
+  .chips a:hover { text-decoration:none; border-color:var(--accent); color:var(--fg); }
+  .chips a.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .alert-main { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .dir { font-weight:700; } .dir.Down { color:var(--bad); } .dir.Up { color:var(--ok); }
+  .sub { display:block; color:var(--muted); font-size:.8rem; margin-top:2px; }
+  .ratio { font-weight:700; font-variant-numeric:tabular-nums; }
+  .neg { color:var(--bad); } .pos { color:var(--ok); }
+  .empty { padding:48px 20px; text-align:center; color:var(--muted); }
+  .empty b { display:block; color:var(--fg); font-size:1.05rem; margin-bottom:4px; }
+</style>
+
+<div class="page-head">
+  <div>
+    <h1>Cảnh báo — {{ 'tất cả coin' if coin == 'ALL' else coin }}</h1>
+    <p class="lead">Đọc từ <code>getAlertsByCoin</code> rồi <code>getAlert</code>. Cảnh báo <b>Pending</b> xác minh bằng ví VERIFIER.</p>
+  </div>
+  <nav class="chips" aria-label="Lọc theo coin">
+    <a href="/alerts" class="{{ 'on' if coin == 'ALL' }}">Tất cả</a>
+    {% for c in COINS %}<a href="/alerts?coin={{ c }}" class="{{ 'on' if c == coin }}">{{ c }}</a>{% endfor %}
+  </nav>
 </div>
 
 <div class="card">
   {% if not rows %}
-  <p class="muted">Không có cảnh báo nào{% if coin == 'USDe' %} — đúng như hậu kiểm: mô hình không báo USDe ở FPR 1% tại mọi mốc −24h..−1h{% endif %}.</p>
+  <div class="empty">
+    <b>Không có cảnh báo nào</b>
+    {% if coin == 'USDe' %}Đúng như hậu kiểm: mô hình không báo USDe ở FPR 1% tại mọi mốc −24h..−1h.
+    {% elif source.mode == 'chain' %}Chưa có cảnh báo nào trên chuỗi. <a href="/publish">Công bố cảnh báo đầu tiên →</a>{% endif %}
+  </div>
   {% else %}
   <div class="table-wrap"><table>
-    <tr>
-      <th>ID</th><th>Coin</th><th>Thời điểm dự báo</th><th>Horizon</th><th>Hướng</th>
-      <th>score / θ</th><th>Lệch tại predTs</th><th>Lệch thực</th><th>Kết quả</th><th>Bằng chứng</th>
-    </tr>
+    <thead><tr>
+      <th>#</th><th>Cảnh báo</th><th>Thời điểm dự báo</th><th class="num">Điểm / ngưỡng</th>
+      <th class="num">Lệch tại dự báo</th><th class="num">Lệch thực</th><th>Kết quả</th><th>Bằng chứng</th>
+    </tr></thead>
+    <tbody>
     {% for r in rows %}
     <tr>
-      <td>{{ r.id }}</td>
-      <td>{{ r.coin }}</td>
-      <td>{{ r.predTsUtc }}{% if r.offsetHoursBeforeOnset is defined %}<br><span class="muted">{{ -r.offsetHoursBeforeOnset }}h trước onset</span>{% endif %}</td>
-      <td>{{ r.horizonH }}h</td>
-      <td>{{ r.dirName }}</td>
-      <td class="mono">{{ "%.6f"|format(r.score) }}<br><span class="muted">θ {{ "%.6f"|format(r.theta) }}{% if r.scoreOverTheta %} · ×{{ "%.0f"|format(r.scoreOverTheta) }}{% endif %}</span></td>
-      <td>{{ r.devSignedBps }} bps</td>
-      <td>{% if r.outcomeName != 'Pending' %}{{ r.realizedDevBps }} bps{% else %}—{% endif %}</td>
+      <td class="muted">#{{ r.id }}</td>
+      <td>
+        <div class="alert-main"><span class="coin">{{ r.coin }}</span><span class="tag">{{ r.horizonH }}h</span>
+          <span class="dir {{ r.dirName }}">{{ '↓' if r.dirName == 'Down' else '↑' }} {{ r.dirName }}</span></div>
+        {% if r.publisher %}<span class="sub">bởi {% if source.explorer %}<a class="mono" href="{{ source.explorer }}/address/{{ r.publisher }}" target="_blank" rel="noopener">{{ r.publisher|short }}</a>{% else %}<span class="mono">{{ r.publisher|short }}</span>{% endif %}</span>{% endif %}
+      </td>
+      <td class="nowrap">{{ r.predTsUtc }}
+        {% if r.offsetHoursBeforeOnset is defined %}<span class="sub">{{ -r.offsetHoursBeforeOnset }}h trước onset</span>{% endif %}</td>
+      <td class="num">{% if r.scoreOverTheta %}<span class="ratio">×{{ "%.0f"|format(r.scoreOverTheta) }}</span>{% endif %}
+        <span class="sub mono">{{ "%.6f"|format(r.score) }} / {{ "%.6f"|format(r.theta) }}</span></td>
+      <td class="num {{ 'neg' if r.devSignedBps < 0 }}">{{ r.devSignedBps }} bps</td>
+      <td class="num">{% if r.outcomeName != 'Pending' %}<span class="{{ 'neg' if r.realizedDevBps <= -100 else '' }}">{{ r.realizedDevBps }} bps</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>
         <span class="pill {{ r.outcomeName }}">{{ r.outcomeName }}</span>
-        {% if not r.onChain %}<br><span class="muted">kỳ vọng</span>{% endif %}
+        {% if not r.onChain %}<span class="sub">kỳ vọng</span>{% endif %}
         {% if r.onChain and r.outcomeName == 'Pending' %}
-        <form method="post" action="/attest/{{ r.id }}" style="margin-top:6px">
+        <form method="post" action="/attest/{{ r.id }}" class="inline-form" style="margin-top:8px">
           <input type="hidden" name="coin" value="{{ coin }}">
           <input name="realized_dev_bps" type="number" value="{{ r.suggestedRealized if r.suggestedRealized is not none }}"
-                 style="width:90px" aria-label="realizedDevBps" required>
-          <button class="small" type="submit">Xác minh</button>
+                 aria-label="realizedDevBps (bps)" title="realizedDevBps (bps), điền sẵn từ alerts.json" required>
+          <button class="btn sm" type="submit">Xác minh</button>
         </form>
         {% endif %}
       </td>
       <td>
-        {% if r.evidenceCid %}<a class="mono" href="{{ gateway(r.evidenceCid) }}" target="_blank" rel="noopener">{{ r.evidenceCid[:12] }}…</a>
-        {% elif not r.onChain %}<a href="/publish?localId={{ r.id }}">Công bố</a>
-        {% else %}—{% endif %}
+        {% if r.evidenceCid %}<a class="mono" href="{{ gateway(r.evidenceCid) }}" target="_blank" rel="noopener" title="{{ r.evidenceCid }}">{{ r.evidenceCid|short }}</a>
+        {% elif not r.onChain %}<a class="btn ghost sm" href="/publish?localId={{ r.id }}">Công bố</a>
+        {% else %}<span class="muted">—</span>{% endif %}
       </td>
     </tr>
     {% endfor %}
+    </tbody>
   </table></div>
-  <p class="muted">score/θ: điểm đã hiệu chỉnh và ngưỡng khoá trên validation (thang 0..1). Cảnh báo khi score ≥ θ.
-    Kết quả: ConfirmedDepeg nếu độ lệch thực trong horizon chạm ±100 bps (1%), ngược lại NoDepeg.</p>
   {% endif %}
 </div>
+<p class="muted small" style="margin-top:12px">Điểm / ngưỡng: điểm đã hiệu chỉnh và ngưỡng khoá trên validation (thang 0..1); ×N là điểm gấp N lần ngưỡng.
+  Kết quả: ConfirmedDepeg nếu độ lệch thực trong horizon chạm ±100 bps (1%), ngược lại NoDepeg.</p>
 {% endblock %}

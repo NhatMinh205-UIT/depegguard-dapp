@@ -30,7 +30,13 @@ def _gateway(cid: str) -> str:
     return base.rstrip("/") + "/" + cid
 
 
+def _short(addr) -> str:
+    a = str(addr or "")
+    return a if len(a) <= 14 else f"{a[:6]}…{a[-4:]}"
+
+
 app.jinja_env.globals.update(gateway=_gateway, COINS=store.COINS, HORIZONS=store.HORIZONS)
+app.jinja_env.filters["short"] = _short
 
 
 def _source():
