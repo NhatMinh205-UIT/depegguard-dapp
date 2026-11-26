@@ -54,6 +54,8 @@ def chain(registry_artifact, tmp_path, monkeypatch):
     monkeypatch.setenv("PUBLISHER_PRIVATE_KEY", publisher.key.hex())
     monkeypatch.setenv("VERIFIER_PRIVATE_KEY", verifier.key.hex())
     monkeypatch.delenv("DEPLOYER_PRIVATE_KEY", raising=False)
+    from app import chain_log
+    chain_log.reset_cache()
     wc.set_web3(w3)
     yield {"w3": w3, "registry": reg, "admin": admin, "publisher": publisher, "verifier": verifier}
     wc.set_web3(None)

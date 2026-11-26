@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Optional
 
@@ -60,10 +61,26 @@ EXPLORERS = {
 _w3: Optional[Web3] = None
 
 
+_KEYED_URL = re.compile(r"https?://[^\s'\"]*/(v2|v3)/[A-Za-z0-9_\-]+")
+
+
+def redact(text: Any) -> str:
+    """Che URL RPC (chứa khoá API Alchemy/Infura) trong thông báo lỗi trước khi hiện ra màn hình/log.
+
+    Lỗi HTTP của web3 in nguyên URL, vd '400 Client Error ... for url: https://eth-sepolia.g.alchemy.com/v2/<KHOÁ>'."""
+    s = str(text)
+    for name in ("RPC_URL", "LOGS_RPC_URL"):
+        v = (os.getenv(name) or "").strip()
+        if v:
+            s = s.replace(v, "<RPC_URL>")
+    return _KEYED_URL.sub("<RPC_URL>", s)
+
+
 class TxError(Exception):
     """Giao dịch thất bại. `reason` là lý do revert (nếu đọc được), `tx_hash` nếu đã gửi."""
 
     def __init__(self, reason: str, tx_hash: Optional[str] = None, receipt: Any = None):
+        reason = redact(reason)
         super().__init__(reason)
         self.reason = reason
         self.tx_hash = tx_hash

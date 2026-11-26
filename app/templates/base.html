@@ -137,6 +137,7 @@
         <a href="/" class="{{ 'active' if request.path == '/' }}">Tổng quan</a>
         <a href="/alerts" class="{{ 'active' if request.path.startswith('/alerts') }}">Cảnh báo</a>
         <a href="/publish" class="{{ 'active' if request.path.startswith('/publish') }}">Công bố</a>
+        <a href="/roles" class="{{ 'active' if request.path.startswith('/roles') }}">Vai trò</a>
       </nav>
       {% if source %}
         {% if source.mode == 'chain' %}
