@@ -9,6 +9,7 @@
 > **Tệp này là nguồn quyết định thiết kế duy nhất của repo.** `ARCHITECTURE.md`, `RUBRIC_MAPPING.md`,
 > `DEMO_SCRIPT.md`, `PHAN_CONG_4_NGUOI_2026-11-14.md`, `KE_HOACH_T1_MINH_2026-11-24.md`, `T3_Update.md`,
 > `CHUAN_BI_CAU_HOI_NHOM.md` là tài liệu hỗ trợ hoặc lịch sử. Chỗ nào khác thì tin tệp này.
+> Việc hiện tại của từng người (bản ngắn cho thành viên mới pull code): `docs/PHAN_VIEC_NHOM.md`.
 >
 > Bước hiện tại **chỉ là tài liệu**. Chưa cài dependency, chưa đổi ABI, contract, deployment hay code.
 > Pipeline và code cũ (`compile.py`, `deploy.py`, `interact.py`, Flask, test cũ) **giữ nguyên** cho tới khi
@@ -1059,11 +1060,11 @@ Các lựa chọn công nghệ ở §C theo hướng Minh đã chọn; chỉ cò
 
 | # | Quyết định | Đề xuất | Nếu chọn khác |
 |---|---|---|---|
-| K1 | Người phụ trách frontend | T3 Kiên làm chính, T2 Bảo làm trang NFT; chốt sau bài kiểm tra khả thi FE (§L, N1–N2) | Nếu không ai qua bài kiểm tra: frontend Jinja + `wallet.js` do FastAPI phục vụ, giữ toàn bộ backend, contract, test |
+| K1 | Người phụ trách frontend | T3 Kiên làm chính, gồm cả trang NFT; chốt sau bài kiểm tra khả thi FE (§L, N1–N2) | Nếu không ai qua bài kiểm tra: frontend Jinja + `wallet.js` do FastAPI phục vụ, giữ toàn bộ backend, contract, test |
 | K2 | Mức tách quyền ở contract | **ĐÃ CHỐT 29/11:** RB9 + RB12. Cấp lại cùng role không lỗi; override `_grantRole` gọi `super` (giữ đúng Enumerable); có test Publisher đổi sang Verifier rồi tự xác minh cảnh báo cũ (bị chặn) | — |
 | K3 | Ai giữ ví nào | ADMIN: Minh; PUBLISHER: Kiên; VERIFIER: Đức; MINTER: Bảo | Giữ hiện trạng (Kiên giữ hai ví): mâu thuẫn RB12 và OP1 |
 | K4 | Máy chạy backend demo và người giữ RSA vault | Máy của Minh; khoá recovery do Minh giữ offline | Máy T3/T4: đổi người giữ vault |
-| K5 | Certificate v2 theo §H.2 | **ĐÃ CHỐT 29/11:** bỏ `linkCertificate`, mint và liên kết nguyên tử, token ID từ 1, lần cấp đầu bắt buộc `to == alert.publisher` (NC8) rồi chuyển theo ERC-721, lưu `issuer`/`issuedAt`, chống mint trùng kể cả qua callback (NC3). **T2 (Bảo) viết** | — |
+| K5 | Certificate v2 theo §H.2 | **ĐÃ CHỐT 29/11:** bỏ `linkCertificate`, mint và liên kết nguyên tử, token ID từ 1, lần cấp đầu bắt buộc `to == alert.publisher` (NC8) rồi chuyển theo ERC-721, lưu `issuer`/`issuedAt`, chống mint trùng kể cả qua callback (NC3). **T1 (Minh) viết** (giao lại từ T2 ngày 29/11 vì T2 bận) | — |
 | K6 | Registry v2 deploy mới; Registry v1 chỉ còn là bản tham khảo | **ĐÃ CHỐT thiết kế 29/11.** Registry v2 đã viết trên `t1-hardhat`. **Chưa cho phép deploy Sepolia** (cần duyệt riêng) | — |
 | K7 | `realizedDevBps` không cho nhập tay trong MVP | Duyệt | Cho nhập tay có lý do: thêm luồng duyệt và nhật ký |
 | K8 | `CONFIRMATIONS` = 3 trên Sepolia | Duyệt | Số lớn hơn: chậm hơn khi demo |
@@ -1084,9 +1085,9 @@ Khung để phân tích khả thi, **không** phải cam kết tiến độ. N1 
 
 | Người | Vai chính | Đầu ra | Mục rubric |
 |---|---|---|---|
-| **T1 Minh** | Contract lead, artifact, deploy, tích hợp chuỗi ở backend, điều phối E2E | Hardhat project, Registry v2, `export-artifacts`, Ignition, verify, `infra/chain` + kiểm tx §E.3, task `evidence:revert`, review kiến trúc | 1 |
-| **T2 Bảo** | Certificate, dữ liệu bằng chứng | Certificate v2 + test, metadata NFT, PDF `audit_report` Terra/SVB, thư mục sự kiện, trang NFT (dưới khung của T3) | 4 |
-| **T3 Kiên** | Frontend lead + xác thực | Khung Vite/React/wagmi, đăng nhập SIWE (FE + BE `services/auth`, phiên, CSRF), trang dashboard, cảnh báo, vai trò, operation | 2 |
+| **T1 Minh** | Contract lead (Registry **và Certificate**), artifact, deploy, tích hợp chuỗi ở backend, điều phối E2E | Hardhat project, Registry v2, **Certificate v2 + test** (giao lại 29/11), `export-artifacts`, Ignition, verify, `infra/chain` + kiểm tx §E.3, task `evidence:revert`, review kiến trúc | 1, 4 (phần code) |
+| **T2 Bảo** | Dữ liệu bằng chứng, nội dung NFT, báo cáo mục 4 | PDF `audit_report` Terra/SVB, thư mục sự kiện, nội dung metadata NFT (tên, mô tả, thuộc tính), phần báo cáo mục 4. **Không còn giữ Certificate** (bận, giao lại cho T1 ngày 29/11) | 3 (dữ liệu), 4 (báo cáo) |
+| **T3 Kiên** | Frontend lead + xác thực | Khung Vite/React/wagmi, đăng nhập SIWE (FE + BE `services/auth`, phiên, CSRF), trang dashboard, cảnh báo, vai trò, operation, **trang NFT** | 2 |
 | **T4 Đức** | Bằng chứng, RBAC, báo cáo | `infra/ipfs` (từ nhánh T4), `infra/vault`, `services/evidence` (bundle, truy xuất, giải mã), dependency `require_role`, Playwright, gom báo cáo | 3, 5 |
 
 Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi thay đổi `contracts/` và `infra/chain`).
@@ -1095,11 +1096,11 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 
 | Ngày | Việc | Ai | Đầu ra chạy được |
 |---|---|---|---|
-| N1–N2 | **Bài kiểm tra khả thi FE** (mỗi ứng viên FE, tối đa 1,5 ngày): app Vite + React + TS kết nối MetaMask vào Hardhat node, đọc `getAlertsByCoin`, ký một thông điệp, gửi một giao dịch từ `{to, data}` có sẵn | T3, T2 | Repo nháp chạy được trước nhóm |
+| N1–N2 | **Bài kiểm tra khả thi FE** (mỗi ứng viên FE, tối đa 1,5 ngày): app Vite + React + TS kết nối MetaMask vào Hardhat node, đọc `getAlertsByCoin`, ký một thông điệp, gửi một giao dịch từ `{to, data}` có sẵn | T3 | Repo nháp chạy được trước nhóm |
 | N1–N2 | **Bài kiểm tra artifact**: Hardhat 3 build contract v1 → EQ1, EQ2; `load_artifact` đọc artifact Hardhat → EQ3 | T1 | Báo cáo EQ1–EQ3 |
 | N1–N2 | Khung FastAPI + SQLAlchemy + Alembic, `GET /api/config`, `GET /api/alerts` đọc Registry trên Hardhat node | T4 (khung), T3 | `/api/docs` chạy |
 | N1 | G0: cô lập test, sửa test phụ thuộc thời gian (ca RB5, RB7 **không** thêm vào CLI cũ; để cho bước hoàn thiện công cụ bằng chứng bằng task Hardhat) | T1 | pytest xanh toàn bộ |
-| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1, T2 | `npx hardhat test` xanh |
+| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1 | `npx hardhat test` xanh |
 | N3–N5 | SIWE + phiên + CSRF (BE, FE); trang đăng nhập; `GET /api/auth/me` | T3 | Đăng nhập bằng MetaMask trên Hardhat node |
 | N3–N5 | Gộp IPFS T4 vào `infra/ipfs`; `infra/vault`, manifest v2; PDF đầu tiên | T4, T2 | Test bundle với `dry_run` |
 | N6–N7 | **Đóng băng ABI v2**; `export-artifacts`; `services/operations` khung + kiểm tx §E.3 | T1 | Operation publish chạy hết vòng trên Hardhat node |
@@ -1109,7 +1110,7 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 
 | Ngày | Việc | Ai |
 |---|---|---|
-| N8–N10 | Operation attest, mint, transfer, grant/revoke/renounce (BE + FE) | T1 (BE chain), T3 (FE), T2 (FE NFT) |
+| N8–N10 | Operation attest, mint, transfer, grant/revoke/renounce (BE + FE) | T1 (BE chain), T3 (FE, gồm trang NFT), T2 (nội dung metadata NFT) |
 | N8–N10 | Bundle thật trên Pinata, truy xuất + giải mã có guard, trang bằng chứng | T4 |
 | N8–N10 | Dashboard, hoạt động gần đây, trang Vai trò hai sổ (port `alert_store`, `chain_log`, `roles.py`) | T3 |
 | N11 | Playwright với connector `mock`: đăng nhập, ẩn nút theo role, publish/attest/mint | T4 |
@@ -1137,7 +1138,7 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 | Lệch phiên bản giữa 4 máy | Lỗi cài khác nhau | Lockfile commit; Node ≥ 22.13; Python 3.13 |
 | MetaMask khi demo | Lỗi tx trong tập | Preflight, `CONFIRMATIONS`, ví đủ ETH, tập 3 lượt |
 | Pinata giới hạn/lỗi | 429/5xx | Retry dùng lại `.enc`; gateway dự phòng |
-| Thiếu PDF | N5 chưa có | T2 ưu tiên PDF trước Certificate UI |
+| Thiếu PDF (T2 đang bận) | N5 chưa có | T2 chỉ còn việc dữ liệu; Minh đặt hạn chót PDF, quá hạn thì giao T4 hoặc T1 |
 
 Thứ tự cắt nếu trượt cổng (cắt từ trên xuống): Playwright đầy đủ → trang renounce role → `finalized` hiển thị → transfer NFT qua giao diện (giữ qua task) → Enumerable (dùng log). **Không cắt:** SIWE, kiểm quyền, kiểm tx §E.3, RB9, bằng chứng thật, NFT mint/verify, E2E Sepolia.
 
@@ -1151,7 +1152,7 @@ Thứ tự cắt nếu trượt cổng (cắt từ trên xuống): Playwright đ
    5. Loader chung `ARTIFACT_SOURCE=legacy|hardhat`, mặc định `legacy`; với `hardhat` kiểm sha256 nguồn thay cho mtime.
    6. EQ1–EQ3 + kiểm tra âm.
    Không sửa `contracts/*.sol`, `sample_data/alerts.json`; không thêm tính năng vào CLI cũ; không deploy; không ngừng pipeline cũ.
-2. **T3 (và T2 nếu muốn làm FE):** bài kiểm tra khả thi FE ở repo nháp riêng.
+2. **T3:** bài kiểm tra khả thi FE ở repo nháp riêng.
 3. **T4:** rebase `t4-ipfs-rbac` lên `t1-contract`, đảm bảo `test_ipfs`, `test_rbac` xanh; dựng khung FastAPI.
 4. **Nghiệm thu bước đầu:** pytest xanh toàn bộ; báo cáo EQ1–EQ3; kết quả bài kiểm tra FE; K1 chốt.
 
@@ -1175,7 +1176,7 @@ Thứ tự cắt nếu trượt cổng (cắt từ trên xuống): Playwright đ
 | Certificate | Có `linkCertificate` | Bỏ (đề xuất) | Bỏ (K5) |
 | Registry | v1 | Thêm RB9/RB10 tuỳ chọn | **v2**: RB9, RB10, RB12, PROV2, Enumerable (K2, K6) |
 | Hạn | ≈ 01/12 | ≈ 01/12, có đường cắt | **21 ngày tương đối** |
-| Phân công theo mục rubric | T1 mục 1, T2 mục 4, T3 mục 2, T4 mục 3 + 5 | Giữ | Giữ, việc cụ thể theo §L.1 |
+| Phân công theo mục rubric | T1 mục 1, T2 mục 4, T3 mục 2, T4 mục 3 + 5 | Giữ | Đổi 29/11: code Certificate (mục 4) chuyển T1; T2 giữ dữ liệu bằng chứng và báo cáo mục 4. Việc cụ thể theo §L.1 |
 | Hộp "Minh bạch học thuật" (số liệu ML, giới hạn mẫu, USDe trượt) | Có | Giữ | Giữ trên dashboard mới |
 | Bảng công khai/mã hoá | On-chain + manifest công khai; PDF, PNG SHAP, `shap_top10.json` mã hoá | Giữ | Giữ (`shap_top10.json` chỉ khi T2 có nguồn từ dữ liệu đã đóng băng) |
 

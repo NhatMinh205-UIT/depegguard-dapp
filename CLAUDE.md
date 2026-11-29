@@ -6,7 +6,7 @@ Repo này là phần **Web3** của Bài tập 10 (môn Công nghệ Blockchain,
 
 1. `docs/KE_HOACH_CHOT_2026-11-14.md` là **bản kế hoạch tổng thể hiện hành** (viết lại 29/11, nguồn quyết định thiết kế duy nhất). Đọc **§0** (hiện trạng), **§B** (kiến trúc đích), **§C.4** (artifact chuẩn, tiêu chí ngừng pipeline cũ), **§G** (ràng buộc), **§I.8–I.9** (dữ liệu, API), **§K** (quyết định đang chờ T1 duyệt) và **§L** (lộ trình 21 ngày, phân công). Các tệp `docs/` khác là tài liệu hỗ trợ hoặc lịch sử; chỗ nào khác thì tin tệp này.
 2. Nếu người dùng là T1: `docs/KE_HOACH_T1_MINH_2026-11-24.md` là danh sách việc cũ (Bước 1–11), đã được §L của bản kế hoạch thay thế.
-3. **Hỏi người dùng họ là T1, T2, T3 hay T4** nếu họ chưa nói, rồi chỉ làm phần của người đó (§0.4 và §4 của bản chốt). T1 Minh (hợp đồng Registry), T2 Bảo (NFT, dữ liệu mẫu), T3 Kiên (Web3.py, mã hoá, giao diện), T4 Đức (IPFS, RBAC, báo cáo).
+3. **Hỏi người dùng họ là T1, T2, T3 hay T4** nếu họ chưa nói, rồi chỉ làm phần của người đó. Việc hiện tại của từng người: **`docs/PHAN_VIEC_NHOM.md`** (đọc trước); phân công đầy đủ ở §L.1 của bản kế hoạch. T1 Minh (Registry **và Certificate** từ 29/11, deploy, artifact), T2 Bảo (PDF bằng chứng, nội dung metadata NFT, báo cáo mục 4), T3 Kiên (frontend, đăng nhập SIWE), T4 Đức (IPFS, vault, RBAC, FastAPI khung, gom báo cáo).
 
 Không cần đọc hết `docs/`. Không đọc repo `depegguard-ml`.
 
