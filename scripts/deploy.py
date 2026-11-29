@@ -32,7 +32,10 @@ from eth_account import Account
 from web3 import Web3
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILD_DIR = ROOT / "build"
+BUILD_DIR = ROOT / "build"   # nguồn legacy; ARTIFACT_SOURCE=hardhat thì đọc build-hh/export (xem artifact_source.py)
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import artifact_source  # noqa: E402
 ALERTS_JSON = ROOT / "sample_data" / "alerts.json"
 SEPOLIA_JSON = ROOT / "deployments" / "sepolia.json"
 
@@ -77,17 +80,12 @@ def say(msg: str = "") -> None:
 # ---------------------------------------------------------------------------------------
 
 def load_artifact(name: str) -> dict:
-    path = BUILD_DIR / f"{name}.json"
-    if not path.exists():
-        raise DeployError(f"Thiếu build/{name}.json. Chạy trước: python scripts/compile.py")
-    sol = ROOT / "contracts" / f"{name}.sol"
-    if sol.exists() and sol.stat().st_mtime > path.stat().st_mtime + 1:
-        # Đừng deploy bytecode cũ lên chuỗi thật (tốn ETH và tạo hợp đồng sai). Sau git switch/pull mtime cũng đổi: compile lại là xong.
-        raise DeployError(f"contracts/{name}.sol mới hơn build/{name}.json. Chạy lại: python scripts/compile.py")
-    art = json.loads(path.read_text(encoding="utf-8"))
-    if not art.get("bytecode") or art["bytecode"] in ("0x", ""):
-        raise DeployError(f"build/{name}.json không có bytecode. Chạy lại: python scripts/compile.py")
-    return art
+    """ABI + bytecode theo ARTIFACT_SOURCE (mặc định legacy = build/). Thiếu, hỏng hoặc cũ hơn nguồn .sol thì
+    ném DeployError: đừng deploy bytecode cũ lên chuỗi thật (tốn ETH và tạo hợp đồng sai)."""
+    try:
+        return artifact_source.load(name, legacy_build_dir=BUILD_DIR)
+    except artifact_source.ArtifactError as e:
+        raise DeployError(str(e)) from e
 
 
 def read_provenance() -> tuple[bytes, bytes]:

@@ -229,7 +229,7 @@ test/                      test TypeScript của Hardhat (node:test + viem)
 ignition/modules/          module deploy Registry, Certificate, cấp role
 ignition/deployments/      nhật ký Ignition theo chain (K9)
 hardhat.config.ts  package.json  tsconfig.json
-scripts-hh/export-artifacts.ts   xuất artifact chuẩn (§C.3)
+scripts-hh/export-artifacts.mjs  xuất artifact chuẩn (§C.4; đã có từ G0)
 deployments/abi/           ABI + bytecode + build metadata (commit)
 deployments/chain-<id>.json hồ sơ deployment công khai theo mạng (K9)
 backend/                   pyproject.toml, depegguard/{api,services,store,infra,domain}, alembic/, tests/
@@ -292,7 +292,7 @@ flowchart LR
   SOL["contracts/*.sol"] --> HH["npx hardhat build --build-profile production<br/>solc 0.8.24, optimizer 200, evmVersion shanghai"]
   HH --> HA["artifacts/ (ngoài Git)<br/>abi, bytecode, buildInfoId"]
   HH --> BI["artifacts/build-info/ (ngoài Git)"]
-  HA --> EX["scripts-hh/export-artifacts.ts"]
+  HA --> EX["scripts-hh/export-artifacts.mjs"]
   BI --> EX
   EX --> OUT["deployments/abi/&lt;Tên&gt;.json (ABI, giữ định dạng cũ)<br/>deployments/abi/&lt;Tên&gt;.artifact.json (abi + bytecode)<br/>deployments/abi/build.json (solc, settings, buildInfoId, git commit, sha256 ABI)"]
   OUT --> PYT["pytest (eth-tester hoặc Hardhat node)"]
@@ -595,12 +595,12 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 | RB6 | Attest khi `block.timestamp ≥ predTs + horizonH·1h` | Không xác minh sớm | C | v1 | có; fuzz v2 | Tx revert; báo cáo nói rõ replay |
 | RB7 | Attest một lần | Kết quả bất biến | C | v1; thiếu ca bằng chứng | có; thêm ca | |
 | RB8 | Cảnh báo phải tồn tại | | C | v1 | có | |
-| RB9 | `msg.sender != alert.publisher` khi attest | Không tự xác minh | C | **Mới là thiết kế** | `Registry.t.sol` | Tx revert `khong tu xac minh` |
-| RB10 | `bytes(evidenceCid).length` trong [1, 100] | Phải có bằng chứng, giới hạn gas | C + A (EV1) | Thiết kế | | |
+| RB9 | `msg.sender != alert.publisher` khi attest (kể cả khi người công bố sau đó được đổi sang VERIFIER) | Không tự xác minh | C | **Đã hiện thực (v2, chưa deploy)** | `tests/test_registry_v2.py` | Tx revert `khong tu xac minh` |
+| RB10 | `bytes(evidenceCid).length` trong [1, `MAX_CID_LENGTH` = 100] | Phải có bằng chứng, giới hạn gas | C + A (EV1) | **Đã hiện thực (v2, chưa deploy)**; kiểm CID thật vẫn ở tầng app (EV1) | `tests/test_registry_v2.py` | Revert `evidenceCid khong hop le` |
 | RB11 | Chấm Down `≤ −100`, Up `≥ +100` | Định nghĩa nhãn `R_n1_1pct`; ngưỡng ở attest | C | v1 | có (biên ±100); fuzz v2 | Khớp 14/14 |
-| RB12 | Một địa chỉ giữ **tối đa một** trong {ADMIN, PUBLISHER, VERIFIER} trên Registry | Tách quyền **theo địa chỉ** ở mức contract. **Không** chứng minh hai địa chỉ thuộc hai người độc lập: một người vẫn có thể giữ hai ví. Tách người là quy ước vận hành OP1 | C (`_grantRole` override) | Thiết kế | `RegistryRoles.t.sol` | Grant VERIFIER cho ví PUBLISHER revert |
+| RB12 | Một địa chỉ giữ **tối đa một** trong {ADMIN, PUBLISHER, VERIFIER} trên Registry | Tách quyền **theo địa chỉ** ở mức contract. **Không** chứng minh hai địa chỉ thuộc hai người độc lập: một người vẫn có thể giữ hai ví. Tách người là quy ước vận hành OP1 | C (`_grantRole` override gọi `super`) | **Đã hiện thực (v2, chưa deploy)**; cấp lại cùng role không lỗi | `tests/test_registry_v2.py` | Grant VERIFIER cho ví PUBLISHER revert `ConflictingRole` |
 | PROV1 | `setProvenance` chỉ ADMIN | | C | v1 | có | |
-| PROV2 | `setProvenance` chỉ được gọi **một lần**, phát `ProvenanceSet(codeTreeSha256, xySha256, provenanceVersion)` | Provenance bất biến, có dấu vết | C | Thiết kế | `Registry.t.sol` | Gọi lần 2 revert |
+| PROV2 | `setProvenance` chỉ được gọi **một lần**, hai băm khác 0, phát `ProvenanceSet(codeTreeSha256, xySha256, setBy)`. Không có trường phiên bản on-chain: đặt một lần nên phiên bản là bất biến; phiên bản dữ liệu ghi ở manifest (DATA2) | Provenance bất biến, có dấu vết | C | **Đã hiện thực (v2, chưa deploy)** | `tests/test_registry_v2.py` | Gọi lần 2 revert `provenance da dat`; băm 0 revert `provenance rong` |
 
 ### G.2 Certificate v2
 
@@ -608,7 +608,8 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 |---|---|---|---|---|---|---|
 | NC1 | Chỉ MINTER (trên Certificate) mint | Quyền độc lập với Registry | C | TODO | `Certificate.t.sol` | Revert sai role |
 | NC2 | `getAlert(alertId)` tồn tại và `outcome == ConfirmedDepeg` | Chỉ chứng nhận cảnh báo đúng | C (gọi Registry) | Thiết kế | có | Mint NoDepeg revert `chua xac nhan depeg` |
-| NC3 | Mỗi `alertId` tối đa 1 token | Không phát hành chồng | C | Thiết kế | có | Mint lần 2 revert |
+| NC3 | Mỗi `alertId` tối đa 1 token, kể cả khi bị gọi lại qua callback `onERC721Received` trong `_safeMint` | Không phát hành chồng | C | Thiết kế | có (gồm ca receiver gọi lại mint) | Mint lần 2 revert, mint lồng từ callback revert |
+| NC8 | Lần cấp đầu bắt buộc `to == alert.publisher`; sau đó chuyển tự do theo ERC-721 | Chứng nhận cấp cho đúng người công bố | C | Thiết kế (K5) | có | Mint với `to` khác revert |
 | NC4 | `registry` `immutable`, có code | Không trỏ nhầm | C | Thiết kế | có | |
 | NC5 | Liên kết alert ↔ token ghi trong giao dịch mint | Không trạng thái dở dang | C | Thiết kế | có | `alertOf`, `certificateOf` khớp ngay |
 | NC6 | Chuyển theo ERC-721 | Nghiệp vụ "chuyển" | C (OZ) | Có sẵn | `Certificate.ts` | `Transfer` |
@@ -663,7 +664,7 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 | Kế thừa | `ERC721URIStorage`, `AccessControl` |
 | Constructor | `constructor(address registry_)`: `require(registry_.code.length > 0)`; `registry = IDepegRegistry(registry_)` (`immutable`); admin = `msg.sender` |
 | Interface | `IDepegRegistry.getAlert(uint256) returns (DepegRegistry.Alert memory)`, import struct từ `DepegRegistry.sol` |
-| `mintCertificate(address to, uint256 alertId, string uri) onlyRole(MINTER_ROLE) returns (uint256 tokenId)` | NC2, NC3, NC7; `tokenId = ++_last`; `_safeMint`, `_setTokenURI`; ghi `alertOf[tokenId]`, `certificateOf[alertId]`, `issuer`, `issuedAt`; emit `CertificateIssued(tokenId, alertId, to, msg.sender)` |
+| `mintCertificate(address to, uint256 alertId, string uri) onlyRole(MINTER_ROLE) returns (uint256 tokenId)` | NC2, NC3, NC7, NC8 (`to == alert.publisher`); token ID **bắt đầu từ 1** (`tokenId = ++_last`). **Thứ tự chống gọi lại (checks-effects-interactions):** kiểm điều kiện → ghi `certificateOf[alertId]`, `alertOf[tokenId]`, `issuer`, `issuedAt` → `_setTokenURI` → `_safeMint` cuối cùng (callback `onERC721Received` gọi lại mint sẽ gặp NC3); emit `CertificateIssued(tokenId, alertId, to, msg.sender)` |
 | `linkCertificate` | **Bỏ**: liên kết đã ghi trong mint |
 | View | `verifyCertificate(tokenId) → (alertId, issuer, issuedAt)` (giữ chữ ký, revert nếu không tồn tại), `certificateOf(alertId)`, `alertOf(tokenId)`, `registry()` |
 | Trigger | Người giữ MINTER bấm (§F.5). Event không tự gửi giao dịch; dịch vụ tự mint ngoài MVP |
@@ -924,7 +925,7 @@ stateDiagram-v2
 
 ### I.8 Mô hình dữ liệu
 
-**On-chain Registry v2:** struct `Alert` giữ nguyên (`coin`, `predTs`, `horizonH`, `dir`, `scoreE9`, `thetaE9`, `devSignedBps`, `evidenceCid`, `outcome`, `realizedDevBps`, `publisher`, `exists`); chỉ mục `alertId → Alert` (từ 1), `_seen`, `_byCoin`; provenance `(codeTreeSha256, xySha256, provenanceVersion, set)`; `AccessControlEnumerable`. Event: `AlertPublished`, `OutcomeAttested`, `ProvenanceSet`, role events.
+**On-chain Registry v2:** struct `Alert` giữ nguyên (`coin`, `predTs`, `horizonH`, `dir`, `scoreE9`, `thetaE9`, `devSignedBps`, `evidenceCid`, `outcome`, `realizedDevBps`, `publisher`, `exists`); chỉ mục `alertId → Alert` (từ 1), `_seen`, `_byCoin`; provenance `(codeTreeSha256, xySha256)` đặt một lần; `AccessControlEnumerable`; hằng `MAX_CID_LENGTH = 100`; custom error `ConflictingRole(account, heldRole, requestedRole)` (RB12). Event: `AlertPublished`, `OutcomeAttested`, `ProvenanceSet(codeTreeSha256, xySha256, setBy)`, role events. **Đã hiện thực trên `t1-hardhat` (chưa deploy).** Thứ tự kiểm `publishAlert`: coin → horizon → thang score/theta → score ≥ theta → CID (RB10) → trùng (RB5). Thứ tự kiểm `attestOutcome`: tồn tại → chưa xác minh → không tự xác minh (RB9) → hết horizon (RB6).
 
 **On-chain Certificate v2:** `registry immutable`; `tokenId → {alertId, issuer, issuedAt}`; `alertId → tokenId`; ERC-721 `ownerOf`, `tokenURI`. Event: `CertificateIssued`, `Transfer`, role events.
 
@@ -1059,11 +1060,11 @@ Các lựa chọn công nghệ ở §C theo hướng Minh đã chọn; chỉ cò
 | # | Quyết định | Đề xuất | Nếu chọn khác |
 |---|---|---|---|
 | K1 | Người phụ trách frontend | T3 Kiên làm chính, T2 Bảo làm trang NFT; chốt sau bài kiểm tra khả thi FE (§L, N1–N2) | Nếu không ai qua bài kiểm tra: frontend Jinja + `wallet.js` do FastAPI phục vụ, giữ toàn bộ backend, contract, test |
-| K2 | Mức tách quyền ở contract | RB9 (không tự xác minh) + RB12 (một địa chỉ tối đa một role trong {ADMIN, PUBLISHER, VERIFIER}) | Chỉ RB9: một người vẫn giữ được hai role |
+| K2 | Mức tách quyền ở contract | **ĐÃ CHỐT 29/11:** RB9 + RB12. Cấp lại cùng role không lỗi; override `_grantRole` gọi `super` (giữ đúng Enumerable); có test Publisher đổi sang Verifier rồi tự xác minh cảnh báo cũ (bị chặn) | — |
 | K3 | Ai giữ ví nào | ADMIN: Minh; PUBLISHER: Kiên; VERIFIER: Đức; MINTER: Bảo | Giữ hiện trạng (Kiên giữ hai ví): mâu thuẫn RB12 và OP1 |
 | K4 | Máy chạy backend demo và người giữ RSA vault | Máy của Minh; khoá recovery do Minh giữ offline | Máy T3/T4: đổi người giữ vault |
-| K5 | Certificate v2 theo §H.2 (bỏ `linkCertificate`, `to` mặc định = `alert.publisher`) | Duyệt | Giữ `linkCertificate`: phải xử lý trạng thái dở dang |
-| K6 | Registry v2 deploy mới; Registry v1 chỉ còn là bản tham khảo | Duyệt | Dùng v1: không có RB9, RB12, PROV2, Enumerable |
+| K5 | Certificate v2 theo §H.2 | **ĐÃ CHỐT 29/11:** bỏ `linkCertificate`, mint và liên kết nguyên tử, token ID từ 1, lần cấp đầu bắt buộc `to == alert.publisher` (NC8) rồi chuyển theo ERC-721, lưu `issuer`/`issuedAt`, chống mint trùng kể cả qua callback (NC3). **T2 (Bảo) viết** | — |
+| K6 | Registry v2 deploy mới; Registry v1 chỉ còn là bản tham khảo | **ĐÃ CHỐT thiết kế 29/11.** Registry v2 đã viết trên `t1-hardhat`. **Chưa cho phép deploy Sepolia** (cần duyệt riêng) | — |
 | K7 | `realizedDevBps` không cho nhập tay trong MVP | Duyệt | Cho nhập tay có lý do: thêm luồng duyệt và nhật ký |
 | K8 | `CONFIRMATIONS` = 3 trên Sepolia | Duyệt | Số lớn hơn: chậm hơn khi demo |
 | K9 | Commit hồ sơ deployment công khai (`deployments/chain-<id>.json`, `ignition/deployments/`) | Commit: chỉ chứa địa chỉ, tx, block, không có khoá. Đổi quy tắc cũ "`deployments/*.json` không commit" | Không commit: phải gửi địa chỉ qua kênh khác |

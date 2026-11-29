@@ -1,25 +1,34 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/access/extensions/AccessControlEnumerable.sol";
 
-/// @title DepegRegistry — sổ cảnh báo depeg hai pha (publishAlert -> attestOutcome)
-/// @notice T1 - Minh. Chữ ký hàm/struct/event đã ĐÓNG BĂNG theo docs/KE_HOACH_CHOT_2026-11-14.md §3.1;
-///         muốn đổi phải báo cả nhóm vì T3/T4 đang dùng ABI. Hợp đồng KHÔNG chạy mô hình ML: chỉ lưu
-///         cảnh báo, kết quả hậu nghiệm và băm của mã/dữ liệu đã đóng băng (setProvenance).
-/// @dev Sáu ràng buộc:
-///      1. role: PUBLISHER_ROLE (publishAlert), VERIFIER_ROLE (attestOutcome) - custom error của OpenZeppelin
-///      2. publishAlert: scoreE9, thetaE9 <= SCORE_SCALE và scoreE9 >= thetaE9
-///      3. publishAlert: horizonH thuộc {1, 6, 24}
-///      4. publishAlert: coin thuộc {DAI, USDC, USDT, USDe, UST}
-///      5. publishAlert: không trùng (coin, predTs, horizonH, dir)
-///      6. attestOutcome: block.timestamp >= predTs + horizonH * 1 hours
+/// @title DepegRegistry v2 — sổ cảnh báo depeg hai pha (publishAlert -> attestOutcome)
+/// @notice T1 - Minh. Thiết kế: docs/KE_HOACH_CHOT_2026-11-14.md §G.1, §H.1 (K2, K6 đã duyệt 29/11).
+///         Chữ ký publishAlert/attestOutcome/getAlert/getAlertsByCoin/setProvenance/getProvenance, struct Alert,
+///         event AlertPublished/OutcomeAttested GIỮ NGUYÊN so với v1. Hợp đồng KHÔNG chạy mô hình ML: chỉ lưu cảnh báo,
+///         kết quả hậu nghiệm và băm của mã/dữ liệu đã đóng băng.
+/// @dev Ràng buộc (mã theo §G.1):
+///      RB1  role: PUBLISHER_ROLE (publishAlert), VERIFIER_ROLE (attestOutcome) - custom error của OpenZeppelin
+///      RB2  publishAlert: scoreE9, thetaE9 <= SCORE_SCALE và scoreE9 >= thetaE9
+///      RB3  publishAlert: horizonH thuộc {1, 6, 24}
+///      RB4  publishAlert: coin thuộc {DAI, USDC, USDT, USDe, UST}
+///      RB10 publishAlert: 1 <= độ dài evidenceCid <= MAX_CID_LENGTH                                  (v2)
+///      RB5  publishAlert: không trùng (coin, predTs, horizonH, dir)
+///      RB8  attestOutcome: cảnh báo tồn tại
+///      RB7  attestOutcome: chỉ xác minh một lần
+///      RB9  attestOutcome: người xác minh khác người công bố (kể cả khi người công bố sau đó được cấp VERIFIER) (v2)
+///      RB6  attestOutcome: block.timestamp >= predTs + horizonH * 1 hours
+///      RB12 một địa chỉ giữ tối đa một trong {DEFAULT_ADMIN_ROLE, PUBLISHER_ROLE, VERIFIER_ROLE}; tách theo ĐỊA CHỈ,
+///           không chứng minh hai địa chỉ thuộc hai người khác nhau (quy ước vận hành OP1)                    (v2)
+///      PROV2 setProvenance chỉ một lần, hai băm khác 0, phát ProvenanceSet                                   (v2)
 ///      alertId bắt đầu từ 1; 0 nghĩa là không tồn tại.
-contract DepegRegistry is AccessControl {
+contract DepegRegistry is AccessControlEnumerable {
     bytes32 public constant PUBLISHER_ROLE = keccak256("PUBLISHER_ROLE");
     bytes32 public constant VERIFIER_ROLE  = keccak256("VERIFIER_ROLE");
     uint16  public constant DEPEG_THRESHOLD_BPS = 100;   // 1,00% — nhãn R_n1_1pct
     uint64  public constant SCORE_SCALE = 1e9;           // thang của scoreE9 / thetaE9
+    uint16  public constant MAX_CID_LENGTH = 100;        // RB10: CIDv0 46 ký tự, CIDv1 base32 ~59; chặn chuỗi dài vô lý
 
     enum Direction { Down, Up }
     enum Outcome   { Pending, ConfirmedDepeg, NoDepeg }
@@ -41,8 +50,13 @@ contract DepegRegistry is AccessControl {
 
     event AlertPublished(uint256 indexed alertId, string indexed coin, uint8 horizonH, uint64 scoreE9, uint64 thetaE9, string evidenceCid);
     event OutcomeAttested(uint256 indexed alertId, Outcome outcome, int32 realizedDevBps);
+    /// @notice PROV2: provenance được neo (chỉ một lần trong đời contract).
+    event ProvenanceSet(bytes32 codeTreeSha256, bytes32 xySha256, address indexed setBy);
 
-    // Trạng thái (private: ABI công khai không đổi; đọc qua getAlert/getAlertsByCoin/getProvenance).
+    /// @notice RB12: `account` đang giữ `heldRole` nên không được cấp `requestedRole`.
+    error ConflictingRole(address account, bytes32 heldRole, bytes32 requestedRole);
+
+    // Trạng thái (private: đọc qua getAlert/getAlertsByCoin/getProvenance).
     mapping(uint256 => Alert) private _alerts;
     mapping(bytes32 => bool) private _seen;            // chống trùng: keccak256(coin, predTs, horizonH, dir)
     mapping(bytes32 => bool) private _validCoin;       // keccak256(bytes(coin)) của 5 coin hợp lệ
@@ -70,6 +84,8 @@ contract DepegRegistry is AccessControl {
         require(horizonH == 1 || horizonH == 6 || horizonH == 24, "horizon phai la 1, 6 hoac 24");
         require(scoreE9 <= SCORE_SCALE && thetaE9 <= SCORE_SCALE, "diem hoac nguong vuot thang");
         require(scoreE9 >= thetaE9, "diem thap hon nguong");
+        uint256 cidLength = bytes(evidenceCid).length;
+        require(cidLength > 0 && cidLength <= MAX_CID_LENGTH, "evidenceCid khong hop le");
 
         {
             bytes32 key = keccak256(abi.encode(coin, predTs, horizonH, dir));
@@ -102,6 +118,7 @@ contract DepegRegistry is AccessControl {
         Alert storage a = _alerts[alertId];
         require(a.exists, "alert khong ton tai");
         require(a.outcome == Outcome.Pending, "da xac minh roi");
+        require(msg.sender != a.publisher, "khong tu xac minh");
         require(block.timestamp >= uint256(a.predTs) + uint256(a.horizonH) * 1 hours, "chua het horizon");
 
         int32 thr = int32(uint32(DEPEG_THRESHOLD_BPS));
@@ -122,13 +139,34 @@ contract DepegRegistry is AccessControl {
         return _byCoin[keccak256(bytes(coin))];
     }
 
-    /// @notice Neo băm của mã nguồn và dữ liệu nghiên cứu đã đóng băng lên chuỗi.
+    /// @notice Neo băm của mã nguồn và dữ liệu nghiên cứu đã đóng băng lên chuỗi. PROV2: chỉ một lần, không ghi đè.
     function setProvenance(bytes32 codeTreeSha256, bytes32 xySha256) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        require(codeTreeSha256 != bytes32(0) && xySha256 != bytes32(0), "provenance rong");
+        require(_codeTreeSha256 == bytes32(0), "provenance da dat");
         _codeTreeSha256 = codeTreeSha256;
         _xySha256 = xySha256;
+        emit ProvenanceSet(codeTreeSha256, xySha256, msg.sender);
     }
 
     function getProvenance() external view returns (bytes32, bytes32) {
         return (_codeTreeSha256, _xySha256);
+    }
+
+    /// @dev RB12. Áp cho mọi đường cấp role (constructor, grantRole). Cấp lại đúng role đang giữ thì không lỗi
+    ///      (super trả false, không phát event). Gọi super để AccessControlEnumerable cập nhật danh sách thành viên.
+    function _grantRole(bytes32 role, address account) internal override returns (bool) {
+        if (_isExclusive(role) && !hasRole(role, account)) {
+            bytes32[3] memory exclusive = [DEFAULT_ADMIN_ROLE, PUBLISHER_ROLE, VERIFIER_ROLE];
+            for (uint256 i = 0; i < exclusive.length; i++) {
+                if (exclusive[i] != role && hasRole(exclusive[i], account)) {
+                    revert ConflictingRole(account, exclusive[i], role);
+                }
+            }
+        }
+        return super._grantRole(role, account);
+    }
+
+    function _isExclusive(bytes32 role) private pure returns (bool) {
+        return role == DEFAULT_ADMIN_ROLE || role == PUBLISHER_ROLE || role == VERIFIER_ROLE;
     }
 }
