@@ -16,8 +16,8 @@
     "test:ts": "hardhat test nodejs",
     "typecheck": "tsc -p tsconfig.json",
     "node:local": "hardhat node",
-    "deploy:local": "hardhat ignition deploy ignition/modules/DepegRegistry.ts --network localhost",
-    "check:local": "hardhat run scripts-hh/check-registry-deploy.ts --network localhost"
+    "deploy:local": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network localhost",
+    "check:local": "hardhat run scripts-hh/check-deploy.ts --network localhost"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.0.2"

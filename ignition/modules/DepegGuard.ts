@@ -1,0 +1,32 @@
+// Ignition module: Registry v2 + Certificate v2 (CV2-4, docs/KE_HOACH_CHOT_2026-11-14.md §F.1, §H.2).
+//
+//   Mạng mô phỏng   : npx hardhat ignition deploy ignition/modules/DepegGuard.ts
+//   Hardhat node    : npx hardhat node   (cửa sổ khác)
+//                     npx hardhat ignition deploy ignition/modules/DepegGuard.ts --network localhost
+//   Sepolia         : CHƯA cấu hình (cần T1 duyệt riêng, §K).
+//
+// Dùng lại nguyên module DepegRegistryV2 (Registry, cấp PUBLISHER/VERIFIER, setProvenance), rồi:
+//   deploy DepegEventCertificate(registry) và cấp MINTER_ROLE trên Certificate.
+//
+// Tham số (tuỳ chọn, qua --parameters <tệp.json>):
+//   { "DepegRegistryV2": { "publisher": "0x...", "verifier": "0x..." },
+//     "DepegGuard":      { "minter": "0x..." } }
+// Mặc định trên mạng local: ví số 0 là admin của cả hai contract, 1 publisher, 2 verifier, 3 minter.
+// Sổ quyền của Certificate độc lập với Registry (L8): contract không cấm minter trùng admin; bước kiểm sau deploy
+// báo lỗi nếu trùng (OP1, K3).
+import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
+import { keccak256, stringToHex } from "viem";
+
+import RegistryModule from "./DepegRegistry.ts";
+
+export const MINTER_ROLE = keccak256(stringToHex("MINTER_ROLE"));
+
+export default buildModule("DepegGuard", (m) => {
+  const { registry } = m.useModule(RegistryModule);
+  const minter = m.getParameter("minter", m.getAccount(3));
+
+  const certificate = m.contract("DepegEventCertificate", [registry], { from: m.getAccount(0) });
+  m.call(certificate, "grantRole", [MINTER_ROLE, minter], { id: "grantMinter", from: m.getAccount(0) });
+
+  return { registry, certificate };
+});
