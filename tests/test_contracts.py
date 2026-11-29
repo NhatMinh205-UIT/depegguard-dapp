@@ -60,15 +60,10 @@ _REVERT_PREFIX = "execution reverted: "
 # ---------------------------------------------------------------------------------------
 
 def load_artifact(name: str) -> dict:
-    """Đọc build/<name>.json. Thiếu hoặc cũ hơn file .sol thì báo lỗi rõ ràng (không bỏ qua im lặng)."""
-    path = BUILD_DIR / f"{name}.json"
-    if not path.exists():
-        pytest.fail(f"Thiếu build/{name}.json. Chạy: python scripts/compile.py", pytrace=False)
-    sol = CONTRACTS_DIR / f"{name}.sol"
-    if sol.exists() and sol.stat().st_mtime > path.stat().st_mtime + 1:
-        pytest.fail(f"contracts/{name}.sol mới hơn build/{name}.json. "
-                    "Chạy lại: python scripts/compile.py", pytrace=False)
-    return json.loads(path.read_text(encoding="utf-8"))
+    """Đọc artifact theo ARTIFACT_SOURCE (mặc định build/ của compile.py, hoặc export Hardhat).
+    Thiếu, hỏng hoặc cũ hơn file .sol thì báo lỗi rõ ràng (không bỏ qua im lặng)."""
+    from conftest import load_artifact_or_fail
+    return load_artifact_or_fail(name)
 
 
 def deploy(w3: Web3, artifact: dict, sender: str, *ctor_args):

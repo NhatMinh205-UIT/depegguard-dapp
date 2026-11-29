@@ -2,8 +2,20 @@
   "name": "depegguard-dapp",
   "version": "0.1.0",
   "private": true,
-  "description": "Chỉ dùng để lấy mã nguồn OpenZeppelin khi compile contract. Logic DApp nằm ở Python (Web3.py + Flask).",
+  "type": "module",
+  "description": "OpenZeppelin cho contract và Hardhat 3 (G0: build song song để so tương đương với scripts/compile.py). Logic DApp hiện tại nằm ở Python (Web3.py + Flask).",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "hh:build": "hardhat build --build-profile production",
+    "artifacts:export": "node scripts-hh/export-artifacts.mjs",
+    "artifacts:build": "npm run hh:build && npm run artifacts:export"
+  },
   "dependencies": {
     "@openzeppelin/contracts": "5.0.2"
+  },
+  "devDependencies": {
+    "hardhat": "3.23.0"
   }
 }

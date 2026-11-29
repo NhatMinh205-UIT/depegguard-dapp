@@ -16,9 +16,12 @@ from __future__ import annotations
 import os
 
 from flask import Flask, flash, redirect, render_template, request, url_for
+from web3 import Web3
 
 from app import alert_store as store
+from app import chain_log
 from app import evidence
+from app import roles as roles_mod
 from app import web3_client as wc
 
 app = Flask(__name__)
@@ -44,7 +47,7 @@ def _source():
     try:
         return store.get_source()
     except Exception as e:  # RPC sập, địa chỉ sai, ABI hỏng...
-        flash(f"Không đọc được contract ({e}). Đang hiện dữ liệu mẫu.", "error")
+        flash(wc.redact(f"Không đọc được contract ({e}). Đang hiện dữ liệu mẫu."), "error")
         return store.SampleSource()
 
 
@@ -55,15 +58,96 @@ def index():
     try:
         prov = src.provenance()
     except Exception as e:
-        flash(f"Không đọc được getProvenance(): {e}", "error")
+        flash(wc.redact(f"Không đọc được getProvenance(): {e}"), "error")
         prov = store.SampleSource().provenance()
     sample = store.load_sample()
+    activity, chain_info, activity_error = [], None, None
+    if src.mode == "chain":
+        try:
+            activity, chain_info = _activity(src, alerts)
+        except Exception as e:  # RPC đọc event lỗi: dashboard vẫn hiện phần còn lại
+            activity_error = wc.redact(e)
     return render_template(
         "index.html",
         source=src, total=len(alerts), stats=store.compute_stats(alerts),
         provenance=prov, transparency=store.TRANSPARENCY,
         coverage=sample["coverage"], replay_warning=sample["replayWarning"],
+        activity=activity, chain_info=chain_info, activity_error=activity_error,
     )
+
+
+def _tx_url(src, tx_hash: str):
+    return f"{src.explorer}/tx/{tx_hash}" if src.explorer else None
+
+
+def _activity(src, alerts: list[dict], limit: int = 8):
+    """Hoạt động gần đây từ event AlertPublished / OutcomeAttested, mới nhất trước."""
+    events = chain_log.scan(src.registry)
+    by_id = {a["id"]: a for a in alerts}
+    rows = []
+    for e in reversed(events):
+        if e["event"] not in ("AlertPublished", "OutcomeAttested"):
+            continue
+        aid = int(e["args"]["alertId"])
+        a = by_id.get(aid, {})
+        if e["event"] == "AlertPublished":
+            kind, detail = "Công bố", f"{a.get('coin', '?')} {e['args']['horizonH']}h"
+            outcome = None
+        else:
+            kind = "Xác minh"
+            outcome = store.OUTCOMES[int(e["args"]["outcome"])]
+            detail = f"{a.get('coin', '?')} · lệch thực {e['args']['realizedDevBps']} bps"
+        rows.append({"kind": kind, "alertId": aid, "detail": detail, "outcome": outcome,
+                     "block": e["block"], "txHash": e["txHash"], "txUrl": _tx_url(src, e["txHash"])})
+        if len(rows) >= limit:
+            break
+    for r in rows:
+        r["time"] = store._utc(chain_log.block_time(src.w3, r["block"]))
+    info = {
+        "deployBlock": chain_log.deploy_block(src.registry),
+        "events": len(events),
+        "txCount": len({e["txHash"] for e in events}),
+    }
+    return rows, info
+
+
+@app.route("/roles")
+def roles():
+    """Vai trò & hồ sơ ví: role là gì, ai đang giữ, ví bất kỳ có quyền gì (đọc hasRole on-chain)."""
+    src = _source()
+    query = (request.args.get("address") or "").strip()
+    lookup, holders, wallets, admins, err = None, {}, [], {}, None
+    if src.mode == "chain":
+        reg = src.registry
+        try:
+            holders = chain_log.role_holders(chain_log.scan(reg))
+        except Exception as e:
+            err = wc.redact(f"Không đọc được lịch sử cấp role: {e}")
+        reg_roles = [r for r in roles_mod.ROLES if r["contract"] == "DepegRegistry"]
+        for r in reg_roles:
+            try:
+                admins[r["name"]] = roles_mod.role_name(wc.call(reg.functions.getRoleAdmin, r["id"]))
+            except Exception:
+                admins[r["name"]] = "?"
+
+        def role_row(addr):
+            return {r["name"]: wc.call(reg.functions.hasRole, r["id"], addr) for r in reg_roles}
+
+        for label, role in (("Ví publisher của DApp", "publisher"), ("Ví verifier của DApp", "verifier")):
+            a = wc.address_for(role)
+            if a:
+                wallets.append({"label": label, "address": a, "roles": role_row(a)})
+        if query:
+            try:
+                addr = Web3.to_checksum_address(query)
+                lookup = {"address": addr, "roles": role_row(addr)}
+            except ValueError:
+                flash(f"'{query[:60]}' không phải địa chỉ Ethereum hợp lệ (0x + 40 ký tự hex).", "error")
+    if err:
+        flash(err, "error")
+    return render_template("roles.html", source=src, roles=roles_mod.ROLES, matrix=roles_mod.MATRIX,
+                           matrix_cols=roles_mod.MATRIX_COLS, holders=holders, wallets=wallets,
+                           lookup=lookup, query=query, admins=admins)
 
 
 @app.route("/alerts")
@@ -117,7 +201,7 @@ def publish():
                 cid = evidence.pin_bundle(bundle)
                 flash(f"Đã ghim lên IPFS, evidenceCid = {cid}", "info")
             except evidence.EvidenceNotReady as e:
-                flash(str(e), "error")
+                flash(wc.redact(str(e)), "error")
 
         args = (
             request.form.get("coin", ""),
@@ -133,7 +217,7 @@ def publish():
         errs = [] if skip_checks else store.validate_publish_args(args)
         if errs:
             for e in errs:
-                flash(e, "error")
+                flash(wc.redact(e), "error")
         elif src.mode != "chain":
             flash("Chưa kết nối contract (thiếu deployments/abi/DepegRegistry.json hoặc REGISTRY_ADDRESS). "
                   "Dữ liệu hợp lệ, chưa gửi giao dịch.", "error")
@@ -150,7 +234,7 @@ def publish():
     except wc.TxError as e:
         flash(f"Giao dịch lỗi: {e.reason}" + (f" (tx {e.tx_hash})" if e.tx_hash else ""), "error")
     except (ValueError, evidence.EvidenceNotReady) as e:
-        flash(str(e), "error")
+        flash(wc.redact(str(e)), "error")
     return render_template("publish.html", source=src, samples=samples, selected=selected, result=result,
                            form=request.form)
 
@@ -169,7 +253,7 @@ def attest(alert_id: int):
         outcome = store.OUTCOMES[ev[0]["outcome"]] if ev else "?"
         flash(f"Đã xác minh #{alert_id}: {outcome} (realizedDevBps = {realized}). Tx {receipt['txHash']}", "ok")
     except wc.TxError as e:
-        flash(f"Xác minh #{alert_id} lỗi: {e.reason}", "error")
+        flash(wc.redact(f"Xác minh #{alert_id} lỗi: {e.reason}"), "error")
     except ValueError as e:
-        flash(str(e), "error")
+        flash(wc.redact(str(e)), "error")
     return redirect(url_for("alerts", coin=coin))

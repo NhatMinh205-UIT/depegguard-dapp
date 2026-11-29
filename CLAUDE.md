@@ -4,8 +4,8 @@ Repo này là phần **Web3** của Bài tập 10 (môn Công nghệ Blockchain,
 
 ## Đọc gì trước
 
-1. `docs/KE_HOACH_CHOT_2026-11-14.md` là **nguồn sự thật**. Đọc **§0** (luồng hệ thống, ai chờ ai, việc từng người) và **§3.1** (chữ ký hàm, struct, 6 ràng buộc). Các tệp `docs/` khác viết trước khi chốt; chỗ nào khác thì tin tệp này.
-2. Nếu người dùng là T1: đọc thêm `docs/KE_HOACH_T1_MINH_2026-11-24.md` (danh sách việc theo bước, làm lần lượt).
+1. `docs/KE_HOACH_CHOT_2026-11-14.md` là **bản kế hoạch tổng thể hiện hành** (viết lại 29/11, nguồn quyết định thiết kế duy nhất). Đọc **§0** (hiện trạng), **§B** (kiến trúc đích), **§C.4** (artifact chuẩn, tiêu chí ngừng pipeline cũ), **§G** (ràng buộc), **§I.8–I.9** (dữ liệu, API), **§K** (quyết định đang chờ T1 duyệt) và **§L** (lộ trình 21 ngày, phân công). Các tệp `docs/` khác là tài liệu hỗ trợ hoặc lịch sử; chỗ nào khác thì tin tệp này.
+2. Nếu người dùng là T1: `docs/KE_HOACH_T1_MINH_2026-11-24.md` là danh sách việc cũ (Bước 1–11), đã được §L của bản kế hoạch thay thế.
 3. **Hỏi người dùng họ là T1, T2, T3 hay T4** nếu họ chưa nói, rồi chỉ làm phần của người đó (§0.4 và §4 của bản chốt). T1 Minh (hợp đồng Registry), T2 Bảo (NFT, dữ liệu mẫu), T3 Kiên (Web3.py, mã hoá, giao diện), T4 Đức (IPFS, RBAC, báo cáo).
 
 Không cần đọc hết `docs/`. Không đọc repo `depegguard-ml`.
@@ -19,7 +19,7 @@ Chỉ dùng `sample_data/alerts.json` (14 cảnh báo thật) và `sample_data/s
 
 ## Quy tắc cứng
 
-- **Không đổi chữ ký hàm, tên hàm, thứ tự tham số, tên trường struct, event** trong `contracts/`. Chúng đã đóng băng vì T2, T3, T4 đang dùng ABI. Nếu thấy cần đổi, **dừng lại và báo người dùng**, đừng tự sửa.
+- **Không đổi chữ ký hàm, tên hàm, thứ tự tham số, tên trường struct, event** trong `contracts/`, trừ các thay đổi đã ghi ở §H của bản kế hoạch **và** đã được T1 duyệt (§K). T2, T3, T4 đang dùng ABI. Nếu thấy cần đổi ngoài phạm vi đó, **dừng lại và báo người dùng**, đừng tự sửa.
 - Không commit `.env`, `keys/`, `build/`, khoá riêng, JWT Pinata. Không in khoá riêng ra màn hình hay log. Không hardcode khoá trong code. Chỉ dùng ví testnet.
 - `deployments/abi/*.json` **được** commit (cả nhóm cần). `deployments/sepolia.json` thì không.
 - Mọi bí mật nằm ngoài storage hợp đồng (storage on-chain là công khai). RBAC thực thi ở tầng Python bằng `hasRole`.
@@ -27,7 +27,9 @@ Chỉ dùng `sample_data/alerts.json` (14 cảnh báo thật) và `sample_data/s
 
 ## Stack
 
-Solidity 0.8.24 + OpenZeppelin 5.0.2, Web3.py (đã ghim trong `requirements.txt`), Flask + Jinja2, IPFS qua Pinata, AES-256-GCM + RSA-OAEP, test bằng `pytest` trên `eth-tester` (không cần testnet). Sepolia chỉ để chụp ảnh bằng chứng cho báo cáo.
+**Hiện tại (code đang có):** Solidity 0.8.24 + OpenZeppelin 5.0.2, Web3.py (ghim trong `requirements.txt`), Flask + Jinja2, IPFS qua Pinata, AES-256-GCM + RSA-OAEP, test bằng `pytest` trên `eth-tester`.
+
+**Đích (§C của bản kế hoạch, chờ T1 duyệt):** React + TypeScript + Vite + wagmi/viem, FastAPI + Pydantic + Web3.py, Hardhat 3 + Ignition + hardhat-verify, SQLite + SQLAlchemy + Alembic, SIWE, người dùng ký bằng MetaMask (server không giữ khoá ví). Pipeline cũ giữ nguyên cho tới khi đạt tiêu chí tương đương §C.4; không xoá `compile.py`, `deploy.py`, `interact.py`, Flask hay test cũ trước đó.
 
 ## Cách làm việc
 

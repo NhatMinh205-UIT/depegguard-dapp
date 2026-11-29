@@ -19,9 +19,10 @@ _spec.loader.exec_module(deploy)
 
 @pytest.fixture(autouse=True)
 def _co_build():
+    """Hai artifact phải có và hợp lệ ở nguồn đang chọn (ARTIFACT_SOURCE); không kiểm thẳng build/."""
+    from conftest import load_artifact_or_fail
     for name in ("DepegRegistry", "DepegEventCertificate"):
-        if not (ROOT / "build" / f"{name}.json").exists():
-            pytest.fail(f"Thiếu build/{name}.json. Chạy: python scripts/compile.py", pytrace=False)
+        load_artifact_or_fail(name)
 
 
 @pytest.fixture
@@ -120,18 +121,42 @@ def test_dia_chi_vai_tro_sai_bi_tu_choi(no_dotenv, capsys):
 
 # --- không deploy bytecode cũ ----------------------------------------------------------------------
 
-def test_build_cu_hon_file_sol_bi_tu_choi(no_dotenv, monkeypatch, tmp_path):
-    """Nếu contracts/*.sol mới hơn build/*.json thì từ chối deploy (tránh đưa bytecode cũ lên Sepolia)."""
-    import os
-    import shutil
-    import time
+def _legacy_build_in(tmp_path: Path) -> None:
+    """Dựng build/<Tên>.json (định dạng legacy {abi, bytecode}) trong tmp_path từ artifact của nguồn ĐANG chọn.
+
+    Nhờ vậy test cơ chế mtime của nguồn legacy chạy được ở cả hai chế độ ARTIFACT_SOURCE mà không đọc build/ thật.
+    Tệp mới ghi có mtime = bây giờ (mới hơn .sol)."""
     for name in ("DepegRegistry", "DepegEventCertificate"):
-        shutil.copy(ROOT / "build" / f"{name}.json", tmp_path / f"{name}.json")
-    long_ago = time.time() - 86_400
-    os.utime(tmp_path / "DepegRegistry.json", (long_ago, long_ago))
+        art = deploy.load_artifact(name)
+        (tmp_path / f"{name}.json").write_text(json.dumps({"abi": art["abi"], "bytecode": art["bytecode"]}), encoding="utf-8")
+
+
+def test_build_cu_hon_file_sol_bi_tu_choi(no_dotenv, monkeypatch, tmp_path):
+    """Nguồn legacy: nếu contracts/*.sol mới hơn build/*.json thì từ chối deploy (tránh đưa bytecode cũ lên Sepolia).
+
+    Mốc "cũ" lấy theo mtime của chính tệp .sol (trừ 1 giờ), không theo giờ hiện tại: test không còn phụ thuộc
+    việc .sol được sửa/clone cách đây bao lâu."""
+    import os
+    _legacy_build_in(tmp_path)
+    monkeypatch.setenv("ARTIFACT_SOURCE", "legacy")   # test kiểm cơ chế mtime của nguồn legacy
+    sol_mtime = (ROOT / "contracts" / "DepegRegistry.sol").stat().st_mtime
+    older = sol_mtime - 3600
+    os.utime(tmp_path / "DepegRegistry.json", (older, older))
     monkeypatch.setattr(deploy, "BUILD_DIR", tmp_path)
-    with pytest.raises(deploy.DeployError, match="mới hơn"):
+    with pytest.raises(deploy.DeployError, match=r"contracts/DepegRegistry\.sol mới hơn build/DepegRegistry\.json"):
         deploy.run("tester")
+
+
+def test_build_cung_moc_voi_sol_khong_bi_tu_choi(no_dotenv, monkeypatch, tmp_path):
+    """Đối chứng cho test trên: build không cũ hơn .sol thì deploy chạy bình thường (điều kiện không bắt nhầm)."""
+    import os
+    _legacy_build_in(tmp_path)
+    monkeypatch.setenv("ARTIFACT_SOURCE", "legacy")
+    for name in ("DepegRegistry", "DepegEventCertificate"):
+        sol_mtime = (ROOT / "contracts" / f"{name}.sol").stat().st_mtime
+        os.utime(tmp_path / f"{name}.json", (sol_mtime, sol_mtime))
+    monkeypatch.setattr(deploy, "BUILD_DIR", tmp_path)
+    assert deploy.run("tester")["network"] == "tester"
 
 
 # --- --registry: dùng lại Registry, chỉ deploy lại Certificate ---------------------------------------
@@ -176,8 +201,10 @@ def test_registry_dung_lai_khong_gui_giao_dich_len_registry(chain):
     assert w3.eth.get_block_number() > before                              # có giao dịch (deploy Certificate), không phải chạy rỗng
     assert transactions_to(w3, first["registry"], before) == []
     # Đối chứng: chính bộ dò này phải thấy một giao dịch gửi tới Registry nếu có (tránh test "xanh nhầm").
+    # v2: setProvenance chỉ được một lần (PROV2) nên dùng giao dịch thành công khác: cấp lại role publisher đang giữ
+    # (RB12 cho phép, không phát event, nhưng vẫn là một giao dịch gửi tới Registry).
     registry = w3.eth.contract(address=first["registry"], abi=deploy.load_artifact("DepegRegistry")["abi"])
-    deploy.send(w3, deployer, registry.functions.setProvenance(b"\x01" * 32, b"\x02" * 32), "doi-chung", {})
+    deploy.send(w3, deployer, registry.functions.grantRole(deploy.PUBLISHER_ROLE, first["roles"]["publisher"]), "doi-chung", {})
     assert len(transactions_to(w3, first["registry"], before)) == 1
     assert second["registry"] == first["registry"]
 

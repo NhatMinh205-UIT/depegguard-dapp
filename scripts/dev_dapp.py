@@ -34,10 +34,13 @@ def setup_chain(seed: bool = False):
     from app import alert_store as store
     from app import web3_client as wc
 
-    build = ROOT / "build" / "DepegRegistry.json"
-    if not build.exists():
-        raise SystemExit("Thiếu build/DepegRegistry.json. Chạy: python scripts/compile.py")
-    art = json.loads(build.read_text(encoding="utf-8"))
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import artifact_source
+
+    try:
+        art = artifact_source.load("DepegRegistry")   # theo ARTIFACT_SOURCE, mặc định build/ (legacy)
+    except artifact_source.ArtifactError as e:
+        raise SystemExit(str(e))
 
     # Bỏ cấu hình Sepolia (nếu .env có) để chắc chắn chạy trên chuỗi giả
     for k in ("RPC_URL", "CHAIN_ID", "DEPLOYER_PRIVATE_KEY"):

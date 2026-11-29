@@ -16,6 +16,10 @@ venv/
 
 # Build artifacts
 build/
+# Hardhat 3 (artifacts, cache, export G0) — sinh lại bằng: npm run artifacts:build
+build-hh/
+artifacts/
+cache/
 # sepolia.json bi loai (co the chua key) - xem muc 0.5 ke hoach chot
 deployments/*.json
 !deployments/.gitkeep

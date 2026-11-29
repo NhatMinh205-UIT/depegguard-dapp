@@ -24,9 +24,10 @@ PUB, VER = deploy.PUBLISHER_ROLE, deploy.VERIFIER_ROLE
 
 @pytest.fixture(autouse=True)
 def _co_build():
+    """Hai artifact phải có và hợp lệ ở nguồn đang chọn (ARTIFACT_SOURCE); không kiểm thẳng build/."""
+    from conftest import load_artifact_or_fail
     for name in ("DepegRegistry", "DepegEventCertificate"):
-        if not (ROOT / "build" / f"{name}.json").exists():
-            pytest.fail(f"Thiếu build/{name}.json. Chạy: python scripts/compile.py", pytrace=False)
+        load_artifact_or_fail(name)
 
 
 @pytest.fixture
@@ -103,19 +104,34 @@ def test_giao_dich_loi_can_gas_truyen_san(env):
 
 
 def test_expect_failure_ma_giao_dich_thanh_cong_thi_bao_loi(env):
-    ok_call = env.registry.functions.grantRole(PUB, env.wallets["verifier"].address)
+    # Giao dịch chắc chắn thành công: cấp PUBLISHER cho một ví mới chưa có role nào (v2: ví verifier giữ VERIFIER
+    # nên không được nhận PUBLISHER theo RB12).
+    ok_call = env.registry.functions.grantRole(PUB, Web3.to_checksum_address("0x" + "ab" * 20))
     with pytest.raises(deploy.DeployError, match="lẽ ra phải bị revert"):
         deploy.send(env.w3, env.wallets["deployer"], ok_call, "thanh-cong-bat-ngo", {}, gas=200_000, expect_failure=True)
 
 
 # --- bảo vệ: không gửi nhầm --------------------------------------------------------------------
 
-def test_sai_role_bo_qua_khi_vi_da_co_role(env):
-    deploy.send(env.w3, env.wallets["deployer"], env.registry.functions.grantRole(PUB, env.wallets["deployer"].address), "cap", {})
+def test_sai_role_bo_qua_khi_vi_da_co_role(env, monkeypatch):
+    """Ví đóng vai 'không có role' mà thực ra có PUBLISHER_ROLE thì ca 'sai-role' phải bỏ qua, không gửi gì.
+
+    v1 dựng tình huống bằng cách cấp PUBLISHER cho ví admin; v2 cấm điều đó (RB12, xem test dưới). Nên ở đây cho ví
+    'không role' trỏ sang ví publisher (đang có PUBLISHER_ROLE): cùng điều kiện mà bộ chặn cần phát hiện."""
+    monkeypatch.setattr(env, "signer", lambda name: env.wallets["publisher" if name == "stranger" else name])
     before = all_nonces(env)
     result = interact.run_case(env, interact.build_cases()["sai-role"])
     assert result.status == "bo-qua" and "đang CÓ" in result.message
     assert all_nonces(env) == before                                     # không gửi giao dịch nào
+
+
+def test_vi_admin_khong_the_nhan_role_nghiep_vu(env):
+    """RB12: ví admin (đóng vai 'không role' của các ca sai-role) không thể được cấp PUBLISHER/VERIFIER,
+    nên trên Registry v2 ca sai-role luôn ký bằng một ví thật sự thiếu role."""
+    for role in (PUB, VER):
+        with pytest.raises(Exception):
+            deploy.send(env.w3, env.wallets["deployer"], env.registry.functions.grantRole(role, env.wallets["deployer"].address), "cap", {})
+        assert not env.registry.functions.hasRole(role, env.wallets["deployer"].address).call()
 
 
 def test_ca_can_role_bo_qua_khi_vi_thieu_role(env):

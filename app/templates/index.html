@@ -86,6 +86,43 @@
     </div>
   </div>
 
+  {% if source.mode == 'chain' %}
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2>Hoạt động gần đây</h2><span class="tag">từ event AlertPublished / OutcomeAttested</span></div>
+      {% if activity_error %}
+        <p class="card-pad muted small" style="margin:0">Không đọc được lịch sử event: {{ activity_error }}</p>
+      {% elif not activity %}
+        <p class="card-pad muted" style="margin:0">Chưa có giao dịch nào. <a href="/publish">Công bố cảnh báo đầu tiên →</a></p>
+      {% else %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Thời gian (UTC)</th><th>Việc</th><th>Cảnh báo</th><th>Giao dịch</th></tr></thead>
+        <tbody>{% for a in activity %}<tr>
+          <td class="nowrap small">{{ a.time }}<span class="muted" style="display:block">block {{ a.block }}</span></td>
+          <td>{% if a.outcome %}<span class="pill {{ a.outcome }}">{{ a.kind }}: {{ a.outcome }}</span>{% else %}<span class="tag">{{ a.kind }}</span>{% endif %}</td>
+          <td><a href="/alerts">#{{ a.alertId }}</a><span class="muted small" style="display:block">{{ a.detail }}</span></td>
+          <td class="mono small">{% if a.txUrl %}<a href="{{ a.txUrl }}" target="_blank" rel="noopener">{{ a.txHash|short }} ↗</a>{% else %}{{ a.txHash|short }}{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+    </div>
+
+    <div class="card card-pad">
+      <h2 style="margin-bottom:12px">Hợp đồng</h2>
+      <dl class="small" style="margin:0; display:grid; grid-template-columns:auto 1fr; gap:10px 14px">
+        <dt class="muted">Contract</dt><dd style="margin:0" class="mono break">
+          {% if source.explorer %}<a href="{{ source.explorer }}/address/{{ source.address }}" target="_blank" rel="noopener">{{ source.address }}</a>{% else %}{{ source.address }}{% endif %}</dd>
+        <dt class="muted">Mạng</dt><dd style="margin:0">{{ source.network }} (chain {{ source.chain_id }})</dd>
+        {% if chain_info %}
+        <dt class="muted">Deploy ở block</dt><dd style="margin:0">{{ chain_info.deployBlock }}</dd>
+        <dt class="muted">Event / giao dịch</dt><dd style="margin:0">{{ chain_info.events }} event trong {{ chain_info.txCount }} giao dịch</dd>
+        {% endif %}
+        <dt class="muted">Phân quyền</dt><dd style="margin:0">ADMIN · PUBLISHER · VERIFIER · <a href="/roles">xem ai giữ role →</a></dd>
+      </dl>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="card">
     <div class="card-head">
       <h2>Minh bạch học thuật</h2>
@@ -101,7 +138,6 @@
   </div>
 
   <div class="callout"><b>Phát lại sự kiện lịch sử.</b> Các cảnh báo demo là sự kiện 2022/2023, nên điều kiện
-    "chỉ xác minh sau khi hết horizon" luôn thoả ngay. Ràng buộc này được chứng minh qua test, không qua bản demo.
-    {{ coverage.note }}</div>
+    "chỉ xác minh sau khi hết horizon" luôn thoả ngay. Ràng buộc này được chứng minh qua test, không qua bản demo.</div>
 </div>
 {% endblock %}

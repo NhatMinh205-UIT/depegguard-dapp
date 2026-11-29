@@ -126,3 +126,45 @@ def test_publish_builds_encrypted_bundle(client, chain, tmp_path, monkeypatch):
     from app import crypto
     plain = crypto.decrypt_alert_file(enc.read_bytes(), m["wrappedKeys"], priv)
     assert plain == (store.ROOT / row["shapFigure"]).read_bytes()
+
+
+# --- dashboard + vai trò (nhận xét của thầy: dashboard, hồ sơ định danh, ma trận phân quyền) ---------
+
+def test_dashboard_shows_recent_activity(client, chain):
+    row = store.sample_row(8)
+    client.post("/publish", data=_form(row))
+    client.post("/attest/1", data={"coin": "ALL", "realized_dev_bps": row["realizedDevBps"]})
+    t = text(client.get("/"))
+    assert "Hoạt động gần đây" in t and "Công bố" in t and "Xác minh: NoDepeg" in t
+    assert "Hợp đồng" in t and chain["registry"].address in t
+
+
+def test_roles_page_lists_holders_and_matrix(client, chain):
+    t = text(client.get("/roles"))
+    assert "Ma trận phân quyền" in t and "PUBLISHER_ROLE" in t and "VERIFIER_ROLE" in t
+    # người giữ role dựng lại từ event RoleGranted (AccessControl không lưu danh sách)
+    pub = chain["publisher"].address
+    assert f"{pub[:6]}…{pub[-4:]}" in t
+
+
+def test_roles_lookup(client, chain):
+    t = text(client.get(f"/roles?address={chain['publisher'].address}"))
+    assert "✓ có" in t
+    t = text(client.get("/roles?address=0x" + "11" * 20))
+    assert "không giữ role nào" in t
+    t = text(client.get("/roles?address=abc"))
+    assert "không phải địa chỉ Ethereum hợp lệ" in t
+
+
+def test_roles_page_sample_mode(client, no_chain):
+    t = text(client.get("/roles"))
+    assert "Ma trận phân quyền" in t and "Chưa kết nối contract" in t
+
+
+def test_redact_hides_rpc_key(monkeypatch):
+    from app import web3_client as wc
+    monkeypatch.setenv("RPC_URL", "https://eth-sepolia.g.alchemy.com/v2/SECRETKEY123")
+    msg = "400 Client Error for url: https://eth-sepolia.g.alchemy.com/v2/SECRETKEY123"
+    assert "SECRETKEY123" not in wc.redact(msg)
+    assert "SECRET" not in wc.redact("https://mainnet.infura.io/v3/abcdefSECRET")
+    assert "SECRETKEY123" not in str(wc.TxError(msg))
