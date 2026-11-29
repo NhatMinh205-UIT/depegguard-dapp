@@ -3,19 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "OpenZeppelin cho contract và Hardhat 3 (G0: build song song để so tương đương với scripts/compile.py). Logic DApp hiện tại nằm ở Python (Web3.py + Flask).",
+  "description": "Pipeline contract: OpenZeppelin + Hardhat 3 (build, test Solidity/TS, Ignition). scripts/compile.py vẫn chạy song song tới khi đạt EQ1–EQ5. Logic DApp hiện tại nằm ở Python (Web3.py + Flask).",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
     "hh:build": "hardhat build --build-profile production",
     "artifacts:export": "node scripts-hh/export-artifacts.mjs",
-    "artifacts:build": "npm run hh:build && npm run artifacts:export"
+    "artifacts:build": "npm run hh:build && npm run artifacts:export",
+    "test:sol": "hardhat test solidity",
+    "test:sol:deep": "hardhat test solidity --test-profile deep",
+    "test:ts": "hardhat test nodejs",
+    "typecheck": "tsc -p tsconfig.json",
+    "node:local": "hardhat node",
+    "deploy:local": "hardhat ignition deploy ignition/modules/DepegRegistry.ts --network localhost",
+    "check:local": "hardhat run scripts-hh/check-registry-deploy.ts --network localhost"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.0.2"
   },
   "devDependencies": {
-    "hardhat": "3.23.0"
+    "@nomicfoundation/hardhat-toolbox-viem": "5.0.7",
+    "@types/node": "24.19.4",
+    "forge-std": "https://github.com/foundry-rs/forge-std/archive/refs/tags/v1.16.2.tar.gz",
+    "hardhat": "3.23.0",
+    "typescript": "6.0.3",
+    "viem": "2.47.6"
   }
 }

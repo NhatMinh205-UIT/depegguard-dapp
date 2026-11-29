@@ -279,6 +279,7 @@ app/ scripts/ tests/       PIPELINE CŨ: giữ tới khi đạt §C.4, rồi chu
 |---|---|---|
 | Hardhat 3 | Cần Node ≥ 22.13.0 (hardhat.org, Node.js support). Bản phát hành gần nhất thấy được: `hardhat@3.23.0` | Node 24 đáp ứng |
 | `@nomicfoundation/hardhat-toolbox-viem` | Gồm `hardhat-ignition`, `hardhat-ignition-viem`, `hardhat-verify` | Cấu hình qua mảng `plugins` |
+| **Đã cài và kiểm chứng (G1-a, 29/11)** | `hardhat` 3.23.0, `hardhat-toolbox-viem` 5.0.7, `viem` 2.47.6, `forge-std` 1.16.2 (tarball HTTPS theo tag, lockfile có `integrity`; không dùng `github:` vì lockfile ghi `git+ssh`, máy không có khoá SSH sẽ không `npm ci` được), `typescript` 6.0.3 (bản Hardhat dùng), `@types/node` 24.19.4 | `npm ci` từ lockfile chạy sạch. `npm audit`: 14 cảnh báo từ 2 gốc (`zod` trong lõi Hardhat, `ws` qua `viem`), chỉ ở công cụ dev |
 | `hardhat-verify` | Etherscan API v2, một khoá cho mọi chain, `verify.etherscan.apiKey` qua `configVariable` | **Build và verify cùng build profile** (verify mặc định `production`) |
 | wagmi | Tài liệu có hướng dẫn chuyển v2 → v3; cài `wagmi@3` cùng `viem@2.x` và `@tanstack/react-query` (peer) | Ghim theo `peerDependencies` của bản wagmi cài |
 | FastAPI | Hỗ trợ Python 3.13 từ 0.115.8; cần Pydantic v2 (≥ 2.9 từ 0.135.2) | Ghim bản ổn định lúc cài |
@@ -316,7 +317,7 @@ flowchart LR
 | EQ1 | ABI giống hệt | So JSON chuẩn hoá `deployments/abi/*.json` từ Hardhat với bản `compile.py` của **cùng mã nguồn** v1 |
 | EQ2 | Bytecode tương đương | Bytecode runtime bằng nhau sau khi bỏ phần metadata CBOR cuối (đường dẫn nguồn khác nhau làm metadata khác) |
 | EQ3 | Toàn bộ pytest hiện có xanh khi nạp artifact Hardhat, ở **mọi** nơi nạp artifact | Gom 6 nơi đọc artifact (`tests/conftest.py`, `tests/test_contracts.py`, `scripts/deploy.py` dùng bởi `interact.py`/`test_deploy`/`test_interact`, kiểm tồn tại `build/` trong `test_deploy`/`test_interact`, `scripts/dev_dapp.py`, `app/web3_client` qua `ABI_DIR`) về một loader chung chọn bằng `ARTIFACT_SOURCE=legacy\|hardhat` (mặc định `legacy`). Xanh ở cả hai chế độ, cộng kiểm tra âm: chế độ `hardhat` với nguồn `legacy` trỏ sang thư mục rỗng vẫn xanh; export Hardhat thiếu/hỏng thì báo lỗi, không fallback |
-| EQ4 | Deploy bằng Ignition trên Hardhat node đạt đủ các dòng tự kiểm của `deploy.verify` | Chạy kiểm tự động sau Ignition |
+| EQ4 | Deploy bằng Ignition trên Hardhat node đạt đủ các dòng tự kiểm của `deploy.verify` | `npm run deploy:local` rồi `npm run check:local` (`scripts-hh/check-registry-deploy.ts`, dùng chung `scripts-hh/lib/registry-checks.ts` với test TS). **Đạt cho Registry v2 ngày 29/11** (11/11 dòng; deploy lần hai không gửi giao dịch). Phần Certificate kiểm lại khi có Certificate v2 |
 | EQ5 | Verify được trên Etherscan | `npx hardhat verify --network sepolia <addr> <args>` với Registry v2 |
 
 Đạt EQ1–EQ4 thì `compile.py` thôi là nguồn chuẩn; đạt EQ5 thì `deploy.py` thôi dùng cho Sepolia. Không xoá tệp cũ cho tới K11.
@@ -421,11 +422,11 @@ Nơi thực thi: **OC** on-chain, **API** dependency backend (phiên + `hasRole`
 | Bất kỳ ai | Đăng nhập, đăng xuất | `session` | §D.2 | API | T-AUTH-* |
 | ADMIN (Registry) | `grantRole`/`revokeRole` PUBLISHER, VERIFIER | Registry | `DEFAULT_ADMIN_ROLE` trên Registry; RB12 | OC + API (dựng tx) | T-ROLE-*, `RegistryRoles.t.sol` |
 | ADMIN (Certificate) | `grantRole`/`revokeRole` MINTER | Certificate | `DEFAULT_ADMIN_ROLE` trên Certificate | OC + API | T-ROLE-* |
-| ADMIN (Registry) | `setProvenance` (một lần) | Registry | PROV2 | OC (gọi bằng Ignition lúc deploy) | `Registry.t.sol` |
+| ADMIN (Registry) | `setProvenance` (một lần) | Registry | PROV2 | OC (gọi bằng Ignition lúc deploy) | `RegistryProvenance.t.sol` |
 | Người giữ role | `renounceRole` | contract tương ứng | `callerConfirmation == msg.sender` | OC | T-ROLE-RENOUNCE |
 | PUBLISHER | Chuẩn bị gói bằng chứng, ghim IPFS | Pinata, `evidence_bundle` | API `require_role(registry, PUBLISHER)` | API | T-EV-PREP |
-| PUBLISHER | `publishAlert` | Registry | RB1–RB5, RB10, RB12 | OC + API | `Registry.t.sol`, T-OP-PUBLISH |
-| VERIFIER | `attestOutcome` | Registry | RB1, RB6–RB9 | OC + API | `Registry.t.sol`, T-OP-ATTEST |
+| PUBLISHER | `publishAlert` | Registry | RB1–RB5, RB10, RB12 | OC + API | `RegistryPublish.t.sol`, T-OP-PUBLISH |
+| VERIFIER | `attestOutcome` | Registry | RB1, RB6–RB9 | OC + API | `RegistryAttest.t.sol`, T-OP-ATTEST |
 | VERIFIER | Giải mã bằng chứng | `.enc`, vault | API `require_role(registry, VERIFIER)`, EV3, EV4 | API | T-EV-GET-* |
 | MINTER | `mintCertificate` | Certificate | NC1–NC5 | OC + API | `Certificate.t.sol`, T-OP-MINT |
 | Chủ NFT | `safeTransferFrom` | Certificate | ERC-721 | OC (+ API ghi nhận) | `Certificate.ts`, T-OP-TRANSFER |
@@ -515,7 +516,7 @@ Tất cả phải đúng, sai một điều là `FAILED` + `audit_log(result=mis
 | Tác nhân | ADMIN (T1, ví deployer, MetaMask hoặc khoá cục bộ của Hardhat `keystore`; không nằm trên server backend) |
 | Điều kiện trước | Artifact chuẩn build bằng profile `production`; `build.json` khớp commit; ví admin đủ ETH; địa chỉ 4 ví role đã thu từ 4 người (K3) |
 | Luồng chính | 1. `ignition deploy` module `DepegGuard` trên Sepolia: Registry v2 (constructor nạp coin, admin), `setProvenance` (một lần), Certificate v2 (constructor `registry`), `grantRole` PUBLISHER, VERIFIER trên Registry, MINTER trên Certificate. 2. `hardhat verify` hai contract. 3. Kiểm tự động: `hasRole`, `getRoleMember`, `getProvenance`, `Certificate.registry()`. 4. Xuất `deployments/chain-11155111.json`. 5. Sau đó cấp/thu hồi qua trang Admin: backend dựng calldata, ví admin ký |
-| Nhánh lỗi | Ignition dừng giữa chừng: chạy lại, Ignition tiếp tục từ nhật ký, không deploy lặp. Grant cho địa chỉ đang giữ role xung đột: revert RB12. Verify lỗi do lệch profile: build lại bằng `production` |
+| Nhánh lỗi | Ignition dừng giữa chừng: chạy lại, Ignition tiếp tục từ nhật ký, không deploy lặp (đã kiểm trên Hardhat node 29/11). Grant cho địa chỉ đang giữ role xung đột: Ignition chạy thử thấy revert `ConflictingRole` (RB12) nên không gửi tx lỗi, **nhưng các bước trước đó đã chạy** (đã kiểm: contract, `grantPublisher`, `setProvenance` xong, `grantVerifier` bị chặn). Vì vậy trước khi deploy Sepolia phải kiểm tham số: publisher, verifier khác 0, khác nhau, khác ví deployer. Verify lỗi do lệch profile: build lại bằng `production` |
 | Trạng thái sau | Hai contract đã verify; mỗi role đúng một chủ dự kiến |
 | Giao dịch | 2 deploy, 1 `setProvenance`, 3 `grantRole` |
 | Nghiệm thu | Mọi dòng tự kiểm OK; Etherscan hiện source; bảng địa chỉ ở §0.3 được cập nhật |
@@ -588,7 +589,7 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 
 | Mã | Quy tắc | Lý do | Loại / nơi | Hiện trạng | Test | Nghiệm thu |
 |---|---|---|---|---|---|---|
-| RB1 | Chỉ PUBLISHER publish, chỉ VERIFIER attest | Tách lập/duyệt | C `onlyRole` | Đã hiện thực (v1) | `test_contracts`; Hardhat `Registry.t.sol` | Tx revert `AccessControlUnauthorizedAccount` |
+| RB1 | Chỉ PUBLISHER publish, chỉ VERIFIER attest | Tách lập/duyệt | C `onlyRole` | Đã hiện thực (v1) | `test_contracts`; Hardhat `RegistryPublish.t.sol`, `RegistryAttest.t.sol` | Tx revert `AccessControlUnauthorizedAccount` |
 | RB2 | `scoreE9, thetaE9 ≤ 1e9`, `scoreE9 ≥ thetaE9` | Chỉ công bố khi vượt ngưỡng đã khoá | C | v1 | có; fuzz v2 | Revert đúng câu |
 | RB3 | `horizonH ∈ {1, 6, 24}` | Khớp mô hình | C | v1 | có; fuzz v2 | |
 | RB4 | Coin ∈ {DAI, USDC, USDT, USDe, UST} | Phạm vi nghiên cứu | C | v1 | có | |
@@ -670,6 +671,16 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 | View | `verifyCertificate(tokenId) → (alertId, issuer, issuedAt)` (giữ chữ ký, revert nếu không tồn tại), `certificateOf(alertId)`, `alertOf(tokenId)`, `registry()` |
 | Trigger | Người giữ MINTER bấm (§F.5). Event không tự gửi giao dịch; dịch vụ tự mint ngoài MVP |
 | Retry | App đọc `certificateOf` trước; NC3 chặn on-chain; `tokenURI` đã ghim được dùng lại |
+
+**Mốc đóng băng ABI Registry v2 (29/11/2026, G1-a)**
+
+| Mục | Giá trị |
+|---|---|
+| Tệp | `deployments/abi/DepegRegistry.json`, 30 mục (25 của v1 giữ nguyên + 5 mục thêm: `ConflictingRole`, `ProvenanceSet`, `MAX_CID_LENGTH`, `getRoleMember`, `getRoleMemberCount`) |
+| sha256 ABI chuẩn hoá (json `sort_keys`, không khoảng trắng) | `50d2f29e17f3f19cda8169c6b26cc2c240acb305b64a4aea7a27333d79924d4e` (trùng `abiSha256` trong `build-hh/export/build.json`) |
+| sha256 `contracts/DepegRegistry.sol` | `749c6e95a91783de84e9e0ecbfeb5fbbc587602d79dc0eb13cbf9df96869bc28` |
+| Khoá bằng test | `tests/test_abi_freeze.py`: ABI đổi là test đỏ. Đổi sau mốc này phải được T1 duyệt, ghi vào §H và báo cả nhóm, rồi mới cập nhật hằng `FROZEN` |
+| Bằng chứng | 55 test Solidity (21 fuzz × 512 lượt, 3 invariant × 128 lượt; profile `deep`: 10.000 lượt / 512 lượt, đều pass), 5 test TS, pytest 265 pass ở cả hai nguồn artifact, EQ1–EQ4 đạt; mutation thử 8 lỗi cố ý (bỏ RB9, RB12, PROV2, nới RB10, lệch biên RB6, lệch ngưỡng RB11 hai hướng): đều bị test bắt |
 
 ### H.3 Hai sổ quyền
 
@@ -997,7 +1008,7 @@ Schema vào/ra là model Pydantic; OpenAPI tại `/api/docs` dùng làm tài li�
 
 | Yêu cầu | Nghiệp vụ | Ràng buộc | Module | Test | Bằng chứng |
 |---|---|---|---|---|---|
-| R1.1 ≥ 3 nghiệp vụ contract | Publish, attest, truy xuất cảnh báo, provenance, cấp/thu hồi role | RB1–RB12, PROV1–2 | `DepegRegistry.sol` | `Registry.t.sol`, `test_contracts` | Tx Sepolia từng nghiệp vụ |
+| R1.1 ≥ 3 nghiệp vụ contract | Publish, attest, truy xuất cảnh báo, provenance, cấp/thu hồi role | RB1–RB12, PROV1–2 | `DepegRegistry.sol` | `test/solidity/Registry*.t.sol`, `test/nodejs/registry.test.ts`, `test_contracts`, `test_registry_v2` | Tx Sepolia từng nghiệp vụ |
 | R1.2 ≥ 2 ràng buộc + kỹ thuật | F.3, F.4 | RB1–RB12 | Registry, task `evidence:revert` | Solidity + fuzz, `test_interact` | Ảnh đoạn `require` + tx revert từng mã |
 | R1.3 Deploy + kiểm thử testnet | F.1 | — | Ignition module | Ignition trên Hardhat node | Địa chỉ, tx, Etherscan **đã verify source** |
 | R1.4 Minh hoạ chức năng | Toàn bộ | — | — | — | §I, video |
@@ -1100,7 +1111,7 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 | N1–N2 | **Bài kiểm tra artifact**: Hardhat 3 build contract v1 → EQ1, EQ2; `load_artifact` đọc artifact Hardhat → EQ3 | T1 | Báo cáo EQ1–EQ3 |
 | N1–N2 | Khung FastAPI + SQLAlchemy + Alembic, `GET /api/config`, `GET /api/alerts` đọc Registry trên Hardhat node | T4 (khung), T3 | `/api/docs` chạy |
 | N1 | G0: cô lập test, sửa test phụ thuộc thời gian (ca RB5, RB7 **không** thêm vào CLI cũ; để cho bước hoàn thiện công cụ bằng chứng bằng task Hardhat) | T1 | pytest xanh toàn bộ |
-| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1 | `npx hardhat test` xanh |
+| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1 | `npx hardhat test` xanh. **G1-a xong 29/11** (Registry): 55 test Solidity (fuzz, invariant), 5 test TS, Ignition local + EQ4, ABI Registry v2 đóng băng. Còn Certificate v2 |
 | N3–N5 | SIWE + phiên + CSRF (BE, FE); trang đăng nhập; `GET /api/auth/me` | T3 | Đăng nhập bằng MetaMask trên Hardhat node |
 | N3–N5 | Gộp IPFS T4 vào `infra/ipfs`; `infra/vault`, manifest v2; PDF đầu tiên | T4, T2 | Test bundle với `dry_run` |
 | N6–N7 | **Đóng băng ABI v2**; `export-artifacts`; `services/operations` khung + kiểm tx §E.3 | T1 | Operation publish chạy hết vòng trên Hardhat node |

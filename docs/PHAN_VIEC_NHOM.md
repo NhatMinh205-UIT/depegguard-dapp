@@ -14,8 +14,10 @@ Chi tiết thiết kế ở `docs/KE_HOACH_CHOT_2026-11-14.md` (gọi tắt "b�
 | Kế hoạch tổng thể: kiến trúc đích React + FastAPI + Hardhat 3, lộ trình 21 ngày | bản kế hoạch |
 | Hardhat 3 build song song pipeline cũ, chứng minh tương đương (EQ1–EQ3) | `hardhat.config.ts`, `scripts-hh/`, `scripts/artifact_source.py` |
 | Test không còn đọc `.env` thật của máy | `tests/conftest.py` |
-| **Registry v2** (chưa deploy Sepolia) | `contracts/DepegRegistry.sol`, ABI ở `deployments/abi/DepegRegistry.json` |
-| 263 test pass (pytest) | `tests/` |
+| **Registry v2** (chưa deploy Sepolia). **ABI đã đóng băng 29/11**, khoá bằng `tests/test_abi_freeze.py` | `contracts/DepegRegistry.sol`, ABI ở `deployments/abi/DepegRegistry.json` |
+| Test Hardhat cho Registry v2: 55 test Solidity (có fuzz, invariant), 5 test TypeScript | `test/solidity/`, `test/nodejs/` |
+| Deploy bằng Ignition trên Hardhat node local + kiểm sau deploy | `ignition/modules/DepegRegistry.ts`, `scripts-hh/check-registry-deploy.ts` |
+| 265 test pass (pytest) | `tests/` |
 
 **Thay đổi ảnh hưởng tới mọi người:**
 
@@ -45,7 +47,19 @@ npm run artifacts:build
 python -m pytest -q -W error
 ```
 
-Kết quả mong đợi: `263 passed, 8 skipped`. 8 test bị skip là kiểm tra tương đương, chỉ chạy với `--eq`.
+Kết quả mong đợi: `265 passed, 8 skipped`. 8 test bị skip là kiểm tra tương đương, chỉ chạy với `--eq`.
+
+Test và công cụ contract (Hardhat):
+
+| Lệnh | Làm gì | Mong đợi |
+|---|---|---|
+| `npm run test:sol` | Test Solidity (fuzz 512 lượt, invariant 128 lượt) | `55 passing` |
+| `npm run test:sol:deep` | Như trên, fuzz 10.000 lượt (khoảng 1 phút) | `55 passing` |
+| `npm run test:ts` | Test TypeScript: Ignition + 14 dòng `alerts.json` | `5 passing` |
+| `npm run typecheck` | Kiểm kiểu TypeScript | Không có lỗi |
+| `npm run node:local` (cửa sổ riêng), rồi `npm run deploy:local` và `npm run check:local` | Deploy Registry v2 lên Hardhat node, kiểm 11 dòng | `Tất cả 11 dòng kiểm OK` |
+
+Không cần `.env` hay mạng Sepolia cho bất kỳ lệnh nào ở trên.
 
 **Làm việc:** tạo hoặc rebase nhánh riêng của mình từ `t1-hardhat`, rồi mở Pull Request **vào `t1-hardhat`**. Không commit thẳng vào `main` hay `t1-hardhat`.
 
@@ -54,8 +68,8 @@ Kết quả mong đợi: `263 passed, 8 skipped`. 8 test bị skip là kiểm tr
 ### T1 — Minh
 | # | Việc | Xong khi |
 |---|---|---|
-| 1 | Test Hardhat (Solidity + fuzz) cho Registry v2; module Ignition deploy trên Hardhat node local | `npx hardhat test` xanh; Ignition local qua đủ bước tự kiểm |
-| 2 | Đóng băng ABI Registry v2 | Ghi vào bản kế hoạch, báo nhóm |
+| 1 | ~~Test Hardhat (Solidity + fuzz) cho Registry v2; module Ignition deploy trên Hardhat node local~~ | **Xong 29/11** |
+| 2 | ~~Đóng băng ABI Registry v2~~ | **Xong 29/11** (§H.2 của bản kế hoạch) |
 | 3 | **Certificate v2** theo §H.2 (K5) + test | Test NC1–NC8 xanh, kể cả ca chống mint trùng qua callback |
 | 4 | Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3) | Sau khi T4 có khung FastAPI |
 
