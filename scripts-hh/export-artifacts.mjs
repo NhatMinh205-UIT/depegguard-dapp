@@ -67,18 +67,31 @@ function pkgVersion(name) {
 
 if (!existsSync(ARTIFACTS)) fail("chưa có build-hh/artifacts. Chạy: npm run hh:build");
 
-// --- build-info: compiler, settings, nguồn ------------------------------------------------------------
+// --- artifact từng contract của dự án ---------------------------------------------------------------
+// Chỉ build-info mà artifact HIỆN TẠI trỏ tới (buildInfoId) mới được đọc: thư mục build-info có thể còn tệp của
+// lần build trước (profile khác, nguồn cũ), đọc cả thư mục sẽ lẫn nguồn cũ vào export.
+const artifactFiles = walk(join(ARTIFACTS, "contracts")).filter((p) => p.endsWith(".json"));
+const artifacts = artifactFiles.sort().map((p) => {
+  const a = readJson(p);
+  if (a._format !== "hh3-artifact-1") fail(`${relative(ROOT, p)} có định dạng lạ ${a._format}`);
+  return a;
+}).filter((a) => a.bytecode && a.bytecode !== "0x"); // interface/abstract: không deploy được
+if (artifacts.length === 0) fail("không có contract nào có bytecode");
+
+// --- build-info được tham chiếu: compiler, settings, nguồn ------------------------------------------
 const buildInfoDir = join(ARTIFACTS, "build-info");
-const buildInfos = readdirSync(buildInfoDir)
-  .filter((n) => n.endsWith(".json") && !n.endsWith(".output.json"))
-  .sort()
-  .map((n) => readJson(join(buildInfoDir, n)));
-if (buildInfos.length === 0) fail("không có build-info nào");
+const buildInfos = [...new Set(artifacts.map((a) => a.buildInfoId))].sort().map((id) => {
+  const p = join(buildInfoDir, `${id}.json`);
+  if (!existsSync(p)) fail(`không thấy build-info ${id} mà artifact trỏ tới`);
+  const bi = readJson(p);
+  if (bi._format !== "hh3-sol-build-info-1") fail(`build-info ${bi.id} có định dạng lạ ${bi._format}`);
+  if (bi.id !== id) fail(`build-info ${id} có id bên trong khác tên tệp (${bi.id})`);
+  return bi;
+});
 
 let compiler = null;
 const sources = {};
 for (const bi of buildInfos) {
-  if (bi._format !== "hh3-sol-build-info-1") fail(`build-info ${bi.id} có định dạng lạ ${bi._format}`);
   const { outputSelection, ...settings } = bi.input.settings; // outputSelection không ảnh hưởng bytecode
   const current = { type: bi.compilerType, version: bi.solcVersion, longVersion: bi.solcLongVersion, settings };
   if (compiler === null) compiler = current;
@@ -91,16 +104,10 @@ for (const bi of buildInfos) {
   }
 }
 
-// --- artifact từng contract của dự án ---------------------------------------------------------------
-const artifactFiles = walk(join(ARTIFACTS, "contracts")).filter((p) => p.endsWith(".json"));
 const contracts = {};
 const exported = [];
-for (const p of artifactFiles.sort()) {
-  const a = readJson(p);
-  if (a._format !== "hh3-artifact-1") fail(`${relative(ROOT, p)} có định dạng lạ ${a._format}`);
-  if (!a.bytecode || a.bytecode === "0x") continue; // interface/abstract: không deploy được
+for (const a of artifacts) {
   if (contracts[a.contractName]) fail(`trùng tên contract ${a.contractName}`);
-  if (!buildInfos.some((bi) => bi.id === a.buildInfoId)) fail(`${a.contractName}: không thấy build-info ${a.buildInfoId}`);
   const art = {
     _format: EXPORT_FORMAT,
     contractName: a.contractName,
@@ -120,7 +127,6 @@ for (const p of artifactFiles.sort()) {
   };
   exported.push(art);
 }
-if (exported.length === 0) fail("không có contract nào có bytecode");
 
 // --- git: commit nền và đường dẫn liên quan còn thay đổi chưa commit --------------------------------
 const baseCommit = git(["rev-parse", "HEAD"]);

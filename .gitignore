@@ -1,5 +1,7 @@
 # Bí mật — KHÔNG commit
 .env
+# Cấu hình Claude Code riêng của từng máy
+.claude/settings.local.json
 *.key
 *.pem
 secrets/
@@ -20,6 +22,9 @@ build/
 build-hh/
 artifacts/
 cache/
+# Nhật ký Ignition (deploy trên Hardhat node local, các --deployment-id thử nghiệm): tạo lại được, không commit.
+# Nhật ký Sepolia (chain-11155111) chỉ mở lại bằng một dòng "!" sau khi T1 chốt K9 của bản kế hoạch.
+ignition/deployments/
 # sepolia.json bi loai (co the chua key) - xem muc 0.5 ke hoach chot
 deployments/*.json
 !deployments/.gitkeep
