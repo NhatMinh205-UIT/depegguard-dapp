@@ -1,5 +1,7 @@
 # T3 (Kiên): chuẩn bị theo nhận xét của thầy
 
+> **Tài liệu hỗ trợ (29/11/2026).** Nội dung đã được kế thừa vào `docs/KE_HOACH_CHOT_2026-11-14.md` (§D, §H, §I, §J, §M.2). Trạng thái và quyết định thiết kế tin tệp đó.
+
 **Lập:** 26/11/2026 · **Nhánh:** `t3-web3-dapp`
 **Nguồn nhận xét:** buổi thầy nhận xét đề Bài tập 01 (SSI) của nhóm khác. Các câu dưới đây là những ý **có thể bị hỏi lại** ở đề của mình.
 

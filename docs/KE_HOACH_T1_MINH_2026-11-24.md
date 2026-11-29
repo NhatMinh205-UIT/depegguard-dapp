@@ -1,5 +1,7 @@
 # Việc của T1 (Minh) — làm lần lượt từ trên xuống
 
+> **Lịch sử (29/11/2026):** danh sách này đã được §L (lộ trình 21 ngày) của `docs/KE_HOACH_CHOT_2026-11-14.md` thay thế. Giữ lại để tra cứu.
+
 Lập ngày 24/11/2026, dựa trên `KE_HOACH_CHOT_2026-11-14.md` (§0, §3.1, §6) và tình trạng repo đo thật. Danh sách này không ghi thời gian: cứ làm hết bước này rồi sang bước sau, mỗi bước có dòng "Xong khi" để biết đã xong thật chưa.
 
 Hai mốc cứng của cả nhóm (từ kế hoạch gốc): **sau khi chạy end-to-end (dự kiến 27/11) không đổi chữ ký hàm nữa**, và **nộp ≈ 01/12**.

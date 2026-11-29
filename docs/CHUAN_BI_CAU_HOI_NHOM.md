@@ -1,5 +1,7 @@
 # Chuẩn bị câu hỏi bảo vệ: DepegGuard DApp
 
+> **Tài liệu hỗ trợ (29/11/2026).** Câu trả lời dựa trên `docs/KE_HOACH_CHOT_2026-11-14.md`, nguồn quyết định thiết kế duy nhất. Chỗ nào khác thì tin tệp đó.
+
 **Tài liệu riêng, chưa chia sẻ.** Đã chặn khỏi Git bằng `.git/info/exclude`.
 **Lập:** 27/11/2026 · **Người lập:** Kiên (T3)
 **Nguồn câu hỏi:** nhận xét của thầy cho 2 nhóm khác:
