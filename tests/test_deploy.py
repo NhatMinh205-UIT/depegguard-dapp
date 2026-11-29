@@ -51,6 +51,20 @@ def test_deploy_tester_tron_ven(no_dotenv):
     assert result["provenance"] == {"codeTreeSha256": "0x" + source["codeTreeSha256"], "xySha256": "0x" + source["xySha256"]}
 
 
+def test_deploy_tester_voi_certificate_v2_kiem_registry(no_dotenv, capsys):
+    """CV2-5: pipeline cũ deploy được Certificate v2 (constructor nhận địa chỉ Registry) và tự kiểm
+    Certificate.registry() trỏ đúng Registry vừa deploy (dòng kiểm chỉ có khi ABI có hàm registry)."""
+    result = deploy.run("tester")
+    out = capsys.readouterr().out
+    assert "OK  Certificate.registry() trỏ đúng Registry" in out
+    assert "LOI" not in out
+    art = deploy.load_artifact("DepegEventCertificate")
+    ctor = next(x for x in art["abi"] if x["type"] == "constructor")
+    assert [i["type"] for i in ctor["inputs"]] == ["address"]
+    assert not any(x.get("name") == "linkCertificate" for x in art["abi"])
+    assert result["certificate"] != result["registry"]
+
+
 def test_deploy_tester_nhan_dia_chi_vai_tro(no_dotenv):
     pub, ver, mint = (Account.create().address for _ in range(3))
     result = deploy.run("tester", publisher=pub, verifier=ver, minter=mint)
