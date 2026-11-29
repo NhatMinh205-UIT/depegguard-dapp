@@ -32,7 +32,7 @@ const DIR = { down: 0, up: 1 } as const;
 describe("DepegRegistry v2 qua Ignition", async () => {
   // Mạng mô phỏng mới, riêng cho tệp test này. Lưu ý: trên mạng mô phỏng Ignition KHÔNG lưu trạng thái deploy,
   // nên gọi deploy lần nữa sẽ tạo contract mới. Tính "chạy lại không deploy lặp" được kiểm trên Hardhat node
-  // (mạng có lưu trạng thái) bằng scripts-hh/check-registry-deploy.ts.
+  // (mạng có lưu trạng thái) bằng scripts-hh/check-deploy.ts.
   const { viem, ignition } = await network.create();
   const publicClient = await viem.getPublicClient();
   const [admin, publisher, verifier] = await viem.getWalletClients();

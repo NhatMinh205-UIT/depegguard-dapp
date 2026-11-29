@@ -1,7 +1,9 @@
 // Kiểm tra sau deploy cho DepegRegistry v2 (EQ4, docs/KE_HOACH_CHOT_2026-11-14.md §C.4).
 // Tương đương các dòng kiểm Registry của scripts/deploy.py::verify(), cộng các kiểm riêng của v2.
-// Dùng chung cho test TypeScript (mạng mô phỏng) và scripts-hh/check-registry-deploy.ts (Hardhat node).
+// Dùng chung cho test TypeScript (mạng mô phỏng) và scripts-hh/check-deploy.ts (Hardhat node).
 import { getAddress, type Abi, type Address, type Hex, type PublicClient } from "viem";
+
+import { runtimeMatches } from "./bytecode.ts";
 
 export interface ExpectedRegistry {
   admin: Address;
@@ -17,14 +19,7 @@ export interface Check {
   detail?: string;
 }
 
-const ADMIN_ROLE: Hex = `0x${"00".repeat(32)}`;
-
-/** Bỏ khối metadata CBOR cuối runtime bytecode (độ dài ghi ở 2 byte cuối) để so phần thân. */
-function stripMetadata(code: Hex): Hex {
-  const hex = code.slice(2);
-  const len = parseInt(hex.slice(-4), 16);
-  return `0x${hex.slice(0, hex.length - 4 - len * 2)}`;
-}
+export const ADMIN_ROLE: Hex = `0x${"00".repeat(32)}`;
 
 export async function checkRegistryDeployment(
   client: PublicClient,
@@ -65,7 +60,7 @@ export async function checkRegistryDeployment(
     // --- riêng v2 ---
     {
       name: "runtime trên chuỗi khớp artifact đang build (bỏ metadata)",
-      ok: code !== "0x" && stripMetadata(code) === stripMetadata(deployedBytecode),
+      ok: runtimeMatches(code, deployedBytecode, undefined), // Registry không có immutable
     },
     { name: "đúng 1 admin (Enumerable)", ok: same(admins, [expected.admin]), detail: admins.join(",") },
     { name: "đúng 1 publisher (Enumerable)", ok: same(publishers, [expected.publisher]), detail: publishers.join(",") },
