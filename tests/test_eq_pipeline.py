@@ -108,12 +108,42 @@ def pair(request):
     return name, legacy, hh
 
 
+# Init code tối thiểu: trả về 1 byte code (0x00). Đủ để qua kiểm `code.length > 0` (Certificate NC4: constructor(address)).
+_STUB_INIT = "0x6001" "6000" "f3"   # PUSH1 1, PUSH1 0, RETURN
+
+
+def _ctor_args(w3, abi: list) -> list:
+    """Tham số constructor đọc từ ABI. Hỗ trợ: không tham số, hoặc một address (deploy contract giả có code).
+    Contract giả luôn là giao dịch đầu tiên của accounts[0] nên có cùng địa chỉ trên mọi chuỗi eth-tester mới:
+    giá trị immutable giống nhau giữa hai pipeline."""
+    ctor = next((x for x in abi if x["type"] == "constructor"), {"inputs": []})
+    types = [i["type"] for i in ctor["inputs"]]
+    if not types:
+        return []
+    assert types == ["address"], f"constructor có chữ ký chưa hỗ trợ: {types}"
+    rc = w3.eth.wait_for_transaction_receipt(w3.eth.send_transaction({"from": w3.eth.accounts[0], "data": _STUB_INIT}))
+    assert rc["status"] == 1 and w3.eth.get_code(rc["contractAddress"])
+    return [rc["contractAddress"]]
+
+
 def _deploy_runtime(bytecode: str, abi: list) -> bytes:
     w3 = Web3(Web3.EthereumTesterProvider())
     factory = w3.eth.contract(abi=abi, bytecode=bytecode)
-    rc = w3.eth.wait_for_transaction_receipt(factory.constructor().transact({"from": w3.eth.accounts[0]}))
+    args = _ctor_args(w3, abi)
+    rc = w3.eth.wait_for_transaction_receipt(factory.constructor(*args).transact({"from": w3.eth.accounts[0]}))
     assert rc["status"] == 1
     return bytes(w3.eth.get_code(rc["contractAddress"]))
+
+
+def mask_immutables(code: bytes, refs: dict) -> bytes:
+    """Thay các vùng immutable (theo immutableReferences của solc) bằng 0, như trong deployedBytecode của artifact."""
+    out = bytearray(code)
+    for ranges in refs.values():
+        for r in ranges:
+            start, length = r["start"], r["length"]
+            assert start + length <= len(out), "immutableReferences vượt quá độ dài runtime"
+            out[start:start + length] = bytes(length)
+    return bytes(out)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -175,8 +205,9 @@ def test_eq2_runtime_bytecode(pair):
     name, legacy, hh = pair
     rt_legacy = _deploy_runtime(legacy["bytecode"], legacy["abi"])
     rt_hh = _deploy_runtime(hh["bytecode"], hh["abi"])
-    assert rt_hh == bytes.fromhex(hh["deployedBytecode"][2:]), \
-        f"{name}: runtime trên chuỗi khác deployedBytecode trong artifact Hardhat (có immutable/link?)"
+    assert "immutableReferences" in hh, f"{name}: export thiếu immutableReferences (chạy lại npm run artifacts:build)"
+    assert mask_immutables(rt_hh, hh["immutableReferences"]) == bytes.fromhex(hh["deployedBytecode"][2:]), \
+        f"{name}: runtime trên chuỗi khác deployedBytecode trong artifact Hardhat ngoài vùng immutable (có link?)"
     body_l, meta_l, len_l = split_metadata(rt_legacy)
     body_h, meta_h, len_h = split_metadata(rt_hh)
     first_diff = next((i for i, (a, b) in enumerate(zip(body_l, body_h)) if a != b), None)
@@ -212,8 +243,13 @@ def test_eq2_creation_bytecode(pair):
     name, legacy, hh = pair
     cl = bytes.fromhex(legacy["bytecode"][2:])
     ch = bytes.fromhex(hh["bytecode"][2:])
-    body_l, pos_l, tail_l = strip_embedded_runtime_metadata(cl, _deploy_runtime(legacy["bytecode"], legacy["abi"]))
-    body_h, pos_h, tail_h = strip_embedded_runtime_metadata(ch, _deploy_runtime(hh["bytecode"], hh["abi"]))
+    # Trong creation, vùng immutable của runtime còn là 0 (constructor mới ghi giá trị), nên che 0 trước khi định vị.
+    # build/ cũ không có immutableReferences: dùng của Hardhat (EQ2 runtime đã chứng minh bố cục hai bản giống nhau).
+    refs = hh["immutableReferences"]
+    rt_l = mask_immutables(_deploy_runtime(legacy["bytecode"], legacy["abi"]), refs)
+    rt_h = mask_immutables(_deploy_runtime(hh["bytecode"], hh["abi"]), refs)
+    body_l, pos_l, tail_l = strip_embedded_runtime_metadata(cl, rt_l)
+    body_h, pos_h, tail_h = strip_embedded_runtime_metadata(ch, rt_h)
     _report.setdefault(name, {})["eq2Creation"] = {
         "bodyEqual": body_l == body_h, "fullEqual": cl == ch, "bytes": {"legacy": len(cl), "hardhat": len(ch)},
         "runtimeOffset": {"legacy": pos_l, "hardhat": pos_h}, "bytesAfterRuntime": {"legacy": tail_l, "hardhat": tail_h},

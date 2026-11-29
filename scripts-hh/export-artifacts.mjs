@@ -5,7 +5,8 @@
 // Đầu vào : build-hh/artifacts/ (artifact hh3-artifact-1 + build-info hh3-sol-build-info-1)
 // Đầu ra  : build-hh/export/      (gitignore; G0 CHƯA ghi đè deployments/abi/)
 //   <Tên>.json            ABI dạng mảng, cùng định dạng deployments/abi/<Tên>.json
-//   <Tên>.artifact.json   {_format, contractName, sourceName, inputSourceName, abi, bytecode, deployedBytecode, buildInfoId}
+//   <Tên>.artifact.json   {_format, contractName, sourceName, inputSourceName, abi, bytecode, deployedBytecode,
+//                          immutableReferences, buildInfoId}
 //   build.json            compiler + settings, sha256 từng nguồn đã biên dịch, phiên bản dependency, git
 //
 // Ổn định: cùng đầu vào cho cùng byte đầu ra. Trường biến động có chủ đích: git.baseCommit,
@@ -116,6 +117,9 @@ for (const a of artifacts) {
     abi: a.abi,
     bytecode: a.bytecode,
     deployedBytecode: a.deployedBytecode,
+    // Vị trí biến immutable trong deployedBytecode (ở đó artifact chứa 0, runtime thật chứa giá trị constructor ghi).
+    // Cần để so runtime trên chuỗi với artifact (EQ2, kiểm sau deploy). Rỗng {} nếu contract không có immutable.
+    immutableReferences: a.immutableReferences ?? {},
     buildInfoId: a.buildInfoId,
   };
   contracts[a.contractName] = {
