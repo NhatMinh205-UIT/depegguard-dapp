@@ -1145,7 +1145,7 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 | N8–N10 | Bundle thật trên Pinata, truy xuất + giải mã có guard, trang bằng chứng | T4 |
 | N8–N10 | Dashboard, hoạt động gần đây, trang Vai trò hai sổ (port `alert_store`, `chain_log`, `roles.py`) | T3 |
 | N11 | Playwright với connector `mock`: đăng nhập, ẩn nút theo role, publish/attest/mint | T4 |
-| N12 | Deploy Registry v2 + Certificate v2 lên Sepolia bằng Ignition, verify, cấp role cho 4 ví (K3), EQ5 | T1 |
+| N12 | **Trước tiên chạy PRE** (`scripts-hh/preflight.ts`, chỉ đọc chuỗi; có từ 03/12): đúng mạng, tham số không có khoá lạ, RB12/OP1 trên 4 ví thật, ví là EOA, ABI đúng mốc đóng băng, build trùng HEAD và sạch, nhật ký Ignition không dở dang, diễn tập nguyên module, đủ ETH. PRE báo "Sẵn sàng deploy" mới deploy Registry v2 + Certificate v2 lên Sepolia bằng Ignition, verify, cấp role cho 4 ví (K3), EQ5 | T1 |
 | N13–N14 | Chạy thử E2E-1..8 trên Sepolia, ghi lỗi | Cả nhóm |
 | **Cổng 2 (N14)** | Mọi luồng F.1–F.6 chạy trên local tự động; contract v2 đã verify trên Sepolia; ít nhất một lượt E2E-2..6 thành công trên Sepolia | |
 
