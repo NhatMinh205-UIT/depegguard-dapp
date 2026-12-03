@@ -11,7 +11,9 @@
 > `CHUAN_BI_CAU_HOI_NHOM.md` là tài liệu hỗ trợ hoặc lịch sử. Chỗ nào khác thì tin tệp này.
 > Việc hiện tại của từng người (bản ngắn cho thành viên mới pull code): `docs/PHAN_VIEC_NHOM.md`.
 >
-> Bước hiện tại **chỉ là tài liệu**. Chưa cài dependency, chưa đổi ABI, contract, deployment hay code.
+> **Tiến độ đến 29/11 (nhánh `t1-hardhat`):** G0 (Hardhat 3 song song pipeline cũ, EQ1–EQ3), Registry v2 + G1-a
+> (test Hardhat, Ignition local, ABI Registry đóng băng) và **Certificate v2 (CV2)** đã xong, có test; **chưa deploy
+> Sepolia** (K6). Chi tiết ở §H.2, §L.2. Phần backend FastAPI, frontend React, SIWE chưa bắt đầu.
 > Pipeline và code cũ (`compile.py`, `deploy.py`, `interact.py`, Flask, test cũ) **giữ nguyên** cho tới khi
 > thành phần thay thế đạt tiêu chí tương đương ở §C.4.
 
@@ -43,7 +45,7 @@
 | Nhánh làm việc | `t1-contract` @ `3056006`, đi trước `origin/t1-contract` 3 commit |
 | `origin/main` | `a9a8b1e` |
 | `origin/t4-ipfs-rbac` | `bf14ac2` (21/11), tách từ `6a91b27`, **chưa gộp**: `app/ipfs.py` (Pinata + `dry_run`), `app/rbac.py` (`has_role`, `require_role`), `tests/test_ipfs.py`, `tests/test_rbac.py` |
-| T2 (Bảo) | Chưa có nhánh. `contracts/DepegEventCertificate.sol` là khung, 3 hàm `revert("TODO")` |
+| T2 (Bảo) | Chưa có nhánh. `contracts/DepegEventCertificate.sol` là khung, 3 hàm `revert("TODO")` (đến 29/11; sau đó T1 viết Certificate v2, xem §H.2) |
 | Tệp chưa theo dõi | `docs/BAN_GIAO_T1_2026-11-28.md` (riêng T1), `Rubik (1).xlsx` (rubric chính thức) |
 | `AGENTS.md` | Không có. `CLAUDE.md` áp dụng |
 | Môi trường máy T1 | Python 3.13.12 (`.venv`), Node v24.11.1, npm 11.6.2 |
@@ -80,7 +82,7 @@ Số hàm test theo tệp ở `3056006` (chưa tính tham số hoá): `test_cont
 | Thành phần | Ở đâu | Trạng thái | Ghi chú đối chiếu |
 |---|---|---|---|
 | Registry hai pha, 6 ràng buộc, provenance | `contracts/DepegRegistry.sol` | Đã hiện thực · Có bằng chứng | Khớp 14/14 dòng `alerts.json` trên eth-tester |
-| Certificate | `contracts/DepegEventCertificate.sol` | TODO | Constructor không nhận Registry |
+| Certificate | `contracts/DepegEventCertificate.sol` | TODO ở `3056006`. **Cập nhật 29/11: v2 đã hiện thực, có test, ABI đóng băng; chưa deploy** (§H.2) | Khung v1: constructor không nhận Registry |
 | Compile, deploy, ca lỗi | `scripts/compile.py`, `deploy.py`, `interact.py` | Đã hiện thực · Có bằng chứng | `interact.py` có 7 ca lỗi, **thiếu** RB5 (trùng), RB7 (xác minh hai lần); chưa chạy `--send` |
 | Web3, preflight, giải mã lỗi, `redact` | `app/web3_client.py` | Đã hiện thực · Có test | Backend ký bằng khoá `.env` |
 | Dashboard, hoạt động gần đây, thông tin contract | `/`, `app/alert_store.py`, `app/chain_log.py` | Đã hiện thực · Có test (eth-tester) | |
@@ -317,8 +319,8 @@ flowchart LR
 | EQ1 | ABI giống hệt | So JSON chuẩn hoá `deployments/abi/*.json` từ Hardhat với bản `compile.py` của **cùng mã nguồn** v1 |
 | EQ2 | Bytecode tương đương | Bytecode runtime bằng nhau sau khi bỏ phần metadata CBOR cuối (đường dẫn nguồn khác nhau làm metadata khác) |
 | EQ3 | Toàn bộ pytest hiện có xanh khi nạp artifact Hardhat, ở **mọi** nơi nạp artifact | Gom 6 nơi đọc artifact (`tests/conftest.py`, `tests/test_contracts.py`, `scripts/deploy.py` dùng bởi `interact.py`/`test_deploy`/`test_interact`, kiểm tồn tại `build/` trong `test_deploy`/`test_interact`, `scripts/dev_dapp.py`, `app/web3_client` qua `ABI_DIR`) về một loader chung chọn bằng `ARTIFACT_SOURCE=legacy\|hardhat` (mặc định `legacy`). Xanh ở cả hai chế độ, cộng kiểm tra âm: chế độ `hardhat` với nguồn `legacy` trỏ sang thư mục rỗng vẫn xanh; export Hardhat thiếu/hỏng thì báo lỗi, không fallback |
-| EQ4 | Deploy bằng Ignition trên Hardhat node đạt đủ các dòng tự kiểm của `deploy.verify` | `npm run deploy:local` rồi `npm run check:local` (`scripts-hh/check-registry-deploy.ts`, dùng chung `scripts-hh/lib/registry-checks.ts` với test TS). **Đạt cho Registry v2 ngày 29/11** (11/11 dòng; deploy lần hai không gửi giao dịch). Phần Certificate kiểm lại khi có Certificate v2 |
-| EQ5 | Verify được trên Etherscan | `npx hardhat verify --network sepolia <addr> <args>` với Registry v2 |
+| EQ4 | Deploy bằng Ignition trên Hardhat node đạt đủ các dòng tự kiểm của `deploy.verify` | `npm run deploy:local` (module `ignition/modules/DepegGuard.ts`: Registry + Certificate) rồi `npm run check:local` (`scripts-hh/check-deploy.ts`, dùng chung `scripts-hh/lib/registry-checks.ts`, `certificate-checks.ts` với test TS). **Đạt cho Registry v2 và Certificate v2 ngày 29/11**: 23/23 dòng (11 Registry + 12 Certificate, gồm `registry()` và giá trị immutable trỏ đúng Registry, runtime khớp artifact sau khi che immutable, OP1 minter ≠ admin); deploy lần hai không gửi giao dịch; khai sai minter thì thoát mã 1 |
+| EQ5 | Verify được trên Etherscan | `npx hardhat verify --network sepolia <addr> <args>` với Registry v2 và Certificate v2 (tham số: địa chỉ Registry). **Lưu ý:** metadata trong bytecode băm nội dung nguồn; với `core.autocrlf=true` (Windows), LF/CRLF làm metadata khác. Build để deploy và verify phải từ **cùng một bản checkout**, không build lại ở máy khác giữa hai bước |
 
 Đạt EQ1–EQ4 thì `compile.py` thôi là nguồn chuẩn; đạt EQ5 thì `deploy.py` thôi dùng cho Sepolia. Không xoá tệp cũ cho tới K11.
 
@@ -428,8 +430,8 @@ Nơi thực thi: **OC** on-chain, **API** dependency backend (phiên + `hasRole`
 | PUBLISHER | `publishAlert` | Registry | RB1–RB5, RB10, RB12 | OC + API | `RegistryPublish.t.sol`, T-OP-PUBLISH |
 | VERIFIER | `attestOutcome` | Registry | RB1, RB6–RB9 | OC + API | `RegistryAttest.t.sol`, T-OP-ATTEST |
 | VERIFIER | Giải mã bằng chứng | `.enc`, vault | API `require_role(registry, VERIFIER)`, EV3, EV4 | API | T-EV-GET-* |
-| MINTER | `mintCertificate` | Certificate | NC1–NC5 | OC + API | `Certificate.t.sol`, T-OP-MINT |
-| Chủ NFT | `safeTransferFrom` | Certificate | ERC-721 | OC (+ API ghi nhận) | `Certificate.ts`, T-OP-TRANSFER |
+| MINTER | `mintCertificate` | Certificate | NC1–NC5, NC7, NC8 | OC + API | `CertificateMint.t.sol`, `CertificateReentrancy.t.sol`, T-OP-MINT |
+| Chủ NFT | `safeTransferFrom` | Certificate | ERC-721 (NC6) | OC (+ API ghi nhận) | `CertificateTransfer.t.sol`, `certificate.test.ts`, T-OP-TRANSFER |
 | Không role | Bấm nút nghiệp vụ | — | — | UI ẩn; API 403 | T-GUARD-*, Playwright |
 
 ---
@@ -608,14 +610,18 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 
 | Mã | Quy tắc | Lý do | Loại | Hiện trạng | Test | Nghiệm thu |
 |---|---|---|---|---|---|---|
-| NC1 | Chỉ MINTER (trên Certificate) mint | Quyền độc lập với Registry | C | TODO | `Certificate.t.sol` | Revert sai role |
-| NC2 | `getAlert(alertId)` tồn tại và `outcome == ConfirmedDepeg` | Chỉ chứng nhận cảnh báo đúng | C (gọi Registry) | Thiết kế | có | Mint NoDepeg revert `chua xac nhan depeg` |
-| NC3 | Mỗi `alertId` tối đa 1 token, kể cả khi bị gọi lại qua callback `onERC721Received` trong `_safeMint` | Không phát hành chồng | C | Thiết kế | có (gồm ca receiver gọi lại mint) | Mint lần 2 revert, mint lồng từ callback revert |
-| NC8 | Lần cấp đầu bắt buộc `to == alert.publisher`; sau đó chuyển tự do theo ERC-721 | Chứng nhận cấp cho đúng người công bố | C | Thiết kế (K5) | có | Mint với `to` khác revert |
-| NC4 | `registry` `immutable`, có code | Không trỏ nhầm | C | Thiết kế | có | |
-| NC5 | Liên kết alert ↔ token ghi trong giao dịch mint | Không trạng thái dở dang | C | Thiết kế | có | `alertOf`, `certificateOf` khớp ngay |
-| NC6 | Chuyển theo ERC-721 | Nghiệp vụ "chuyển" | C (OZ) | Có sẵn | `Certificate.ts` | `Transfer` |
-| NC7 | `tokenURI` không rỗng | Metadata xác thực được | C | Thiết kế | có | |
+Hiện trạng cập nhật 29/11 (CV2): **cả 8 ràng buộc đã hiện thực trong `contracts/DepegEventCertificate.sol` v2, có test, chưa deploy.** Tệp test (thư mục `test/solidity/`, `test/nodejs/`): `CertificateMint.t.sol` (Mint), `CertificateReentrancy.t.sol` (Reentrancy), `CertificateTransfer.t.sol` (Transfer), `CertificateInvariant.t.sol` (Invariant), `certificate.test.ts` (TS, luồng 14 dòng `alerts.json`).
+
+| Mã | Quy tắc | Lý do | Loại | Hiện trạng | Test | Nghiệm thu |
+|---|---|---|---|---|---|---|
+| NC1 | Chỉ MINTER (trên Certificate) mint | Quyền độc lập với Registry | C | **Đã hiện thực (v2)** | Mint, TS | Revert `AccessControlUnauthorizedAccount`; role trên Registry không thay MINTER |
+| NC2 | `getAlert(alertId)` tồn tại và `outcome == ConfirmedDepeg` | Chỉ chứng nhận cảnh báo đúng | C (gọi Registry) | **Đã hiện thực (v2)** | Mint (fuzz theo kết quả attest), Invariant, TS | Pending/NoDepeg revert `chua xac nhan depeg`; không tồn tại revert `alert khong ton tai` (lỗi của Registry) |
+| NC3 | Mỗi `alertId` tối đa 1 token, kể cả khi bị gọi lại qua callback `onERC721Received` trong `_safeMint` | Không phát hành chồng | C | **Đã hiện thực (v2)** | Reentrancy (receiver độc hại nuốt lỗi / để lỗi nổi lên), Transfer, Invariant, TS | Mint lần 2 revert `da cap chung nhan`; mint lồng từ callback revert; mint lồng cho cảnh báo **khác** hợp lệ và liên kết đúng |
+| NC8 | Lần cấp đầu bắt buộc `to == alert.publisher`; sau đó chuyển tự do theo ERC-721 | Chứng nhận cấp cho đúng người công bố | C | **Đã hiện thực (v2)** | Mint, Invariant | Mint với `to` khác revert `sai nguoi nhan`; publisher bị thu hồi role vẫn nhận được |
+| NC4 | `registry` `immutable`, có code | Không trỏ nhầm | C | **Đã hiện thực (v2)** | Mint, `check:local` | Constructor với `address(0)` hoặc EOA revert `registry khong hop le`. **Giới hạn:** chỉ kiểm có code, không kiểm đúng là Registry; bước kiểm sau deploy (EQ4) kiểm `registry()` và giá trị immutable trỏ đúng Registry |
+| NC5 | Liên kết alert ↔ token ghi trong giao dịch mint | Không trạng thái dở dang | C | **Đã hiện thực (v2)** | Mint, Reentrancy (đọc lại trong callback), Invariant | `alertOf`, `certificateOf`, `verifyCertificate` khớp ngay, kể cả khi đọc từ trong callback |
+| NC6 | Chuyển theo ERC-721 | Nghiệp vụ "chuyển" | C (OZ) | **Đã hiện thực (v2)** | Transfer, TS | `Transfer`; dữ liệu chứng nhận giữ nguyên; chủ mới không mint lại được; không có `burn` |
+| NC7 | `tokenURI` không rỗng | Metadata xác thực được | C | **Đã hiện thực (v2)** | Mint (fuzz uri) | `uri` rỗng revert `uri rong`; không giới hạn độ dài (D3) |
 
 ### G.3 Backend, bằng chứng, dữ liệu, vận hành
 
@@ -655,7 +661,7 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 | Registry: RB9, RB10, RB12 | Tách quyền thật (L7), bằng chứng bắt buộc | Không đổi chữ ký; thêm câu revert |
 | Registry: kế thừa `AccessControlEnumerable` | Liệt kê người giữ role trên chuỗi (`getRoleMember`, `getRoleMemberCount`), không phải dựng lại từ log | Thêm hàm view |
 | Registry: PROV2, event `ProvenanceSet` | Provenance bất biến, có dấu vết (L10) | Thêm event; `setProvenance` giữ chữ ký |
-| Certificate: viết theo H.2 | Đang là khung | Constructor mới, bỏ `linkCertificate`, thêm hàm view và event |
+| Certificate: viết theo H.2 (**xong 29/11**) | Đang là khung | Constructor mới, bỏ `linkCertificate`, thêm hàm view, event và `AccessControlEnumerable` |
 
 `publishAlert`, `attestOutcome`, `getAlert`, `getAlertsByCoin`, struct `Alert`, `AlertPublished`, `OutcomeAttested` **giữ nguyên**. Vì hành vi Registry đổi nên cần deploy Registry v2 mới (K6); mọi `localId` dùng lại được trên Registry mới.
 
@@ -663,12 +669,15 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 
 | Mục | Chốt |
 |---|---|
-| Kế thừa | `ERC721URIStorage`, `AccessControl` |
-| Constructor | `constructor(address registry_)`: `require(registry_.code.length > 0)`; `registry = IDepegRegistry(registry_)` (`immutable`); admin = `msg.sender` |
-| Interface | `IDepegRegistry.getAlert(uint256) returns (DepegRegistry.Alert memory)`, import struct từ `DepegRegistry.sol` |
-| `mintCertificate(address to, uint256 alertId, string uri) onlyRole(MINTER_ROLE) returns (uint256 tokenId)` | NC2, NC3, NC7, NC8 (`to == alert.publisher`); token ID **bắt đầu từ 1** (`tokenId = ++_last`). **Thứ tự chống gọi lại (checks-effects-interactions):** kiểm điều kiện → ghi `certificateOf[alertId]`, `alertOf[tokenId]`, `issuer`, `issuedAt` → `_setTokenURI` → `_safeMint` cuối cùng (callback `onERC721Received` gọi lại mint sẽ gặp NC3); emit `CertificateIssued(tokenId, alertId, to, msg.sender)` |
+| Kế thừa | `ERC721URIStorage`, **`AccessControlEnumerable`** (D1, chốt 29/11: thay `AccessControl` để trang Vai trò liệt kê người giữ MINTER và bước kiểm sau deploy dùng `getRoleMember` giống Registry) |
+| Constructor | `constructor(address registry_)`: `require(registry_.code.length > 0, "registry khong hop le")`; `registry = IDepegRegistry(registry_)` (`immutable`); admin = `msg.sender`. Chưa cấp MINTER cho ai |
+| Interface | `IDepegRegistry.getAlert(uint256) returns (DepegRegistry.Alert memory)`, khai trong `DepegEventCertificate.sol`, import struct từ `DepegRegistry.sol` |
+| `mintCertificate(address to, uint256 alertId, string uri) onlyRole(MINTER_ROLE) returns (uint256 tokenId)` | **Thứ tự kiểm (D2, khoá bằng test):** NC1 (role) → NC7 `uri rong` → NC3 `da cap chung nhan` (trước khi gọi Registry: lỗi rõ, rẻ gas) → tồn tại (`alert khong ton tai` của Registry) → NC2 `chua xac nhan depeg` → NC8 `sai nguoi nhan`. Token ID **bắt đầu từ 1** (`tokenId = ++_last`; mint lỗi không tăng). **Chống gọi lại (checks-effects-interactions):** ghi `certificateOf[alertId]` và bản ghi token `{alertId, issuer = msg.sender, issuedAt = block.timestamp}` → `_setTokenURI` (phát `MetadataUpdate`) → emit `CertificateIssued` → `_safeMint` **cuối cùng** (callback gọi lại mint cùng `alertId` gặp NC3). Thứ tự log: `MetadataUpdate`, `CertificateIssued`, `Transfer` |
+| `uri` | Chỉ kiểm không rỗng, không giới hạn độ dài (D3). Backend dựng `ipfs://<CID>` của metadata (§I.8, nội dung do T2) |
+| Event | `CertificateIssued(uint256 indexed tokenId, uint256 indexed alertId, address indexed to, address issuer)` (D4) |
 | `linkCertificate` | **Bỏ**: liên kết đã ghi trong mint |
-| View | `verifyCertificate(tokenId) → (alertId, issuer, issuedAt)` (giữ chữ ký, revert nếu không tồn tại), `certificateOf(alertId)`, `alertOf(tokenId)`, `registry()` |
+| View | `verifyCertificate(tokenId) → (alertId, issuer, issuedAt)` (giữ chữ ký, revert `ERC721NonexistentToken` nếu không tồn tại), `certificateOf(alertId)` (0 = chưa cấp), `alertOf(tokenId)` (revert nếu không tồn tại, vì 0 không phải alertId hợp lệ), `registry()` |
+| Không có | Hàm `burn`, setter cho `registry`, giới hạn quyền chuyển. Publisher là contract không cài `onERC721Received` thì **không cấp được** (`ERC721InvalidReceiver`) |
 | Trigger | Người giữ MINTER bấm (§F.5). Event không tự gửi giao dịch; dịch vụ tự mint ngoài MVP |
 | Retry | App đọc `certificateOf` trước; NC3 chặn on-chain; `tokenURI` đã ghim được dùng lại |
 
@@ -681,6 +690,17 @@ Loại: **C** cưỡng chế bằng contract · **A** cưỡng chế bằng back
 | sha256 `contracts/DepegRegistry.sol` | `749c6e95a91783de84e9e0ecbfeb5fbbc587602d79dc0eb13cbf9df96869bc28` |
 | Khoá bằng test | `tests/test_abi_freeze.py`: ABI đổi là test đỏ. Đổi sau mốc này phải được T1 duyệt, ghi vào §H và báo cả nhóm, rồi mới cập nhật hằng `FROZEN` |
 | Bằng chứng | 55 test Solidity (21 fuzz × 512 lượt, 3 invariant × 128 lượt; profile `deep`: 10.000 lượt / 512 lượt, đều pass), 5 test TS, pytest 265 pass ở cả hai nguồn artifact, EQ1–EQ4 đạt; mutation thử 8 lỗi cố ý (bỏ RB9, RB12, PROV2, nới RB10, lệch biên RB6, lệch ngưỡng RB11 hai hướng): đều bị test bắt |
+
+**Mốc đóng băng ABI Certificate v2 (29/11/2026, CV2)**
+
+| Mục | Giá trị |
+|---|---|
+| Tệp | `deployments/abi/DepegEventCertificate.json`, 47 mục. So với khung v1 (42 mục): bỏ `linkCertificate`; constructor `()` → `(address)`; thêm `CertificateIssued`, `alertOf`, `certificateOf`, `registry`, `getRoleMember`, `getRoleMemberCount`. `mintCertificate`, `verifyCertificate` giữ chữ ký |
+| sha256 ABI chuẩn hoá | `dea7c187aa32e61f0197424d0070d1c72e257a68c03ff459b8119fb55506c5d5` (trùng ABI export của Hardhat) |
+| sha256 `contracts/DepegEventCertificate.sol` | `c21c7cd93c8e2b07f2e0c8b80aac53837966efe12c23f5787684d9697f877d88` (bản LF trong cây làm việc; với `core.autocrlf` bản checkout có thể khác, xem lưu ý EQ5 ở §C.4) |
+| Khoá bằng test | `tests/test_abi_freeze.py`: sha256 + test diễn giải các điểm đã chốt (K5, D1, D4). Quy tắc đổi như Registry |
+| Bằng chứng | 77 test Solidity cho Certificate (4 fuzz × 512 lượt, 4 invariant × 128 lượt; profile `deep` đều pass) → tổng 132; 9 test TS mới (tổng 14) gồm luồng 14 dòng `alerts.json`: 12 cảnh báo Confirmed được cấp token 1..12, 2 NoDepeg bị chặn; pytest 267 pass (`--eq` 275); EQ4 23/23 dòng trên Hardhat node; mutation 16/16 lỗi cố ý bị bắt (bỏ NC3/NC4/NC7/NC8, `_safeMint` trước khi ghi trạng thái, `_mint` thay `_safeMint`, token từ 0, issuer/issuedAt/event sai, view không kiểm tồn tại, đổi thứ tự NC3–NC8, không ghi liên kết, không lưu URI). Mutant tương đương duy nhất: đổi chỗ NC3 với bước gọi Registry (cảnh báo đã cấp chắc chắn Confirmed, chỉ khác gas) |
+| Thay đổi công cụ đi kèm | `scripts-hh/export-artifacts.mjs` xuất thêm `immutableReferences`; `tests/test_eq_pipeline.py` che vùng immutable khi so bytecode (EQ2) |
 
 ### H.3 Hai sổ quyền
 
@@ -1019,13 +1039,13 @@ Schema vào/ra là model Pydantic; OpenAPI tại `/api/docs` dùng làm tài li�
 | R3.2 Upload + retrieve | F.3, F.6 | EV1, EV3, EV4 | `infra/ipfs`, `services/evidence` | `test_ipfs` (T4), T-EV | Pinata + tải về |
 | R3.3 RBAC tài nguyên | F.6 | AU1, AU5, EV5 | `api/deps`, `services/evidence` | `test_rbac` (T4), T-GUARD, T-EV | Ảnh 403 và ảnh mở được |
 | R3.4 Demo truy xuất | F.6 | | | E2E-6, E2E-7 | Video |
-| R4.1 ≥ 1 NFT contract | F.5 | NC1–NC7 | `DepegEventCertificate.sol` | `Certificate.t.sol`, `Certificate.ts` | Địa chỉ, source đã verify |
+| R4.1 ≥ 1 NFT contract | F.5 | NC1–NC8 | `DepegEventCertificate.sol` | `Certificate*.t.sol`, `certificate.test.ts` | Địa chỉ, source đã verify |
 | R4.2 ≥ 2 nghiệp vụ token | Cấp, chuyển, xác thực | NC2–NC6 | Certificate, `services/certificates` | như trên, T-OP-MINT/TRANSFER | Tx mint, transfer; ảnh verify |
 | R4.3 Kiểm thử/demo giao dịch | F.5 | | | | Etherscan |
 | R5 Báo cáo | — | — | — | — | Chính tả, caption, bảng viết tắt, tham khảo, chữ slide > 18 / Word > 14, tương phản, video có caption |
 | N Danh tính, phân quyền, ma trận | F.1, F.2 | AU*, RB1, RB12 | auth, deps, `/roles` | T-AUTH, T-GUARD | §D.6 |
 | N Sequence diagram, quy trình | F | | | | §I |
-| N Kết nối contract, giao thức, trigger | F.5 | NC2, NC4 | Certificate | `Certificate.t.sol` | §H.4 |
+| N Kết nối contract, giao thức, trigger | F.5 | NC2, NC4 | Certificate | `CertificateMint.t.sol`, `certificate.test.ts`, `check:local` | §H.4 |
 | N E2E Sepolia, dashboard | Toàn bộ | | | E2E-* | §J.4 |
 | N Framework, thư viện | — | — | — | — | §C.1 |
 
@@ -1033,7 +1053,7 @@ Schema vào/ra là model Pydantic; OpenAPI tại `/api/docs` dùng làm tài li�
 
 | Mức | Công cụ | Phạm vi | Chạy ở |
 |---|---|---|---|
-| Contract unit + fuzz | Hardhat Solidity test (`*.t.sol`) | RB1–RB12, PROV, NC1–NC7; fuzz score/theta/horizon/thời gian/ngưỡng ±100 | Mạng mô phỏng Hardhat |
+| Contract unit + fuzz | Hardhat Solidity test (`*.t.sol`) | RB1–RB12, PROV, NC1–NC8; fuzz score/theta/horizon/thời gian/ngưỡng ±100; receiver độc hại (NC3); invariant role (RB12) và song ánh alert ↔ token (NC3, NC5) | Mạng mô phỏng Hardhat |
 | Contract luồng | Hardhat TS test (viem) | Deploy Registry + Certificate, publish → attest → mint → transfer; 14 dòng `alerts.json` khớp `expectedOutcome` | Mạng mô phỏng Hardhat |
 | Python tương đương | pytest hiện có với artifact Hardhat | EQ3 | eth-tester |
 | Backend unit | pytest | SIWE (thông điệp, khôi phục, nonce, hết hạn, domain), CSRF, guard với RPC giả lỗi, kiểm tx §E.3 từng điều kiện, EV1–EV6, DATA1 | Python |
@@ -1075,7 +1095,7 @@ Các lựa chọn công nghệ ở §C theo hướng Minh đã chọn; chỉ cò
 | K2 | Mức tách quyền ở contract | **ĐÃ CHỐT 29/11:** RB9 + RB12. Cấp lại cùng role không lỗi; override `_grantRole` gọi `super` (giữ đúng Enumerable); có test Publisher đổi sang Verifier rồi tự xác minh cảnh báo cũ (bị chặn) | — |
 | K3 | Ai giữ ví nào | ADMIN: Minh; PUBLISHER: Kiên; VERIFIER: Đức; MINTER: Bảo | Giữ hiện trạng (Kiên giữ hai ví): mâu thuẫn RB12 và OP1 |
 | K4 | Máy chạy backend demo và người giữ RSA vault | Máy của Minh; khoá recovery do Minh giữ offline | Máy T3/T4: đổi người giữ vault |
-| K5 | Certificate v2 theo §H.2 | **ĐÃ CHỐT 29/11:** bỏ `linkCertificate`, mint và liên kết nguyên tử, token ID từ 1, lần cấp đầu bắt buộc `to == alert.publisher` (NC8) rồi chuyển theo ERC-721, lưu `issuer`/`issuedAt`, chống mint trùng kể cả qua callback (NC3). **T1 (Minh) viết** (giao lại từ T2 ngày 29/11 vì T2 bận) | — |
+| K5 | Certificate v2 theo §H.2 | **ĐÃ CHỐT 29/11:** bỏ `linkCertificate`, mint và liên kết nguyên tử, token ID từ 1, lần cấp đầu bắt buộc `to == alert.publisher` (NC8) rồi chuyển theo ERC-721, lưu `issuer`/`issuedAt`, chống mint trùng kể cả qua callback (NC3). **T1 (Minh) viết** (giao lại từ T2 ngày 29/11 vì T2 bận). Chi tiết chốt thêm khi viết (29/11): **D1** `AccessControlEnumerable`; **D2** NC3 kiểm trước khi gọi Registry; **D3** `uri` chỉ kiểm không rỗng; **D4** event có 3 tham số `indexed`. **Đã hiện thực, ABI đóng băng 29/11** (§H.2) | — |
 | K6 | Registry v2 deploy mới; Registry v1 chỉ còn là bản tham khảo | **ĐÃ CHỐT thiết kế 29/11.** Registry v2 đã viết trên `t1-hardhat`. **Chưa cho phép deploy Sepolia** (cần duyệt riêng) | — |
 | K7 | `realizedDevBps` không cho nhập tay trong MVP | Duyệt | Cho nhập tay có lý do: thêm luồng duyệt và nhật ký |
 | K8 | `CONFIRMATIONS` = 3 trên Sepolia | Duyệt | Số lớn hơn: chậm hơn khi demo |
@@ -1111,10 +1131,10 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 | N1–N2 | **Bài kiểm tra artifact**: Hardhat 3 build contract v1 → EQ1, EQ2; `load_artifact` đọc artifact Hardhat → EQ3 | T1 | Báo cáo EQ1–EQ3 |
 | N1–N2 | Khung FastAPI + SQLAlchemy + Alembic, `GET /api/config`, `GET /api/alerts` đọc Registry trên Hardhat node | T4 (khung), T3 | `/api/docs` chạy |
 | N1 | G0: cô lập test, sửa test phụ thuộc thời gian (ca RB5, RB7 **không** thêm vào CLI cũ; để cho bước hoàn thiện công cụ bằng chứng bằng task Hardhat) | T1 | pytest xanh toàn bộ |
-| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1 | `npx hardhat test` xanh. **G1-a xong 29/11** (Registry): 55 test Solidity (fuzz, invariant), 5 test TS, Ignition local + EQ4, ABI Registry v2 đóng băng. Còn Certificate v2 |
+| N3–N5 | Registry v2 + Solidity/TS test + fuzz; Certificate v2 + test; Ignition module | T1 | `npx hardhat test` xanh. **Xong 29/11.** G1-a (Registry): 55 test Solidity, 5 test TS, Ignition local + EQ4, ABI Registry v2 đóng băng. CV2 (Certificate): 77 test Solidity, 9 test TS, module Ignition `DepegGuard`, EQ4 23/23, ABI Certificate v2 đóng băng. Tổng: 132 test Solidity, 14 test TS |
 | N3–N5 | SIWE + phiên + CSRF (BE, FE); trang đăng nhập; `GET /api/auth/me` | T3 | Đăng nhập bằng MetaMask trên Hardhat node |
 | N3–N5 | Gộp IPFS T4 vào `infra/ipfs`; `infra/vault`, manifest v2; PDF đầu tiên | T4, T2 | Test bundle với `dry_run` |
-| N6–N7 | **Đóng băng ABI v2**; `export-artifacts`; `services/operations` khung + kiểm tx §E.3 | T1 | Operation publish chạy hết vòng trên Hardhat node |
+| N6–N7 | **Đóng băng ABI v2** (**xong sớm 29/11** cho cả hai contract); `export-artifacts`; `services/operations` khung + kiểm tx §E.3 | T1 | Operation publish chạy hết vòng trên Hardhat node |
 | **Cổng 1 (N7)** | EQ1–EQ4 đạt; `npx hardhat test` và pytest xanh; đăng nhập + một operation publish hết vòng trên local; ABI v2 đóng băng; K1 chốt theo bài kiểm tra | Cả nhóm | |
 
 ### L.3 Tuần 2 (N8–N14): nghiệp vụ và tích hợp
@@ -1125,7 +1145,7 @@ Pair review: mỗi PR có một người khác vai duyệt (T1 duyệt mọi tha
 | N8–N10 | Bundle thật trên Pinata, truy xuất + giải mã có guard, trang bằng chứng | T4 |
 | N8–N10 | Dashboard, hoạt động gần đây, trang Vai trò hai sổ (port `alert_store`, `chain_log`, `roles.py`) | T3 |
 | N11 | Playwright với connector `mock`: đăng nhập, ẩn nút theo role, publish/attest/mint | T4 |
-| N12 | Deploy Registry v2 + Certificate v2 lên Sepolia bằng Ignition, verify, cấp role cho 4 ví (K3), EQ5 | T1 |
+| N12 | **Trước tiên chạy PRE** (`scripts-hh/preflight.ts`, chỉ đọc chuỗi; có từ 03/12): đúng mạng, tham số không có khoá lạ, RB12/OP1 trên 4 ví thật, ví là EOA, ABI đúng mốc đóng băng, build trùng HEAD và sạch, nhật ký Ignition không dở dang, diễn tập nguyên module, đủ ETH. PRE báo "Sẵn sàng deploy" mới deploy Registry v2 + Certificate v2 lên Sepolia bằng Ignition, verify, cấp role cho 4 ví (K3), EQ5 | T1 |
 | N13–N14 | Chạy thử E2E-1..8 trên Sepolia, ghi lỗi | Cả nhóm |
 | **Cổng 2 (N14)** | Mọi luồng F.1–F.6 chạy trên local tự động; contract v2 đã verify trên Sepolia; ít nhất một lượt E2E-2..6 thành công trên Sepolia | |
 
@@ -1196,7 +1216,7 @@ Thứ tự cắt nếu trượt cổng (cắt từ trên xuống): Playwright đ
 | Thành phần hiện tại | Quyết định | Lý do | Thành phần đích | Kiểm tra tương đương |
 |---|---|---|---|---|
 | `contracts/DepegRegistry.sol` | Điều chỉnh | Thêm RB9, RB10, RB12, PROV2, Enumerable; giữ chữ ký | `contracts/DepegRegistry.sol` v2 | Test v1 vẫn xanh (trừ ca phải đổi do RB12/PROV2, ghi rõ); thêm test mới |
-| `contracts/DepegEventCertificate.sol` | Thay thế | Đang là khung | Certificate v2 | Test NC1–NC7 |
+| `contracts/DepegEventCertificate.sol` | Thay thế (**xong 29/11**) | Đang là khung | Certificate v2 | Test NC1–NC8 (77 Solidity + 9 TS), mutation 16/16 |
 | `scripts/compile.py` | Giữ → thay thế | Nguồn chuẩn chuyển sang Hardhat | `hardhat build` + `export-artifacts` | EQ1, EQ2 |
 | `scripts/deploy.py` | Giữ → thay thế | Ignition có nhật ký, tiếp tục khi dừng giữa chừng | Ignition module + kiểm sau deploy | EQ4, EQ5 |
 | `scripts/interact.py` | Giữ → thay thế | Các ca lỗi chuyển thành task Hardhat | Task `evidence:revert` | Mỗi ca cũ có ca mới cùng lý do revert |
