@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     auth_max_pending_nonces: int = 5          # mỗi (địa chỉ, chain) tối đa 5 thông điệp chưa dùng
     auth_nonce_per_minute: int = 20           # mỗi IP tối đa 20 lần xin thông điệp / phút
 
+    # Operation (§E.2, §E.5). Số xác nhận để coi là SUCCEEDED: để trống thì 1 trên Hardhat node, 3 trên mạng khác
+    confirmations: Optional[int] = None
+    operation_ttl_s: int = 15 * 60            # PREPARED quá 15 phút chưa có txHash -> EXPIRED
+    operation_stale_s: int = 30 * 60          # SUBMITTED quá 30 phút chưa vào block -> STALE (vẫn đối soát tiếp)
+
     repo_root: Path = REPO_ROOT
     # Bản build của frontend (cd frontend && npm run build). Có thì backend phục vụ luôn ở "/" (cùng origin, §D.3)
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
@@ -54,6 +59,12 @@ class Settings(BaseSettings):
     def app_domain(self) -> str:
         """host[:port] của app_origin, dùng làm `domain` trong thông điệp SIWE."""
         return urlsplit(self.app_origin).netloc
+
+    @property
+    def required_confirmations(self) -> int:
+        if self.confirmations is not None:
+            return max(1, self.confirmations)
+        return 1 if self.chain_id == 31337 else 3
 
     @property
     def cookie_secure(self) -> bool:

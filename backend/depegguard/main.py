@@ -10,9 +10,10 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-from depegguard.api import alerts, auth, config, dashboard, roles
+from depegguard.api import alerts, auth, config, dashboard, operations, roles
 from depegguard.config import Settings, get_settings
 from depegguard.infra.chain import Chain, ChainUnavailable, ContractRevert
+from depegguard.services.operations import OperationError
 from depegguard.store.db import make_engine, make_sessionmaker
 
 
@@ -40,7 +41,14 @@ def create_app(settings: Optional[Settings] = None, *, chain: Optional[Chain] = 
     async def _revert(_req: Request, exc: ContractRevert):
         return JSONResponse(status_code=400, content={"detail": f"Contract từ chối: {exc.reason}"})
 
-    for r in (config.router, alerts.router, dashboard.router, roles.router, auth.router):
+    @app.exception_handler(OperationError)
+    async def _op_error(_req: Request, exc: OperationError):
+        return JSONResponse(status_code=exc.status, content={"detail": exc.message, **exc.extra})
+
+    # Hàm ghim metadata NFT lên IPFS (infra/ipfs của T4) gắn vào đây; None = chỉ chạy được trên Hardhat node
+    app.state.metadata_pinner = None
+
+    for r in (config.router, alerts.router, dashboard.router, roles.router, auth.router, operations.router):
         app.include_router(r, prefix="/api")
     _serve_frontend(app, settings.frontend_dist)
     return app

@@ -1,12 +1,14 @@
 """Kết nối chuỗi bằng Web3.py. Fail-closed (§B.1): RPC lỗi thì ném ChainUnavailable -> API trả 503."""
 from __future__ import annotations
 
+import ast
 import re
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 from urllib.parse import urlsplit
 
+from eth_abi import decode as abi_decode
 from web3 import Web3
-from web3.exceptions import ContractLogicError
+from web3.exceptions import ContractLogicError, TransactionNotFound
 
 from depegguard.domain.constants import NETWORKS
 from depegguard.infra import artifacts
@@ -51,10 +53,77 @@ class ContractRevert(Exception):
         self.reason = reason
 
 
-def _revert_reason(e: Exception) -> str:
+_ERROR_STRING = bytes.fromhex("08c379a0")  # Error(string) của require("...")
+_KNOWN_ROLES = {
+    b"\x00" * 32: "DEFAULT_ADMIN_ROLE",
+    **{bytes(Web3.keccak(text=r)): r for r in ("PUBLISHER_ROLE", "VERIFIER_ROLE", "MINTER_ROLE")},
+}
+_ERROR_HINTS = {  # custom error -> câu dễ đọc (frontend hiện nguyên câu này)
+    "AccessControlUnauthorizedAccount": "ví {account} thiếu quyền {neededRole}",
+    "ConflictingRole": "ví {account} đang giữ {heldRole}, không nhận thêm {requestedRole} (RB12)",
+    "ERC721NonexistentToken": "không có NFT #{tokenId}",
+    "ERC721IncorrectOwner": "ví {sender} không phải chủ NFT #{tokenId}",
+    "ERC721InvalidReceiver": "ví nhận {receiver} không nhận được NFT",
+    "AccessControlBadConfirmation": "renounceRole phải do chính ví giữ role gửi",
+}
+
+
+def _raw_revert_data(e: Exception) -> Optional[bytes]:
+    """Dữ liệu revert thô (selector + tham số). RPC thật: ContractCustomError có .data (hex).
+    eth-tester: TransactionFailed với chuỗi 'execution reverted: b"..."'."""
+    data = getattr(e, "data", None)
+    if isinstance(data, str) and data.startswith("0x") and len(data) >= 10:
+        return bytes.fromhex(data[2:])
+    if isinstance(data, (bytes, bytearray)) and len(data) >= 4:
+        return bytes(data)
+    msg = str(e.args[0]) if e.args else ""
+    msg = msg.split("execution reverted: ", 1)[-1]
+    if msg[:2] in ('b"', "b'"):
+        try:
+            raw = ast.literal_eval(msg)
+        except (ValueError, SyntaxError):
+            return None
+        return raw if isinstance(raw, bytes) and len(raw) >= 4 else None
+    return None
+
+
+def decode_revert_data(raw: bytes, abis: Iterable[list]) -> str:
+    """Error(string) -> câu require; custom error trong ABI -> câu dễ đọc; không biết -> selector."""
+    if raw[:4] == _ERROR_STRING:
+        try:
+            return str(abi_decode(["string"], raw[4:])[0])
+        except Exception:
+            return "revert không đọc được lý do"
+    for abi in abis:
+        for item in abi or []:
+            if item.get("type") != "error":
+                continue
+            types = [i["type"] for i in item.get("inputs", [])]
+            if Web3.keccak(text=f"{item['name']}({','.join(types)})")[:4] != raw[:4]:
+                continue
+            try:
+                values = abi_decode(types, raw[4:])
+            except Exception:
+                return item["name"]
+            args = {}
+            for inp, v in zip(item.get("inputs", []), values):
+                if isinstance(v, bytes) and len(v) == 32:
+                    v = _KNOWN_ROLES.get(v, "0x" + v.hex())
+                elif inp["type"] == "address":
+                    v = Web3.to_checksum_address(v)
+                args[inp["name"]] = v
+            hint = _ERROR_HINTS.get(item["name"])
+            return hint.format(**args) if hint else f"{item['name']}({', '.join(f'{k}={v}' for k, v in args.items())})"
+    return f"custom error 0x{raw[:4].hex()}"
+
+
+def _revert_reason(e: Exception, abis: Iterable[list] = ()) -> str:
+    raw = _raw_revert_data(e)
+    if raw is not None:
+        return decode_revert_data(raw, abis)
     msg = str(getattr(e, "message", None) or (e.args[0] if e.args else e))
     msg = msg.split("execution reverted: ", 1)[-1]
-    return msg.strip().strip("'\"")
+    return msg.strip().strip("'\"") or "revert không kèm lý do"
 
 
 class Chain:
@@ -103,14 +172,42 @@ class Chain:
         if actual != self.chain_id:
             raise ChainUnavailable(f"RPC đang ở chain {actual}, cấu hình là {self.chain_id}")
 
-    def call(self, fn, *args) -> Any:
-        """Gọi view function: `chain.call(reg.functions.getAlert, 1)`."""
+    def _abis(self) -> list[list]:
+        return [c.abi for c in (self.registry, self.certificate) if c is not None]
+
+    def call(self, fn, *args, sender: Optional[str] = None, block: Any = "latest") -> Any:
+        """Gọi view function: `chain.call(reg.functions.getAlert, 1)`. `sender` dùng cho preflight eth_call."""
         try:
-            return fn(*args).call()
+            return fn(*args).call({"from": sender} if sender else {}, block_identifier=block)
         except REVERT_ERRORS as e:
-            raise ContractRevert(_revert_reason(e)) from e
+            raise ContractRevert(_revert_reason(e, self._abis())) from e
         except Exception as e:
             raise ChainUnavailable(redact(f"RPC lỗi: {e}", self._rpc_url)) from e
+
+    def get_transaction(self, tx_hash: str) -> Optional[dict]:
+        """Giao dịch theo hash, hoặc None nếu node chưa thấy (chưa phát, đã bị thay, hoặc bị reorg bỏ)."""
+        def get():
+            try:
+                return dict(self.w3.eth.get_transaction(tx_hash))
+            except TransactionNotFound:
+                return None
+        return self._guard(get)
+
+    def get_receipt(self, tx_hash: str) -> Optional[dict]:
+        """Biên nhận, hoặc None nếu tx chưa vào block (hay block chứa nó đã bị reorg)."""
+        def get():
+            try:
+                return dict(self.w3.eth.get_transaction_receipt(tx_hash))
+            except TransactionNotFound:
+                return None
+        return self._guard(get)
+
+    def block_number(self) -> int:
+        return self._guard(lambda: self.w3.eth.block_number)
+
+    def nonce_of(self, address: str) -> int:
+        """Số giao dịch đã vào block của ví (nonce kế tiếp ở 'latest')."""
+        return self._guard(lambda: self.w3.eth.get_transaction_count(address, "latest"))
 
     def _guard(self, thunk):
         try:

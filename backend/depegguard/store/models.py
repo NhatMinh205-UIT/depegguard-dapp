@@ -7,12 +7,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, DateTime, Integer, String, Text
+from sqlalchemy import JSON, CheckConstraint, DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from depegguard.store.db import Base, utcnow
 
 AUDIT_RESULTS = ("ok", "denied", "error", "mismatch")
+# Vòng đời operation §E.2. PREPARED gộp luôn "đang chờ ví" (frontend không báo riêng lúc mở MetaMask).
+OPERATION_STATUSES = ("PREPARED", "SUBMITTED", "CONFIRMING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED", "STALE")
+OPERATION_KINDS = ("publish", "attest", "mint", "transfer", "grantRole", "revokeRole", "renounceRole")
 
 
 class AuthNonce(Base):
@@ -43,6 +46,42 @@ class AuthSession(Base):
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+
+
+class Operation(Base):
+    """Một giao dịch backend đã dựng cho ví trong phiên ký (§E, §I.8). Không chứa khoá, không chứa role.
+
+    expected_* là thứ duy nhất được chấp nhận khi client gửi tx hash (§E.3): đúng chain, đúng ví, đúng contract,
+    đúng từng byte calldata, value = 0. tx_hash UNIQUE: một giao dịch chỉ hoàn thành một operation (TX3)."""
+
+    __tablename__ = "operation"
+    __table_args__ = (
+        CheckConstraint(f"status IN {OPERATION_STATUSES}", name="status"),
+        CheckConstraint(f"kind IN {OPERATION_KINDS}", name="kind"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    session_address: Mapped[str] = mapped_column(String(42), nullable=False, index=True)  # = expected_from
+    chain_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    contract: Mapped[str] = mapped_column(String(32), nullable=False)          # DepegRegistry | DepegEventCertificate
+    business_key: Mapped[str] = mapped_column(String(200), nullable=False, index=True)  # chống làm trùng (§E.4)
+    params: Mapped[dict] = mapped_column(JSON, nullable=False)                  # tham số do backend xác định
+    expected_to: Mapped[str] = mapped_column(String(42), nullable=False)
+    expected_data: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_value: Mapped[str] = mapped_column(String(78), nullable=False, default="0")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PREPARED")
+    tx_hash: Mapped[Optional[str]] = mapped_column(String(66), unique=True)
+    tx_nonce: Mapped[Optional[int]] = mapped_column(Integer)                    # để đối soát tx bị huỷ/thay (§E.4)
+    block_number: Mapped[Optional[int]] = mapped_column(Integer)
+    confirmations: Mapped[Optional[int]] = mapped_column(Integer)
+    result: Mapped[Optional[dict]] = mapped_column(JSON)
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    bundle_id: Mapped[Optional[int]] = mapped_column(Integer)                   # evidence_bundle (T4), chưa dùng
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
 class AuditLog(Base):

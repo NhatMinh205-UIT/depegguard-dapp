@@ -72,7 +72,7 @@ npm run artifacts:build
 python -m pytest -q -W error
 ```
 
-Mong đợi: `267 passed, 8 skipped` (8 test bị skip là kiểm tương đương, chỉ chạy với `--eq`).
+Mong đợi: `337 passed, 8 skipped` (8 test bị skip là kiểm tương đương, chỉ chạy với `--eq`: `345 passed`). Có backend thì cài thêm `pip install -r backend/requirements.txt`.
 
 | Lệnh | Làm gì | Mong đợi |
 |---|---|---|
@@ -98,7 +98,7 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 1 | ~~Registry v2 + test Hardhat + Ignition local~~ | — | **Xong 29/11** | N3–N5 |
 | 2 | ~~Đóng băng ABI Registry v2~~ | — | **Xong 29/11** | N6–N7 |
 | 3 | ~~Certificate v2 + test NC1–NC8, Ignition, đóng băng ABI~~ | — | **Xong 29/11** | N3–N7 |
-| 4 | Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3 bản kế hoạch) | Khi Đức có khung FastAPI | Operation publish chạy hết vòng trên Hardhat node | N6–N7 |
+| 4 | ~~Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3 bản kế hoạch)~~ | — | **Xong 06/12** (`/api/operations`, đủ 7 loại; chạy hết vòng trên Hardhat node). Còn nối với `evidence_bundle` và IPFS khi T4 xong. Xem `backend/README.md` | N6–N10 |
 | 5 | Thu địa chỉ ví 4 người, chốt K3; deploy Sepolia, verify Etherscan | Tuần 2 | Hai contract đã verify, role đã cấp | N12 |
 
 ### 4.2 T3 — Kiên
@@ -137,7 +137,9 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 
 | Người chờ | Chờ gì | Từ ai | Khi nào cần |
 |---|---|---|---|
-| Minh | Khung FastAPI | Đức | N6 |
+| ~~Minh~~ | ~~Khung FastAPI~~ | Kiên đã dựng thay, đã gộp 06/12 | — |
+| Kiên (trang thao tác, trang NFT) | API dựng giao dịch | Minh | **Đã có 06/12** |
+| Minh (`publish` lấy CID từ bundle, `mint` ghim metadata) | `evidence_bundle`, `infra/ipfs` | Đức | Tuần 2 |
 | Kiên (trang NFT), Minh (mint trên backend) | Mẫu metadata NFT | Bảo | Đầu tuần 2 |
 | Đức (gói bằng chứng thật) | PDF Terra/SVB | Bảo | Đầu tuần 2 |
 | Minh (deploy Sepolia) | **Địa chỉ ví** của cả 4 người (chỉ địa chỉ, **không gửi khoá**) | Cả nhóm | Trước N12 |

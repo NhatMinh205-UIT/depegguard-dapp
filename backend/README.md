@@ -26,6 +26,8 @@ Cấu hình qua biến môi trường **tiền tố `DG_`** (hoặc tệp `backe
 | `DG_REGISTRY_ADDRESS`, `DG_CERTIFICATE_ADDRESS` | trống | Trống thì đọc `ignition/deployments/chain-<id>/deployed_addresses.json` |
 | `DG_DATABASE_URL` | `sqlite:///backend/depegguard.db` | |
 | `DG_APP_ORIGIN` | `http://localhost:5173` | Origin của frontend (cùng origin, §D.3) |
+| `DG_CONFIRMATIONS` | trống | Số xác nhận để operation thành SUCCEEDED; trống thì 1 trên chain 31337, 3 trên mạng khác (§E.5) |
+| `DG_OPERATION_TTL_S`, `DG_OPERATION_STALE_S` | `900`, `1800` | PREPARED quá 15 phút thì EXPIRED; đã gửi tx mà quá 30 phút chưa vào block thì STALE (§E.2) |
 
 ## Kiểm thử
 
@@ -43,12 +45,13 @@ depegguard/
   main.py            create_app(): FastAPI, /api/docs, xử lý lỗi chung (ChainUnavailable -> 503, ContractRevert -> 400)
   config.py          Settings (pydantic-settings, tiền tố DG_)
   api/               router: config.py, alerts.py; deps.py: get_settings, get_db, get_chain
-  services/          (trống) auth, alerts, operations, evidence, certificates, roles
-  store/             db.py (engine, Base, utcnow), models.py (AuditLog), audit.py, migrate.py
-  infra/             chain.py (Web3, gọi view, redact, fail-closed), artifacts.py (ABI + địa chỉ theo chain)
+  services/          auth, alerts, operations (dựng + kiểm giao dịch), certificates (metadata NFT), roles, dashboard
+  store/             db.py (engine, Base, utcnow), models.py (AuditLog, AuthNonce, AuthSession, Operation), audit.py, migrate.py
+  infra/             chain.py (Web3, gọi view, preflight, giải mã revert, đọc tx/receipt, redact, fail-closed), artifacts.py
   domain/            constants.py (coin, horizon, enum, role id), samples.py (đọc alerts.json)
-alembic/             migration; 0001 tạo bảng audit_log
-tests/               conftest.py (eth-tester + contract thật), test_skeleton.py
+alembic/             migration; 0001 audit_log, 0002 auth_nonce + session, 0003 operation
+tests/               conftest.py (eth-tester + contract thật), test_skeleton.py, test_auth.py, test_views.py, test_operations.py
+scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật)
 ```
 
 **Thêm phần mới:**
@@ -94,3 +97,35 @@ tests/               conftest.py (eth-tester + contract thật), test_skeleton.p
 | `redact()` che cả **đường dẫn** URL | Lỗi kết nối của urllib3 chỉ in `url: /v2/<khoá>` (không có host), nên phải che riêng phần đường dẫn. Có test |
 | Thời gian lưu UTC không kèm múi giờ | SQLite không lưu tzinfo; dùng `store.db.utcnow()` |
 | `/api/config` không gọi RPC | Frontend vẫn tải được cấu hình khi chuỗi tạm lỗi |
+
+## API dựng giao dịch (T1, §E, §I.9)
+
+Backend dựng calldata từ ABI đóng băng với tham số **do backend xác định**, ví trong phiên ký bằng MetaMask, backend kiểm tx hash theo §E.3. Frontend không tự mã hoá tham số giao dịch.
+
+| Endpoint | Bảo vệ | Làm gì |
+|---|---|---|
+| `POST /api/operations` | Phiên + `X-CSRF-Token` + Origin, body JSON | Kiểm role (`hasRole` trực tiếp), hợp lệ, trùng; preflight `eth_call` từ ví phiên; trả `{opId, to, data, value, chainId, from, expiresAt, preview}` |
+| `POST /api/operations/{id}/submit` `{txHash}` | Như trên, chỉ chủ operation | Kiểm §E.3, trả trạng thái. Gửi hash mới khi MetaMask "tăng tốc" cũng dùng endpoint này |
+| `POST /api/operations/{id}/cancel` | Như trên | Người dùng từ chối ký (chỉ khi chưa có tx hash) |
+| `GET /api/operations/{id}` | Phiên, chỉ chủ | Trạng thái; **mỗi lần gọi backend đối soát lại với chuỗi** (không có tiến trình nền). Frontend poll 2–3 giây/lần |
+| `GET /api/operations?mine=1` | Phiên | 50 operation mới nhất của ví |
+
+**Body của `POST /api/operations`** (thừa trường là 422):
+
+| `kind` | Trường | Quyền cần | Backend tự xác định |
+|---|---|---|---|
+| `publish` | `localId`, `evidenceCid` | PUBLISHER (Registry) | Mọi tham số cảnh báo lấy từ dòng `alerts.json`. `evidenceCid` **tạm** nhận từ client tới khi có `evidence_bundle` (T4); ngoài chain 31337 phải là CID IPFS thật (EV1) |
+| `attest` | `alertId` | VERIFIER (Registry) | `realizedDevBps` từ dòng `alerts.json` khớp `(coin, predTs, horizonH, dir)` (DATA1); `preview.expectedOutcome` |
+| `mint` | `alertId` | MINTER (Certificate) | `to` = publisher (NC8); metadata ERC-721 (EV6, `attestTx` đọc từ event); `tokenURI` qua `app.state.metadata_pinner` (IPFS của T4). Chưa có pinner thì chain 31337 dùng data URI, mạng khác 503 |
+| `transfer` | `tokenId`, `to` | Chủ NFT | `from` = ví phiên; `safeTransferFrom(address,address,uint256)` |
+| `grantRole`, `revokeRole` | `contract` (`registry`/`certificate`), `role` (`PUBLISHER_ROLE`, `VERIFIER_ROLE` / `MINTER_ROLE`), `account` | Role admin của role đó trên đúng contract | Không cấp/thu hồi ADMIN qua API |
+| `renounceRole` | `contract`, `role` | Đang giữ role | `callerConfirmation` = ví phiên |
+
+**Mã lỗi:** 400 không hợp lệ hoặc contract sẽ từ chối (`reason` = câu require hoặc custom error đã giải mã, ví dụ RB12); 401 chưa đăng nhập; 403 thiếu role / CSRF / Origin (có `audit_log` denied); 404 không có hoặc không phải của ví này; 409 trùng nghiệp vụ, kèm `alertId` / `tokenId` / `outcome` / `opId` sẵn có, hoặc sai trạng thái; 503 RPC lỗi (không tạo operation).
+
+**Trạng thái (§E.2):** `PREPARED` → (`CANCELLED` | `EXPIRED` | `SUBMITTED`) → `CONFIRMING` → `SUCCEEDED`; `SUBMITTED` quá 30 phút → `STALE` (vẫn đối soát: tìm tx qua event, hoặc nonce của ví đã bị tx khác dùng thì `FAILED`); `CONFIRMING` mất receipt (reorg) → `SUBMITTED`; tx không khớp hay revert → `FAILED`. `PREPARED` gộp luôn bước "đang chờ ví".
+
+**Kiểm tx (§E.3), sai một điều là `FAILED` + `audit_log` mismatch:** `chainId` (tx legacy thì suy từ `v`), `from` = ví phiên, `to` = contract, `input` đúng từng byte, `value` = 0; biên nhận `status = 1`; event mong đợi từ **đúng địa chỉ contract** với tham số khớp; đọc lại trạng thái tại block chứa tx (`getAlert`, `verifyCertificate`, `ownerOf`, `hasRole`) lưu vào `result`. Tx hash UNIQUE (TX3); hash không khớp được **nhả ra**, không khoá vào operation sai.
+
+**Chạy thử hết vòng trên Hardhat node:** `npm run node:local`, `npm run deploy:local` (node mới), rồi `python backend/scripts/e2e_operations_local.py`: đăng nhập 4 ví, publish, attest, mint, transfer, cấp/thu hồi role, tx không khớp bị FAILED.
+
