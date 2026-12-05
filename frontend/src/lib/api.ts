@@ -1,0 +1,77 @@
+// Client cho backend FastAPI (cùng origin, cookie phiên HttpOnly). Kiểu dữ liệu khớp schema ở backend/depegguard/api/.
+
+export type Outcome = "Pending" | "ConfirmedDepeg" | "NoDepeg";
+export const COINS = ["UST", "USDC", "USDT", "DAI", "USDe"] as const;
+
+export interface Config {
+  chainId: number; network: string; explorer: string | null;
+  registry: string | null; certificate: string | null; abiSha256: Record<string, string>;
+}
+
+export interface Alert {
+  id: number; coin: string; predTs: number; predTsUtc: string; horizonH: number; dir: "Down" | "Up";
+  scoreE9: number; thetaE9: number; devSignedBps: number; evidenceCid: string; outcome: Outcome;
+  realizedDevBps: number; publisher: string; certificateTokenId: number | null; localId: number | null; event: string | null;
+}
+
+export interface Sample {
+  localId: number; event: string; coin: string; predTs: number; predTsUtc: string; offsetHoursBeforeOnset: number | null;
+  horizonH: number; dir: "Down" | "Up"; scoreE9: number; thetaE9: number; devSignedBps: number; realizedDevBps: number;
+  expectedOutcome: Outcome; topFeature: string | null; shapFigure: string | null; alertId: number | null; outcome: Outcome | null;
+}
+
+export interface Dashboard {
+  total: number; pending: number; confirmed: number; noDepeg: number; certificates: number;
+  byCoin: Record<string, number>;
+  provenance: {
+    onChain: { codeTreeSha256: string; xySha256: string } | null;
+    frozen: { codeTreeSha256: string; xySha256: string; freezeTag: string; model: string | null };
+    match: boolean;
+  };
+  transparency: { name: string; value: string; source: string; must?: boolean }[];
+  coverage: { byEvent: Record<string, number>; note: string; replayWarning: string };
+}
+
+export interface Activity {
+  items: { kind: "publish" | "attest" | "mint"; alertId: number; coin: string | null; outcome: Outcome | null;
+           detail: string; block: number; time: string; txHash: string; txUrl: string | null }[];
+  contract: { deployBlock: number | null; events: number; txCount: number };
+}
+
+export interface Role { name: string; short: string; id: string; idNote: string; can: string; admin: string | null; members: string[] }
+export interface Roles {
+  ledgers: { contract: string; title: string; address: string | null; roles: Role[] }[];
+  matrix: { cols: string[]; rows: { action: string; where: string; allowed: boolean[] }[] };
+}
+export interface Lookup { address: string; roles: Record<string, boolean | null> }
+
+export interface Me {
+  address: string; chainId: number; csrfToken: string;
+  roles: { registry: Record<string, boolean> | null; certificate: Record<string, boolean> | null };
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, opts: { method?: string; body?: unknown; csrf?: string } = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.csrf) headers["X-CSRF-Token"] = opts.csrf;
+  let r: Response;
+  try {
+    r = await fetch(`/api${path}`, {
+      method: opts.method ?? "GET", headers, credentials: "same-origin",
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch {
+    throw new ApiError(0, "Không kết nối được backend. Kiểm tra backend FastAPI đã chạy chưa.");
+  }
+  if (!r.ok) {
+    const detail = (await r.json().catch(() => ({}))).detail;
+    throw new ApiError(r.status, typeof detail === "string" ? detail : `Lỗi ${r.status}`);
+  }
+  return (r.status === 204 ? undefined : await r.json()) as T;
+}

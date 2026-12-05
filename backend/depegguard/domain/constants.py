@@ -10,6 +10,13 @@ OUTCOMES = ("Pending", "ConfirmedDepeg", "NoDepeg")  # enum Outcome
 SCORE_SCALE = 10**9
 DEPEG_THRESHOLD_BPS = 100
 
+# chain id -> (tên mạng, trang explorer hoặc None)
+NETWORKS = {
+    31337: ("Hardhat local", None),
+    11155111: ("Sepolia", "https://sepolia.etherscan.io"),
+    1: ("Ethereum Mainnet", "https://etherscan.io"),
+}
+
 ADMIN_ROLE = b"\x00" * 32
 PUBLISHER_ROLE = bytes(Web3.keccak(text="PUBLISHER_ROLE"))
 VERIFIER_ROLE = bytes(Web3.keccak(text="VERIFIER_ROLE"))

@@ -56,6 +56,20 @@ tests/               conftest.py (eth-tester + contract thật), test_skeleton.p
 - **Bảng:** thêm model vào `store/models.py`, rồi chạy `cd backend && alembic revision --autogenerate -m "them bang x"`. Đọc lại tệp migration sinh ra, sau đó `alembic upgrade head`.
 - **Gọi contract:** dùng `chain.call(chain.registry.functions.<hàm>, *args)`. Contract revert thì ném `ContractRevert(reason)`; RPC lỗi thì ném `ChainUnavailable`, API tự trả 503.
 
+## API đọc cho frontend (T3, §I.9)
+
+| Endpoint | Trả về |
+|---|---|
+| `GET /api/dashboard` | Tổng / Pending / ConfirmedDepeg / NoDepeg / số NFT, theo coin, provenance on-chain so với bản đóng băng, bảng minh bạch học thuật, độ phủ sự kiện |
+| `GET /api/activity?limit=` | Công bố, xác minh, cấp NFT mới nhất (đọc event; chỉ để hiển thị) + block deploy, số event |
+| `GET /api/samples` | 14 dòng `alerts.json` + đã công bố trên Registry hiện tại chưa (`alertId`, `outcome`) |
+| `GET /api/roles` | Hai sổ quyền, người giữ từng role (`getRoleMember` của v2), role quản lý, ma trận phân quyền |
+| `GET /api/roles/{address}` | Ví này giữ role nào ở hai contract (`hasRole`) |
+
+Đọc event dùng `DG_LOGS_RPC_URL`; trên Sepolia mà để trống thì dùng publicnode, vì Alchemy miễn phí chỉ cho đọc 10 block mỗi lần.
+
+**Phục vụ frontend:** nếu có `frontend/dist` (`cd frontend && npm run build`), backend trả trang React ở `/`, còn mọi đường dẫn không phải `/api` trả `index.html`. Khi demo chỉ cần chạy một tiến trình, cùng origin.
+
 ## Đăng nhập bằng ví: SIWE (T3, §D.2–D.4)
 
 | Endpoint | Bảo vệ | Làm gì |

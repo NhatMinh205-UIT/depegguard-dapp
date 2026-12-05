@@ -78,7 +78,8 @@ def settings(tmp_path, tester):
     from depegguard.store import migrate
 
     s = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'test.db'}", chain_id=tester.chain.chain_id,
-                 registry_address=tester.registry.address, certificate_address=tester.certificate.address)
+                 registry_address=tester.registry.address, certificate_address=tester.certificate.address,
+                 frontend_dist=tmp_path / "khong-co-dist")
     migrate.upgrade(s.database_url)
     return s
 

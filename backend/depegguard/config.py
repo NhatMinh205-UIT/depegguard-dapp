@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     chain_id: int = 31337
     rpc_url: str = "http://127.0.0.1:8545"
     rpc_timeout_s: float = 10.0
+    # RPC riêng để đọc event (eth_getLogs). Alchemy miễn phí chỉ cho 10 block/lần; trống thì Sepolia dùng publicnode
+    logs_rpc_url: Optional[str] = None
     # Để trống thì lấy từ nhật ký Ignition (ignition/deployments/chain-<id>/deployed_addresses.json)
     registry_address: Optional[str] = None
     certificate_address: Optional[str] = None
@@ -41,6 +43,8 @@ class Settings(BaseSettings):
     auth_nonce_per_minute: int = 20           # mỗi IP tối đa 20 lần xin thông điệp / phút
 
     repo_root: Path = REPO_ROOT
+    # Bản build của frontend (cd frontend && npm run build). Có thì backend phục vụ luôn ở "/" (cùng origin, §D.3)
+    frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
 
     @property
     def allowed_origins(self) -> list[str]:
