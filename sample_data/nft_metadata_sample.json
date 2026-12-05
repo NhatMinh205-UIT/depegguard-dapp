@@ -1,0 +1,46 @@
+{
+  "name": "DepegGuard #1 · UST depeg 24h",
+  "description": "Chứng nhận cảnh báo depeg UST được xác nhận on-chain (ConfirmedDepeg).",
+  "attributes": [
+    {
+      "trait_type": "alertId",
+      "value": 1
+    },
+    {
+      "trait_type": "coin",
+      "value": "UST"
+    },
+    {
+      "trait_type": "horizonH",
+      "value": 24
+    },
+    {
+      "trait_type": "dir",
+      "value": "Down"
+    },
+    {
+      "trait_type": "outcome",
+      "value": "ConfirmedDepeg"
+    },
+    {
+      "trait_type": "realizedDevBps",
+      "value": -104
+    },
+    {
+      "trait_type": "evidenceCid",
+      "value": "bafy..."
+    },
+    {
+      "trait_type": "registry",
+      "value": "0x..."
+    },
+    {
+      "trait_type": "chainId",
+      "value": 11155111
+    },
+    {
+      "trait_type": "attestTx",
+      "value": "0x..."
+    }
+  ]
+}
