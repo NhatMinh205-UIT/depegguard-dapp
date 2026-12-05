@@ -112,20 +112,24 @@ def test_publish_builds_encrypted_bundle(client, chain, tmp_path, monkeypatch):
     monkeypatch.setenv("VERIFIER_RSA_PUBLIC_KEY", str(pub))
     monkeypatch.setattr(evidence, "BUNDLE_ROOT", tmp_path / "bundles")
 
-    row = store.sample_row(4)  # có ảnh SHAP
+    row = store.sample_row(4)  # có audit_report.pdf và ảnh SHAP
     form = dict(_form(row, cid=""), build_evidence="1")
     t = text(client.post("/publish", data=form))
-    assert "Đã mã hoá 1 tệp" in t
-    enc = tmp_path / "bundles" / "terra_2022_05" / "4" / "post_freeze_local_shap_Terra_UST_24h_m1h.png.enc"
-    assert enc.exists() and (enc.parent / "manifest.json").exists()
+    assert "Đã mã hoá 2 tệp" in t
+    bundle_dir = tmp_path / "bundles" / "terra_2022_05" / "4"
+    enc = bundle_dir / "post_freeze_local_shap_Terra_UST_24h_m1h.png.enc"
+    enc_pdf = bundle_dir / "audit_report.pdf.enc"
+    assert enc.exists() and enc_pdf.exists() and (bundle_dir / "manifest.json").exists()
 
     import json
-    m = json.loads((enc.parent / "manifest.json").read_text())
+    m = json.loads((bundle_dir / "manifest.json").read_text())
     assert m["predTs"] == row["predTs"] and "verifier" in m["wrappedKeys"]
     assert all("path" not in f for f in m["files"])          # không lộ đường dẫn cục bộ
     from app import crypto
     plain = crypto.decrypt_alert_file(enc.read_bytes(), m["wrappedKeys"], priv)
     assert plain == (store.ROOT / row["shapFigure"]).read_bytes()
+    plain_pdf = crypto.decrypt_alert_file(enc_pdf.read_bytes(), m["wrappedKeys"], priv)
+    assert plain_pdf == (store.ROOT / row["auditReportPdf"]).read_bytes()
 
 
 # --- dashboard + vai trò (nhận xét của thầy: dashboard, hồ sơ định danh, ma trận phân quyền) ---------
