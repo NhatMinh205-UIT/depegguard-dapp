@@ -1,0 +1,4 @@
+# DB SQLite và cấu hình máy, không commit
+*.db
+*.db-journal
+.env

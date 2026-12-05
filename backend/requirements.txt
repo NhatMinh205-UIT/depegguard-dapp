@@ -1,0 +1,12 @@
+# Backend FastAPI — cài từ thư mục gốc repo:  pip install -r backend/requirements.txt
+# Gồm luôn phụ thuộc của pipeline cũ (web3, eth-account, eth-tester, pytest...) để dùng chung một .venv.
+-r ../requirements.txt
+fastapi==0.165.1
+uvicorn==0.55.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+pydantic-settings==2.16.4
+# FastAPI >= 0.16x kéo opentelemetry-api; bản 1.46 phát DeprecationWarning lúc import (làm đỏ `pytest -W error`)
+opentelemetry-api==1.45.3
+# TestClient của Starlette 1.x dùng httpx2 (httpx cũ vẫn chạy nhưng phát DeprecationWarning)
+httpx2==2.18.0
