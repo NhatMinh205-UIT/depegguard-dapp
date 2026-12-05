@@ -3,7 +3,8 @@
 //   Mạng mô phỏng   : npx hardhat ignition deploy ignition/modules/DepegRegistry.ts
 //   Hardhat node    : npx hardhat node   (cửa sổ khác)
 //                     npx hardhat ignition deploy ignition/modules/DepegRegistry.ts --network localhost
-//   Sepolia         : CHƯA cấu hình (cần T1 duyệt riêng, §K).
+//   Sepolia         : npm run deploy:sepolia (chỉ sau PRE "Sẵn sàng deploy" và T1 duyệt K6; tham số
+//                     ignition/parameters/sepolia.json; bí mật xem đầu hardhat.config.ts).
 //
 // Tham số (tuỳ chọn, qua --parameters <tệp.json>):
 //   { "DepegRegistryV2": { "publisher": "0x...", "verifier": "0x..." } }

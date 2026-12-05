@@ -18,7 +18,9 @@
     "node:local": "hardhat node",
     "deploy:local": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network localhost",
     "check:local": "hardhat run scripts-hh/check-deploy.ts --network localhost",
-    "preflight:local": "hardhat run scripts-hh/preflight.ts --network localhost"
+    "preflight:local": "hardhat run scripts-hh/preflight.ts --network localhost",
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network sepolia --parameters ignition/parameters/sepolia.json",
+    "verify:sepolia": "hardhat ignition verify chain-11155111"
   },
   "dependencies": {
     "@openzeppelin/contracts": "5.0.2"
