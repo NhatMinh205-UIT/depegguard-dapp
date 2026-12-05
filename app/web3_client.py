@@ -34,6 +34,7 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 from eth_account import Account
 from web3 import Web3
@@ -61,18 +62,24 @@ EXPLORERS = {
 _w3: Optional[Web3] = None
 
 
-_KEYED_URL = re.compile(r"https?://[^\s'\"]*/(v2|v3)/[A-Za-z0-9_\-]+")
+# Có hoặc không có scheme: lỗi kết nối của urllib3 chỉ in ĐƯỜNG DẪN ("Max retries exceeded with url: /v2/<KHOÁ>")
+_KEYED_URL = re.compile(r"(?:https?://[^\s'\"]*)?/(?:v2|v3)/[A-Za-z0-9_\-]+")
 
 
 def redact(text: Any) -> str:
     """Che URL RPC (chứa khoá API Alchemy/Infura) trong thông báo lỗi trước khi hiện ra màn hình/log.
 
-    Lỗi HTTP của web3 in nguyên URL, vd '400 Client Error ... for url: https://eth-sepolia.g.alchemy.com/v2/<KHOÁ>'."""
+    Lỗi HTTP của web3 in nguyên URL, vd '400 Client Error ... for url: https://eth-sepolia.g.alchemy.com/v2/<KHOÁ>';
+    lỗi mạng/DNS thì chỉ in phần đường dẫn '/v2/<KHOÁ>', nên che cả hai."""
     s = str(text)
     for name in ("RPC_URL", "LOGS_RPC_URL"):
         v = (os.getenv(name) or "").strip()
         if v:
             s = s.replace(v, "<RPC_URL>")
+            parts = urlsplit(v)
+            tail = parts.path + (f"?{parts.query}" if parts.query else "")
+            if len(tail) > 1:
+                s = s.replace(tail, "<RPC_URL>")
     return _KEYED_URL.sub("<RPC_URL>", s)
 
 

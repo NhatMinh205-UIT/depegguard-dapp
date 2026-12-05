@@ -232,3 +232,9 @@ def test_redact_hides_rpc_key(monkeypatch):
     assert "SECRETKEY123" not in wc.redact(msg)
     assert "SECRET" not in wc.redact("https://mainnet.infura.io/v3/abcdefSECRET")
     assert "SECRETKEY123" not in str(wc.TxError(msg))
+    # lỗi mạng/DNS của urllib3 chỉ in đường dẫn, không có host
+    net = ("HTTPSConnectionPool(host='eth-sepolia.g.alchemy.com', port=443): Max retries exceeded with "
+           "url: /v2/SECRETKEY123 (Caused by NameResolutionError)")
+    assert "SECRETKEY123" not in wc.redact(net)
+    monkeypatch.delenv("RPC_URL")
+    assert "SECRETKEY123" not in wc.redact(net)  # không có biến môi trường vẫn che nhờ mẫu /v2/<khoá>
