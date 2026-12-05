@@ -8,5 +8,7 @@ alembic==1.20.1
 pydantic-settings==2.16.4
 # FastAPI >= 0.16x kéo opentelemetry-api; bản 1.46 phát DeprecationWarning lúc import (làm đỏ `pytest -W error`)
 opentelemetry-api==1.45.3
+# SIWE (EIP-4361). Import bằng tên `siwe`: KHÔNG cài cùng gói `siwe` cũ (4.x ghim web3<8)
+signinwithethereum==5.1.0
 # TestClient của Starlette 1.x dùng httpx2 (httpx cũ vẫn chạy nhưng phát DeprecationWarning)
 httpx2==2.18.0

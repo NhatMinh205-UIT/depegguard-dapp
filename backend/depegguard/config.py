@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     app_origin: str = "http://localhost:5173"
     extra_origins: list[str] = Field(default_factory=list)
 
+    # SIWE + phiên (§D.2, §D.3)
+    auth_nonce_ttl_s: int = 5 * 60            # thông điệp hết hạn sau 5 phút
+    session_ttl_s: int = 8 * 3600             # phiên tối đa 8 giờ
+    session_idle_s: int = 30 * 60             # không thao tác 30 phút thì hết phiên
+    auth_max_pending_nonces: int = 5          # mỗi (địa chỉ, chain) tối đa 5 thông điệp chưa dùng
+    auth_nonce_per_minute: int = 20           # mỗi IP tối đa 20 lần xin thông điệp / phút
+
     repo_root: Path = REPO_ROOT
 
     @property

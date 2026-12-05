@@ -1,13 +1,16 @@
 """Dependency dùng chung cho router. Sau này thêm ở đây: current_session, require_csrf, require_role(contract, role)."""
 from __future__ import annotations
 
+import hmac
 from typing import Iterator
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from depegguard.config import Settings
 from depegguard.infra.chain import Chain
+from depegguard.services import auth as auth_service
+from depegguard.store.models import AuthSession
 
 
 def get_settings(request: Request) -> Settings:
@@ -17,6 +20,38 @@ def get_settings(request: Request) -> Settings:
 def get_db(request: Request) -> Iterator[Session]:
     with request.app.state.sessionmaker() as db:
         yield db
+
+
+SESSION_COOKIE = "dg_session"
+
+
+def check_origin(request: Request, settings: Settings = Depends(get_settings)) -> None:
+    """Header Origin phải có và thuộc danh sách cho phép (chống login CSRF và CSRF, §D.2–D.3)."""
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if origin not in settings.allowed_origins:
+        raise HTTPException(403, "Origin không được phép")
+
+
+def require_json(request: Request) -> None:
+    """Chỉ nhận body JSON: form HTML của trang lạ không gửi được application/json mà không qua preflight CORS."""
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415, "Body phải là application/json")
+
+
+def current_session(request: Request, db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings)) -> AuthSession:
+    sess = auth_service.load_session(db, settings, request.cookies.get(SESSION_COOKIE))
+    if sess is None:
+        raise HTTPException(401, "Chưa đăng nhập hoặc phiên đã hết hạn")
+    return sess
+
+
+def require_csrf(request: Request, sess: AuthSession = Depends(current_session),
+                 _origin: None = Depends(check_origin)) -> AuthSession:
+    """Mọi request đổi trạng thái sau đăng nhập: X-CSRF-Token khớp phiên VÀ Origin hợp lệ (§D.3)."""
+    if not hmac.compare_digest(request.headers.get("x-csrf-token", ""), sess.csrf_token):
+        raise HTTPException(403, "Thiếu hoặc sai X-CSRF-Token")
+    return sess
 
 
 def get_chain(request: Request) -> Chain:

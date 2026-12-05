@@ -56,6 +56,20 @@ tests/               conftest.py (eth-tester + contract thật), test_skeleton.p
 - **Bảng:** thêm model vào `store/models.py`, rồi chạy `cd backend && alembic revision --autogenerate -m "them bang x"`. Đọc lại tệp migration sinh ra, sau đó `alembic upgrade head`.
 - **Gọi contract:** dùng `chain.call(chain.registry.functions.<hàm>, *args)`. Contract revert thì ném `ContractRevert(reason)`; RPC lỗi thì ném `ChainUnavailable`, API tự trả 503.
 
+## Đăng nhập bằng ví: SIWE (T3, §D.2–D.4)
+
+| Endpoint | Bảo vệ | Làm gì |
+|---|---|---|
+| `POST /api/auth/nonce` `{address, chainId}` | Origin hợp lệ, body JSON, giới hạn theo IP (20/phút) và theo ví (5 thông điệp đang chờ) | Trả `{nonceId, message}`; thông điệp EIP-4361 lưu nguyên văn, hết hạn 5 phút |
+| `POST /api/auth/verify` `{nonceId, signature}` | Origin, JSON | Kiểm chữ ký trên **bản lưu**, domain / URI / chain lấy từ cấu hình; nonce bị tiêu thụ ở **mọi** lần thử; đúng thì đặt cookie `dg_session` (HttpOnly, SameSite=Lax, Path=/api), trả `csrfToken` |
+| `GET /api/auth/me` | Phiên | Địa chỉ + role **đọc trực tiếp `hasRole`** trên cả hai contract; RPC lỗi thì 503 |
+| `POST /api/auth/logout` | Phiên + `X-CSRF-Token` + Origin | Huỷ phiên |
+
+- Thư viện `signinwithethereum==5.1.0` (import `siwe`), đã kiểm chạy được với `web3==8.0.0`.
+- Backend tự làm 4 việc mà thư viện không làm: nonce 128 bit, ép EIP-55, đánh dấu nonce đã dùng (UPDATE có điều kiện, cùng giao dịch với tạo phiên), `verify(strict=True)`.
+- Phiên: tối đa 8 giờ, hết sau 30 phút không dùng. DB chỉ lưu **sha256** của token cookie. Đăng nhập lại thì huỷ phiên cũ (chống cố định phiên).
+- Dependency cho router khác: `current_session` (cần đăng nhập), `require_csrf` (request đổi trạng thái). Dependency `require_role(contract, role)` đọc **địa chỉ từ phiên** để vá lỗ hổng "địa chỉ tự khai" (L5); việc này của T4.
+
 ## Ghi chú kỹ thuật
 
 | Điểm | Lý do |
