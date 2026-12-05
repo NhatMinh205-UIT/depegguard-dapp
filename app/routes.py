@@ -116,23 +116,46 @@ def roles():
     """Vai trò & hồ sơ ví: role là gì, ai đang giữ, ví bất kỳ có quyền gì (đọc hasRole on-chain)."""
     src = _source()
     query = (request.args.get("address") or "").strip()
-    lookup, holders, wallets, admins, err = None, {}, [], {}, None
+    lookup, wallets = None, []
+    # Hai sổ quyền độc lập (§H.3): mỗi contract một bảng, ADMIN của contract nào chỉ có quyền trên contract đó.
+    contracts = {}
     if src.mode == "chain":
-        reg = src.registry
-        try:
-            holders = chain_log.role_holders(chain_log.scan(reg))
-        except Exception as e:
-            err = wc.redact(f"Không đọc được lịch sử cấp role: {e}")
-        reg_roles = [r for r in roles_mod.ROLES if r["contract"] == "DepegRegistry"]
-        for r in reg_roles:
+        contracts["DepegRegistry"] = src.registry
+        if wc.certificate_configured():
             try:
-                admins[r["name"]] = roles_mod.role_name(wc.call(reg.functions.getRoleAdmin, r["id"]))
-            except Exception:
-                admins[r["name"]] = "?"
+                contracts["DepegEventCertificate"] = wc.load_certificate(src.w3)
+            except Exception as e:
+                flash(wc.redact(f"Không nạp được contract Certificate: {e}"), "error")
 
-        def role_row(addr):
-            return {r["name"]: wc.call(reg.functions.hasRole, r["id"], addr) for r in reg_roles}
+    ledgers = []
+    for led in roles_mod.LEDGERS:
+        c = contracts.get(led["contract"])
+        rows = []
+        holders = {}
+        if c is not None:
+            try:
+                holders = chain_log.role_holders(chain_log.scan(c))
+            except Exception as e:
+                flash(wc.redact(f"Không đọc được lịch sử cấp role ({led['contract']}): {e}"), "error")
+        for r in roles_mod.roles_of(led["contract"]):
+            admin = "—"
+            if c is not None:
+                try:
+                    admin = roles_mod.role_name(wc.call(c.functions.getRoleAdmin, r["id"]))
+                except Exception:
+                    admin = "?"
+            rows.append({**r, "admin": admin, "holders": holders.get(r["id"], [])})
+        ledgers.append({**led, "address": c.address if c is not None else None, "roles": rows})
 
+    def role_row(addr):
+        """{nhãn role: có/không} trên mọi contract đã kết nối; nhãn tách ADMIN Registry / ADMIN Certificate."""
+        out = {}
+        for name, c in contracts.items():
+            for r in roles_mod.roles_of(name):
+                out[r["short"]] = wc.call(c.functions.hasRole, r["id"], addr)
+        return out
+
+    if contracts:
         for label, role in (("Ví publisher của DApp", "publisher"), ("Ví verifier của DApp", "verifier")):
             a = wc.address_for(role)
             if a:
@@ -143,11 +166,8 @@ def roles():
                 lookup = {"address": addr, "roles": role_row(addr)}
             except ValueError:
                 flash(f"'{query[:60]}' không phải địa chỉ Ethereum hợp lệ (0x + 40 ký tự hex).", "error")
-    if err:
-        flash(err, "error")
-    return render_template("roles.html", source=src, roles=roles_mod.ROLES, matrix=roles_mod.MATRIX,
-                           matrix_cols=roles_mod.MATRIX_COLS, holders=holders, wallets=wallets,
-                           lookup=lookup, query=query, admins=admins)
+    return render_template("roles.html", source=src, ledgers=ledgers, matrix=roles_mod.MATRIX,
+                           matrix_cols=roles_mod.MATRIX_COLS, wallets=wallets, lookup=lookup, query=query)
 
 
 @app.route("/alerts")

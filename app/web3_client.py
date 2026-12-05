@@ -170,6 +170,10 @@ def registry_configured() -> bool:
     return has_abi("DepegRegistry") and bool(_env("REGISTRY_ADDRESS"))
 
 
+def certificate_configured() -> bool:
+    return has_abi("DepegEventCertificate") and bool(_env("CERTIFICATE_ADDRESS"))
+
+
 # ---------------------------------------------------------------------------
 # Ví
 # ---------------------------------------------------------------------------

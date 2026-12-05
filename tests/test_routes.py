@@ -159,6 +159,70 @@ def test_roles_lookup(client, chain):
 def test_roles_page_sample_mode(client, no_chain):
     t = text(client.get("/roles"))
     assert "Ma trận phân quyền" in t and "Chưa kết nối contract" in t
+    assert "Sổ quyền 1: Registry" in t and "Sổ quyền 2: Certificate" in t
+
+
+# --- Certificate v2: hai sổ quyền (§H.3) -------------------------------------------------------------
+
+@pytest.fixture
+def chain_cert(chain, monkeypatch):
+    """chain + DepegEventCertificate v2 trỏ vào Registry; cấp MINTER cho một ví riêng."""
+    import json
+    import os
+    from pathlib import Path
+
+    import artifact_source
+    from eth_account import Account
+
+    from app import web3_client as wc
+
+    art = artifact_source.load("DepegEventCertificate")
+    w3, admin = chain["w3"], chain["admin"]
+    C = w3.eth.contract(abi=art["abi"], bytecode=art["bytecode"])
+    rc = w3.eth.wait_for_transaction_receipt(C.constructor(chain["registry"].address).transact({"from": admin}))
+    cert = w3.eth.contract(address=rc["contractAddress"], abi=art["abi"])
+    minter = Account.create()
+    cert.functions.grantRole(wc.role_id("MINTER_ROLE"), minter.address).transact({"from": admin})
+    (Path(os.environ["ABI_DIR"]) / "DepegEventCertificate.json").write_text(json.dumps(art["abi"]))
+    monkeypatch.setenv("CERTIFICATE_ADDRESS", cert.address)
+    return {**chain, "certificate": cert, "minter": minter}
+
+
+def test_roles_module_matches_certificate_v2():
+    from app import roles as R
+    import artifact_source
+
+    cert_fns = {i["name"] for i in artifact_source.load("DepegEventCertificate")["abi"] if i.get("type") == "function"}
+    text_all = " ".join(str(v) for r in R.ROLES for v in r.values()) + " ".join(c for row in R.MATRIX for c in row)
+    assert "linkCertificate" not in text_all and "linkCertificate" not in cert_fns   # v2 đã bỏ
+    for fn in ("mintCertificate", "verifyCertificate", "certificateOf", "safeTransferFrom"):
+        assert fn in cert_fns and fn in text_all
+    assert "T2" not in text_all
+    assert all(len(row) == 2 + len(R.MATRIX_COLS) for row in R.MATRIX)
+    assert [r["short"] for r in R.roles_of("DepegEventCertificate")] == ["ADMIN Certificate", "MINTER"]
+
+
+def test_roles_page_two_ledgers(client, chain_cert):
+    minter, cert = chain_cert["minter"].address, chain_cert["certificate"]
+    t = text(client.get("/roles"))
+    assert "Sổ quyền 1: Registry" in t and "Sổ quyền 2: Certificate" in t
+    assert f"{cert.address[:6]}…{cert.address[-4:]}" in t           # bảng Certificate ghi rõ contract
+    assert f"{minter[:6]}…{minter[-4:]}" in t                       # người giữ MINTER đọc từ event Certificate
+    assert "chưa kết nối" not in t
+
+
+def test_roles_lookup_separates_admins(client, chain_cert):
+    """Ví deployer là ADMIN ở cả hai contract nhưng là hai quyền riêng; ví minter chỉ có quyền ở Certificate."""
+    t = text(client.get(f"/roles?address={chain_cert['admin']}"))
+    assert "<th>ADMIN Registry</th>" in t and "<th>ADMIN Certificate</th>" in t
+    t = text(client.get(f"/roles?address={chain_cert['minter'].address}"))
+    assert t.count("✓ có") == 1
+    # thu hồi ADMIN Certificate không đụng tới ADMIN Registry
+    from app import web3_client as wc
+    cert, reg, admin = chain_cert["certificate"], chain_cert["registry"], chain_cert["admin"]
+    cert.functions.renounceRole(b"\x00" * 32, admin).transact({"from": admin})
+    assert wc.call(reg.functions.hasRole, b"\x00" * 32, admin) is True
+    assert wc.call(cert.functions.hasRole, b"\x00" * 32, admin) is False
 
 
 def test_redact_hides_rpc_key(monkeypatch):

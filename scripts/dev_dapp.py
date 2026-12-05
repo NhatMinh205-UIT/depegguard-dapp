@@ -3,7 +3,8 @@
 Trong cùng một tiến trình:
   1. Deploy build/DepegRegistry.json (của T1) lên eth-tester
   2. Tạo 2 ví tạm (publisher, verifier), nạp ETH giả, cấp PUBLISHER_ROLE / VERIFIER_ROLE
-  3. setProvenance với 2 băm đóng băng trong sample_data/alerts.json
+  3. setProvenance với 2 băm đóng băng trong sample_data/alerts.json; deploy DepegEventCertificate
+     trỏ vào Registry, cấp MINTER_ROLE cho một ví tạm thứ ba
   4. (tuỳ chọn --seed) publishAlert cả 14 dòng alerts.json, CHƯA attest
   5. Mở Flask ở http://127.0.0.1:<port>
 
@@ -61,6 +62,19 @@ def setup_chain(seed: bool = False):
     reg.functions.setProvenance(bytes.fromhex(src["codeTreeSha256"]),
                                 bytes.fromhex(src["xySha256"])).transact({"from": admin})
 
+    # Certificate v2 (NFT) trỏ vào Registry, MINTER là một ví tạm riêng: trang Vai trò hiện đủ hai sổ quyền
+    cert = None
+    try:
+        cart = artifact_source.load("DepegEventCertificate")
+        cf = w3.eth.contract(abi=cart["abi"], bytecode=cart["bytecode"])
+        crc = w3.eth.wait_for_transaction_receipt(cf.constructor(reg.address).transact({"from": admin}))
+        cert = w3.eth.contract(address=crc["contractAddress"], abi=cart["abi"])
+        minter = Account.create()
+        cert.functions.grantRole(wc.role_id("MINTER_ROLE"), minter.address).transact({"from": admin})
+        os.environ["CERTIFICATE_ADDRESS"] = cert.address
+    except artifact_source.ArtifactError as e:
+        print(f"Bỏ qua Certificate: {e}")
+
     os.environ["REGISTRY_ADDRESS"] = reg.address
     os.environ["PUBLISHER_PRIVATE_KEY"] = publisher.key.hex()   # ví tạm của eth-tester
     os.environ["VERIFIER_PRIVATE_KEY"] = verifier.key.hex()
@@ -69,6 +83,9 @@ def setup_chain(seed: bool = False):
     print(f"DepegRegistry: {reg.address} (eth-tester, chain {w3.eth.chain_id})")
     print(f"  publisher: {publisher.address}")
     print(f"  verifier : {verifier.address}")
+    if cert is not None:
+        print(f"DepegEventCertificate: {cert.address}")
+        print(f"  minter   : {minter.address}")
 
     if seed:
         for r in store.sample_rows():
