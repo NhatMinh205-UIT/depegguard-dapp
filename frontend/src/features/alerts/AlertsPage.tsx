@@ -5,6 +5,10 @@ import { useSearchParams } from "react-router-dom";
 import { Address, Empty, ErrorBox, Loading, OutcomePill } from "../../components/ui";
 import { api, COINS, type Alert, type Sample } from "../../lib/api";
 import { bps, EVENT_LABEL, ratio, score, utc } from "../../lib/format";
+import { cidError } from "../../lib/validate";
+import { CHAIN } from "../../lib/wagmi";
+import { useAuth } from "../auth/AuthProvider";
+import { useRunOperation } from "../ops/OpsProvider";
 
 export function AlertsPage() {
   const [params, setParams] = useSearchParams();
@@ -43,6 +47,19 @@ export function AlertsPage() {
 function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => void }) {
   const all = useQuery({ queryKey: ["alerts"], queryFn: () => api<Alert[]>("/alerts") });
   const [open, setOpen] = useState<number | null>(null);
+  const auth = useAuth();
+  const run = useRunOperation();
+  const canAct = auth.has("VERIFIER") || auth.has("MINTER");
+  const attest = (a: Alert) => run({
+    title: `Xác minh cảnh báo #${a.id}`,
+    intro: "Ghi độ lệch giá thực sau horizon lên chuỗi; contract tự chấm ConfirmedDepeg hay NoDepeg theo ngưỡng 100 bps. Độ lệch lấy từ dữ liệu ML đã đóng băng, không nhập tay (DATA1).",
+    build: () => ({ kind: "attest", alertId: a.id }),
+  });
+  const mint = (a: Alert) => run({
+    title: `Cấp NFT cho cảnh báo #${a.id}`,
+    intro: "NFT chứng nhận cảnh báo đã được xác nhận. Contract chỉ cho cấp cho ví đã công bố cảnh báo (NC8), mỗi cảnh báo một NFT (NC3).",
+    build: () => ({ kind: "mint", alertId: a.id }),
+  });
   const rows = (all.data ?? []).filter((a) => !coin || a.coin === coin);
   const count = (c: string) => (all.data ?? []).filter((a) => a.coin === c).length;
 
@@ -65,7 +82,7 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
             <table data-testid="alerts-table">
               <thead>
                 <tr><th>#</th><th>Coin</th><th>Thời điểm dự báo</th><th>Horizon</th><th>Điểm / ngưỡng</th>
-                  <th>Kết quả</th><th>Lệch thực</th><th>NFT</th></tr>
+                  <th>Kết quả</th><th>Lệch thực</th><th>NFT</th>{canAct && <th>Thao tác</th>}</tr>
               </thead>
               <tbody>
                 {rows.map((a) => (
@@ -79,10 +96,21 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
                       <td><OutcomePill outcome={a.outcome} /></td>
                       <td className="num">{a.outcome === "Pending" ? <span className="muted">—</span> : bps(a.realizedDevBps)}</td>
                       <td>{a.certificateTokenId ? <span className="pill ok">#{a.certificateTokenId}</span> : <span className="muted">—</span>}</td>
+                      {canAct && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {a.outcome === "Pending" && auth.has("VERIFIER") && (
+                            a.publisher === auth.me?.address ? <span className="muted small">không tự xác minh (RB9)</span>
+                              : <button className="btn sm" onClick={() => attest(a)} data-testid={`attest-${a.id}`}>Xác minh</button>
+                          )}
+                          {a.outcome === "ConfirmedDepeg" && !a.certificateTokenId && auth.has("MINTER") && (
+                            <button className="btn sm" onClick={() => mint(a)} data-testid={`mint-${a.id}`}>Cấp NFT</button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                     {open === a.id && (
                       <tr>
-                        <td colSpan={8} style={{ background: "var(--surface-2)" }}>
+                        <td colSpan={canAct ? 9 : 8} style={{ background: "var(--surface-2)" }}>
                           <dl className="kv">
                             <dt>Publisher</dt><dd><Address value={a.publisher} full /></dd>
                             <dt>Gói bằng chứng (CID)</dt><dd className="mono break">{a.evidenceCid}</dd>
@@ -105,6 +133,20 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
 
 function Samples() {
   const q = useQuery({ queryKey: ["samples"], queryFn: () => api<Sample[]>("/samples") });
+  const auth = useAuth();
+  const run = useRunOperation();
+  const canPublish = auth.has("PUBLISHER");
+  const local = CHAIN.id === 31337;
+  const publish = (s: Sample) => run({
+    title: `Công bố cảnh báo ${s.coin} ${s.horizonH}h (dòng mẫu ${s.localId})`,
+    intro: "Ghi cảnh báo lên chuỗi TRƯỚC khi biết kết quả. Điểm, ngưỡng, thời điểm do backend lấy từ dữ liệu ML đã đóng băng; bạn chỉ cung cấp CID gói bằng chứng.",
+    fields: [{
+      name: "cid", label: "CID gói bằng chứng (IPFS)", initial: local ? `bafy-local-${s.localId}` : "",
+      placeholder: "bafy… hoặc Qm…", validate: (v) => cidError(v, local),
+      hint: local ? "Chain local nhận CID thử; trên Sepolia phải là CID thật của gói bằng chứng (EV1)." : "CID manifest gói bằng chứng đã ghim lên IPFS.",
+    }],
+    build: (v) => ({ kind: "publish", localId: s.localId, evidenceCid: v.cid }),
+  });
   if (q.isLoading) return <Loading rows={5} />;
   if (q.isError) return <div className="card-pad"><ErrorBox error={q.error} /></div>;
   const rows = q.data ?? [];
@@ -117,7 +159,7 @@ function Samples() {
       <div className="table-wrap">
         <table data-testid="samples-table">
           <thead><tr><th>localId</th><th>Sự kiện</th><th>Coin</th><th>Trước sự kiện</th><th>Horizon</th><th>Điểm / ngưỡng</th>
-            <th>Lệch thực</th><th>Kỳ vọng</th><th>Trên chuỗi</th></tr></thead>
+            <th>Lệch thực</th><th>Kỳ vọng</th><th>Trên chuỗi</th>{canPublish && <th />}</tr></thead>
           <tbody>
             {rows.map((s) => (
               <tr key={s.localId}>
@@ -132,6 +174,9 @@ function Samples() {
                 <td data-testid="sample-status">
                   {s.alertId ? <span>#{s.alertId} · <OutcomePill outcome={s.outcome} /></span> : <span className="pill neutral">Chưa công bố</span>}
                 </td>
+                {canPublish && (
+                  <td>{!s.alertId && <button className="btn sm" onClick={() => publish(s)} data-testid={`publish-${s.localId}`}>Công bố</button>}</td>
+                )}
               </tr>
             ))}
           </tbody>

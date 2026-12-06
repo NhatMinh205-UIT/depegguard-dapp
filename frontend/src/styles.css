@@ -165,3 +165,46 @@ dl.facts small { display: block; color: var(--muted); font-size: .78rem; margin-
 .addr-chip, .tx-link { white-space: nowrap; }
 .matrix td:first-child { min-width: 280px; }
 .matrix th.c { white-space: normal; min-width: 72px; }
+
+/* ---------- hộp thoại thao tác ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 20, .45); display: grid; place-items: center;
+  padding: 16px; animation: dim .15s ease-out; }
+.modal { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+  animation: rise .18s ease-out; }
+@keyframes dim { from { background: transparent; } }
+@keyframes rise { from { transform: translateY(8px); } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.steps li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); text-align: center;
+  position: relative; }
+.steps li::after { content: ""; position: absolute; top: 13px; left: calc(50% + 16px); right: calc(-50% + 16px); height: 2px; background: var(--line); }
+.steps li:last-child::after { display: none; }
+.steps li.done::after { background: var(--ok); }
+.step-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; font-size: .8rem;
+  border: 2px solid var(--line-2); background: var(--surface); color: var(--muted); }
+.steps li.now { color: var(--fg); font-weight: 650; }
+.steps li.now .step-dot { border-color: var(--accent); color: var(--accent); }
+.steps li.done .step-dot { background: var(--ok); border-color: var(--ok); color: #fff; }
+.steps li.fail .step-dot { background: var(--bad); border-color: var(--bad); color: #fff; }
+.spin { display: inline-block; width: 10px; height: 10px; margin-left: 6px; border: 2px solid var(--line-2); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.preview { padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.field { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
+.field .input { font-weight: 400; width: 100%; }
+select.input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: var(--fg); }
+.row-end { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.callout.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.link-btn { font: inherit; font-size: .85rem; background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; }
+.member { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+
+/* ---------- NFT ---------- */
+.nft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.nft { overflow: hidden; }
+.nft-art { aspect-ratio: 16 / 9; padding: 18px 20px; color: #fff; display: grid; align-content: end; gap: 2px; position: relative;
+  background: radial-gradient(120% 120% at 100% 0%, #6d8cff 0%, #2456d6 45%, #13245e 100%); }
+.nft-art.bad { background: radial-gradient(120% 120% at 100% 0%, #ff9a8f 0%, #b42318 50%, #4a0f0a 100%); }
+.nft-id { position: absolute; top: 14px; right: 18px; font-weight: 750; opacity: .85; font-variant-numeric: tabular-nums; }
+.nft-coin { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.nft-sub { opacity: .85; font-size: .88rem; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
+.checks li.ok { color: var(--ok); } .checks li.bad { color: var(--bad); font-weight: 650; }

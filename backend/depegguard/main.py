@@ -10,7 +10,7 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-from depegguard.api import alerts, auth, config, dashboard, operations, roles
+from depegguard.api import alerts, auth, certificates, config, dashboard, operations, roles
 from depegguard.config import Settings, get_settings
 from depegguard.infra.chain import Chain, ChainUnavailable, ContractRevert
 from depegguard.services.operations import OperationError
@@ -48,7 +48,8 @@ def create_app(settings: Optional[Settings] = None, *, chain: Optional[Chain] = 
     # Hàm ghim metadata NFT lên IPFS (infra/ipfs của T4) gắn vào đây; None = chỉ chạy được trên Hardhat node
     app.state.metadata_pinner = None
 
-    for r in (config.router, alerts.router, dashboard.router, roles.router, auth.router, operations.router):
+    for r in (config.router, alerts.router, dashboard.router, roles.router, auth.router, operations.router,
+              certificates.router):
         app.include_router(r, prefix="/api")
     _serve_frontend(app, settings.frontend_dist)
     return app

@@ -16,6 +16,8 @@ interface AuthState {
   logout: () => Promise<void>;
   /** Tên các role đang giữ, vd ["PUBLISHER"] */
   held: string[];
+  /** Đã đăng nhập và giữ role này ("PUBLISHER", "VERIFIER", "MINTER", "ADMIN Registry", "ADMIN Certificate") */
+  has: (role: string) => boolean;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -84,7 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [address, chainId, sign, qc]);
 
   return (
-    <Ctx.Provider value={{ me, loading: meQuery.isLoading, busy, error, login, logout, held: heldRoles(me) }}>
+    <Ctx.Provider value={{ me, loading: meQuery.isLoading, busy, error, login, logout, held: heldRoles(me),
+      has: (r: string) => heldRoles(me).includes(r) }}>
       {children}
     </Ctx.Provider>
   );

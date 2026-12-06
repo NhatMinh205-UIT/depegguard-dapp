@@ -68,6 +68,7 @@ scripts/             e2e_operations_local.py (chạy hết vòng operation trên
 | `GET /api/samples` | 14 dòng `alerts.json` + đã công bố trên Registry hiện tại chưa (`alertId`, `outcome`) |
 | `GET /api/roles` | Hai sổ quyền, người giữ từng role (`getRoleMember` của v2), role quản lý, ma trận phân quyền |
 | `GET /api/roles/{address}` | Ví này giữ role nào ở hai contract (`hasRole`) |
+| `GET /api/certificates`, `GET /api/certificates/{tokenId}` | NFT đã cấp + **xác thực**: `verifyCertificate`, `ownerOf`, `tokenURI`; đối chiếu Registry (cảnh báo ConfirmedDepeg, `certificateOf` trỏ ngược đúng token) và metadata (alertId, coin, outcome). `verified` = mọi kiểm đều đạt |
 
 Đọc event dùng `DG_LOGS_RPC_URL`; trên Sepolia mà để trống thì dùng publicnode, vì Alchemy miễn phí chỉ cho đọc 10 block mỗi lần.
 

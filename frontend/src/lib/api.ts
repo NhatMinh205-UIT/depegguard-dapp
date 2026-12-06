@@ -75,3 +75,36 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   }
   return (r.status === 204 ? undefined : await r.json()) as T;
 }
+
+// ---------- giao dịch (operations, T1) và NFT ----------
+
+export type OpStatus = "PREPARED" | "SUBMITTED" | "CONFIRMING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "EXPIRED" | "STALE";
+export type OpKind = "publish" | "attest" | "mint" | "transfer" | "grantRole" | "revokeRole" | "renounceRole";
+
+/** Body của POST /api/operations (backend tự xác định mọi tham số còn lại) */
+export type OpRequest =
+  | { kind: "publish"; localId: number; evidenceCid: string }
+  | { kind: "attest"; alertId: number }
+  | { kind: "mint"; alertId: number }
+  | { kind: "transfer"; tokenId: number; to: string }
+  | { kind: "grantRole" | "revokeRole"; contract: "registry" | "certificate"; role: string; account: string }
+  | { kind: "renounceRole"; contract: "registry" | "certificate"; role: string };
+
+export interface Prepared {
+  opId: number; kind: OpKind; status: OpStatus; to: `0x${string}`; data: `0x${string}`; value: string;
+  chainId: number; from: string; expiresAt: string; preview: Record<string, unknown>;
+}
+
+export interface Operation {
+  opId: number; kind: OpKind; status: OpStatus; contract: string; to: string; data: string; value: string; chainId: number;
+  params: Record<string, unknown>; txHash: string | null; txUrl: string | null; blockNumber: number | null;
+  confirmations: number | null; requiredConfirmations: number; result: Record<string, unknown> | null; error: string | null;
+  createdAt: string; expiresAt: string; updatedAt: string;
+}
+
+export interface Certificate {
+  tokenId: number; alertId: number; coin: string; horizonH: number; dir: string; realizedDevBps: number; evidenceCid: string;
+  publisher: string; owner: string; issuer: string; issuedAt: string; transferred: boolean; tokenURI: string;
+  metadata: { name?: string; description?: string; attributes?: { trait_type: string; value: unknown }[] } | null;
+  metadataUrl: string | null; checks: Record<string, boolean>; verified: boolean;
+}
