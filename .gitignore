@@ -27,6 +27,7 @@ cache/
 # Backend đọc địa chỉ contract từ deployed_addresses.json trong thư mục này. Dùng "/*" để dòng "!" có hiệu lực.
 ignition/deployments/*
 !ignition/deployments/chain-11155111/
+!ignition/deployments/chain-11155111/artifacts/
 # sepolia.json bi loai (co the chua key) - xem muc 0.5 ke hoach chot
 deployments/*.json
 !deployments/.gitkeep
