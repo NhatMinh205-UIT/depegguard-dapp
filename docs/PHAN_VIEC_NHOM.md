@@ -1,19 +1,27 @@
 # Việc của từng người — DepegGuard DApp
 
-**Cập nhật:** 29/11/2026 (tối), Minh (T1, nhóm trưởng). **Đọc tệp này trước khi pull code mới.**
+**Cập nhật:** 06/12/2026, Minh (T1, nhóm trưởng). **Đọc tệp này trước khi pull code mới.**
 Tệp này chỉ trả lời "tôi làm gì tiếp". Lý do thiết kế ở `docs/KE_HOACH_CHOT_2026-11-14.md` (gọi tắt "bản kế hoạch").
 
 ---
 
 ## 0. Đọc nhanh
 
-- **Hợp đồng (contract) đã xong phần code:** Registry v2 và Certificate v2 (NFT) có test đầy đủ, ABI đã **đóng băng**. Chưa deploy lên Sepolia.
-- **Việc ngay bây giờ của mỗi người:**
-  - **Kiên:** bài kiểm tra khả thi frontend, kiểm thư viện SIWE, sửa `app/roles.py` (mục 4.2).
-  - **Đức:** rebase nhánh `t4-ipfs-rbac`, dựng khung FastAPI (mục 4.3).
-  - **Bảo:** PDF bằng chứng Terra/SVB, mẫu metadata NFT (mục 4.4).
-  - **Minh:** chờ khung FastAPI của Đức để làm phần chuỗi của backend (mục 4.1).
-- **Không ai phải chờ ai** cho các việc ở trên.
+- **Bộ contract v2 đã lên Sepolia (06/12), đã verify mã nguồn trên Etherscan:**
+
+  | Contract | Địa chỉ Sepolia | Mã nguồn |
+  |---|---|---|
+  | Registry v2 | `0xfB30FE7F373a7849d30F6ff720035a294E37958e` | https://sepolia.etherscan.io/address/0xfB30FE7F373a7849d30F6ff720035a294E37958e#code |
+  | Certificate v2 (NFT) | `0xEf28AC0c668C1E91C67736ED49EA725B15eAd541` | https://sepolia.etherscan.io/address/0xEf28AC0c668C1E91C67736ED49EA725B15eAd541#code |
+
+  Role: ADMIN Minh `0xD027…4e88` (cả hai contract), PUBLISHER Kiên `0x89dF…Ee3C`, VERIFIER Đức `0x7cA2…8FC6`, MINTER Bảo `0x4a7b…2810`. Nhật ký deploy ở `ignition/deployments/chain-11155111/` (backend đọc địa chỉ từ đây).
+- **Đã gộp vào `t1-hardhat` (06/12):** API dựng giao dịch (Minh), giao diện thao tác + trang NFT (Kiên), PDF + metadata + bản thảo mục 4 (Bảo), `app/ipfs.py` dry_run + `app/rbac.py` (Đức, code Flask cũ).
+- **Việc ngay bây giờ:**
+  - **Đức (đường găng, cả nhóm đang chờ):** xin Sepolia ETH từ faucet cho ví VERIFIER; IPFS + vault + gói bằng chứng cho **backend FastAPI** (mục 4.3).
+  - **Kiên:** thử frontend trên Sepolia bằng MetaMask thật (mục 4.2).
+  - **Bảo:** hoàn thiện báo cáo mục 4; ảnh bằng chứng Sepolia làm sau khi có NFT thật (mục 4.4).
+  - **Minh:** nối IPFS của Đức vào `publish`/`mint`, chạy kịch bản demo trên Sepolia (mục 4.1).
+- Chạy local như cũ: `npm run deploy:local`. Gõ tay `ignition deploy` thì **phải** thêm `--parameters ignition/parameters/local.json` (module không còn ví mặc định).
 
 ## 1. Tình hình code
 
@@ -53,7 +61,7 @@ Câu báo lỗi khi mint (backend/frontend nên hiển thị dễ hiểu): `uri 
 
 **Hướng đích:** người dùng tự ký giao dịch bằng MetaMask; server **không** giữ khoá ví. Code Flask hiện tại vẫn chạy, giữ nguyên tới khi phần mới thay thế xong.
 
-**Sepolia:** Registry v1 (`0x55F1…2340`) và Certificate khung (`0xEC4a…758e`) chỉ còn để tham khảo. Demo sẽ dùng bộ v2 deploy mới (khoảng N12).
+**Sepolia:** Registry v1 (`0x55F1…2340`) và Certificate khung (`0xEC4a…758e`) chỉ còn để tham khảo. Demo dùng bộ v2 đã deploy 06/12 (địa chỉ ở mục 0).
 
 ## 3. Lấy code, dựng môi trường, chạy kiểm
 
@@ -72,7 +80,7 @@ npm run artifacts:build
 python -m pytest -q -W error
 ```
 
-Mong đợi: `337 passed, 8 skipped` (8 test bị skip là kiểm tương đương, chỉ chạy với `--eq`: `345 passed`). Có backend thì cài thêm `pip install -r backend/requirements.txt`.
+Mong đợi: `349 passed, 8 skipped` (8 test bị skip là kiểm tương đương, chỉ chạy với `--eq`: `357 passed`). Có backend thì cài thêm `pip install -r backend/requirements.txt`.
 
 | Lệnh | Làm gì | Mong đợi |
 |---|---|---|
@@ -99,7 +107,9 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 2 | ~~Đóng băng ABI Registry v2~~ | — | **Xong 29/11** | N6–N7 |
 | 3 | ~~Certificate v2 + test NC1–NC8, Ignition, đóng băng ABI~~ | — | **Xong 29/11** | N3–N7 |
 | 4 | ~~Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3 bản kế hoạch)~~ | — | **Xong 06/12** (`/api/operations`, đủ 7 loại; chạy hết vòng trên Hardhat node). Còn nối với `evidence_bundle` và IPFS khi T4 xong. Xem `backend/README.md` | N6–N10 |
-| 5 | Thu địa chỉ ví 4 người, chốt K3; deploy Sepolia, verify Etherscan | Tuần 2 | Hai contract đã verify, role đã cấp | N12 |
+| 5 | ~~Thu địa chỉ ví 4 người, chốt K3; deploy Sepolia, verify Etherscan~~ | — | **Xong 06/12**: PRE 25/25, deploy 6 giao dịch, kiểm sau deploy 23/23, verify Etherscan 2/2 | N12 |
+| 6 | Nối IPFS (T4) vào API: `publish` lấy CID từ gói bằng chứng, `mint` ghim metadata lên IPFS | Khi Đức xong IPFS | `publish`, `mint` chạy được trên Sepolia (ngoài 31337 hiện trả 503 vì chưa có IPFS) | Tuần 3 |
+| 7 | Chạy kịch bản demo hết vòng trên Sepolia (publish → attest → mint → transfer) | Sau việc 6 | Link Etherscan từng bước, đưa cho Bảo chụp ảnh mục 4.5 | Tuần 3 |
 
 ### 4.2 T3 — Kiên
 
@@ -109,6 +119,11 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 2 | Kiểm thư viện SIWE cho Python: `signinwithethereum` 5.x có chạy với `web3==8.0.0` không (bản `siwe` 4.4.0 **không** chạy được) | **Ngay** | Kết luận: dùng thư viện nào, hay tự viết theo §D.2 | N1–N2 |
 | 3 | **Sửa `app/roles.py` theo Certificate v2** (xem danh sách bên dưới) | **Ngay** (Certificate v2 đã xong) | PR vào `t1-hardhat`; `pytest` xanh | N3 |
 | 4 | Đăng nhập SIWE (backend + frontend), phiên, CSRF theo §D.2–D.3 | Sau việc 2 | Đăng nhập bằng MetaMask trên Hardhat node | N3–N5 |
+| 5 | ~~Giao diện thao tác (publish, attest, mint, chuyển NFT, role) qua `/api/operations`; trang NFT; giao dịch của tôi~~ | — | **Xong 06/12** (Playwright 12/12 trên Hardhat node) | N8–N12 |
+| 6 | Thử frontend trên **Sepolia** bằng MetaMask thật: đăng nhập, xem cảnh báo, trang Vai trò hiện đúng 4 ví | **Ngay** | Ghi chỗ vướng. Publish thật trên Sepolia chờ IPFS (Đức) | Tuần 3 |
+| 7 | Lệnh `webServer` trong `frontend/playwright.config.ts` dùng cú pháp Linux (`DG_...=x lệnh`), không chạy trên Windows | Khi rảnh | `npx playwright test` chạy được trên Windows | — |
+
+Việc 1–4 đã xong (gộp 05/12, `8d798ba`).
 
 Việc 3, sửa cụ thể trong `app/roles.py`:
 - Dòng MINTER: `can` chỉ còn `mintCertificate` (bỏ `linkCertificate`). Ghi rõ: chỉ cấp cho cảnh báo ConfirmedDepeg, cấp cho đúng ví publisher. `who`: "chờ K3" (không còn "T2").
@@ -121,17 +136,19 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 
 | # | Việc | Bắt đầu | Nộp gì / xong khi | Ngày |
 |---|---|---|---|---|
-| 1 | Rebase nhánh `t4-ipfs-rbac` lên `t1-hardhat` | **Ngay** | `test_ipfs`, `test_rbac` xanh trên nhánh đã rebase, không làm đỏ test khác | N1 |
-| 2 | Khung FastAPI: `backend/` theo §B.4, chạy được `/api/docs`, `GET /api/config`, `GET /api/alerts` đọc Registry trên Hardhat node (`npm run deploy:local` để có Registry) | Sau việc 1 | PR vào `t1-hardhat`. **Minh chờ việc này** để làm phần chuỗi | N1–N2 |
-| 3 | Vault RSA + đóng gói bằng chứng (manifest v2, §I.8) chạy với `dry_run` | Sau việc 2 | Test bundle với `dry_run` | N3–N5 |
+| 1 | ~~Rebase nhánh `t4-ipfs-rbac` lên `t1-hardhat`~~ (xong, gộp 06/12) | — | `test_ipfs`, `test_rbac` xanh trên nhánh đã rebase, không làm đỏ test khác | N1 |
+| 2 | ~~Khung FastAPI~~ (Kiên đã dựng thay, gộp 05/12): `backend/` theo §B.4, chạy được `/api/docs`, `GET /api/config`, `GET /api/alerts` đọc Registry trên Hardhat node (`npm run deploy:local` để có Registry) | Sau việc 1 | PR vào `t1-hardhat`. **Minh chờ việc này** để làm phần chuỗi | N1–N2 |
+| 3 | Vault RSA + đóng gói bằng chứng (manifest v2, §I.8) chạy với `dry_run`, **trong `backend/`** (code ở `app/` là Flask cũ) | **Ngay** | Test bundle với `dry_run` | N3–N5 |
+| 4 | `backend/depegguard/infra/ipfs.py`: ghim tệp/JSON lên Pinata, trả CID; một hàm ghim metadata NFT để gắn vào `app.state.metadata_pinner` (xem `backend/README.md`, mục API dựng giao dịch) | **Ngay** | Minh nối được vào `publish`/`mint`. **Cả nhóm chờ việc này** | Tuần 2–3 |
+| 5 | Xin Sepolia ETH (faucet) cho ví VERIFIER `0x7cA2…8FC6` (đang 0 ETH) | **Ngay** | Ví có khoảng 0,002 ETH | — |
 
 ### 4.4 T2 — Bảo (khi rảnh)
 
 | # | Việc | Bắt đầu | Nộp gì | Ngày |
 |---|---|---|---|---|
-| 1 | **PDF `audit_report`** cho Terra và SVB, đặt trong `sample_data/terra_2022_05/`, `sample_data/svb_2023_03/` (số liệu lấy từ báo cáo hậu kiểm của repo ML, chỉ đọc) | **Ngay** | Hai tệp PDF. **Hạn chót: Minh sẽ báo**; quá hạn sẽ giao người khác | N3–N5 |
-| 2 | Mẫu **metadata NFT** (JSON ERC-721): `name`, `description`, `attributes` gồm `alertId`, `coin`, `horizonH`, `dir`, `outcome`, `realizedDevBps`, `evidenceCid`, `registry`, `chainId`, `attestTx` (§I.8). Backend sẽ ghim tệp này lên IPFS, `tokenURI` = `ipfs://<CID>` | **Ngay** | Một tệp JSON mẫu cho cảnh báo UST đầu tiên trong `alerts.json` | N8 |
-| 3 | Báo cáo mục 4 (NFT), 2–3 trang: Certificate v2 làm gì, vì sao mint và liên kết trong một giao dịch, các ràng buộc NC1–NC8 (lấy từ §G.2, §H.2 bản kế hoạch) | Sau việc 2 | Theo checklist rubric mục 5 | Tuần 3 |
+| 1 | ~~**PDF `audit_report`**~~ (xong, gộp 06/12) cho Terra và SVB, đặt trong `sample_data/terra_2022_05/`, `sample_data/svb_2023_03/` (số liệu lấy từ báo cáo hậu kiểm của repo ML, chỉ đọc) | **Ngay** | Hai tệp PDF. **Hạn chót: Minh sẽ báo**; quá hạn sẽ giao người khác | N3–N5 |
+| 2 | ~~Mẫu **metadata NFT**~~ (xong, gộp 06/12) (JSON ERC-721): `name`, `description`, `attributes` gồm `alertId`, `coin`, `horizonH`, `dir`, `outcome`, `realizedDevBps`, `evidenceCid`, `registry`, `chainId`, `attestTx` (§I.8). Backend sẽ ghim tệp này lên IPFS, `tokenURI` = `ipfs://<CID>` | **Ngay** | Một tệp JSON mẫu cho cảnh báo UST đầu tiên trong `alerts.json` | N8 |
+| 3 | Báo cáo mục 4 (NFT), 2–3 trang (**bản thảo đã gộp 06/12**; còn mục 4.5: địa chỉ contract ở mục 0 và 4 ảnh Sepolia sau khi có NFT thật; Ảnh 4.6 nên đổi thành "hệ thống từ chối trước khi gửi", vì API/MetaMask chặn trước, không có tx revert trên chuỗi): Certificate v2 làm gì, vì sao mint và liên kết trong một giao dịch, các ràng buộc NC1–NC8 (lấy từ §G.2, §H.2 bản kế hoạch) | Sau việc 2 | Theo checklist rubric mục 5 | Tuần 3 |
 
 ## 5. Ai chờ ai
 
@@ -139,10 +156,10 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 |---|---|---|---|
 | ~~Minh~~ | ~~Khung FastAPI~~ | Kiên đã dựng thay, đã gộp 06/12 | — |
 | Kiên (trang thao tác, trang NFT) | API dựng giao dịch | Minh | **Đã có 06/12** |
-| Minh (`publish` lấy CID từ bundle, `mint` ghim metadata) | `evidence_bundle`, `infra/ipfs` | Đức | Tuần 2 |
-| Kiên (trang NFT), Minh (mint trên backend) | Mẫu metadata NFT | Bảo | Đầu tuần 2 |
-| Đức (gói bằng chứng thật) | PDF Terra/SVB | Bảo | Đầu tuần 2 |
-| Minh (deploy Sepolia) | **Địa chỉ ví** của cả 4 người (chỉ địa chỉ, **không gửi khoá**) | Cả nhóm | Trước N12 |
+| **Minh, Kiên, Bảo** (`publish`/`mint` thật trên Sepolia, demo, ảnh mục 4.5) | `evidence_bundle`, `infra/ipfs` trong `backend/` | **Đức** | **Ngay: đường găng** |
+| ~~Kiên, Minh~~ | ~~Mẫu metadata NFT~~ | Bảo | Đã có 06/12 |
+| ~~Đức (gói bằng chứng thật)~~ | ~~PDF Terra/SVB~~ | Bảo | Đã có 06/12 |
+| ~~Minh (deploy Sepolia)~~ | ~~Địa chỉ ví của cả 4 người~~ | Cả nhóm | **Đã deploy 06/12** |
 
 ## 6. Cách nộp việc
 
@@ -158,14 +175,14 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 - Không sửa `sample_data/alerts.json`. Không sửa repo ML.
 - Không deploy hay gửi giao dịch Sepolia khi Minh chưa duyệt.
 
-## 8. Quyết định đang chờ Minh chốt
+## 8. Quyết định của Minh (đang chờ và đã chốt)
 
 | # | Nội dung |
 |---|---|
 | K1 | Người làm frontend (sau bài kiểm tra khả thi của Kiên) |
-| K3 | Ví nào cho ai: đề xuất ADMIN Minh, PUBLISHER Kiên, VERIFIER Đức, MINTER Bảo |
+| ~~K3~~ | **Đã chốt 06/12:** ADMIN Minh, PUBLISHER Kiên, VERIFIER Đức, MINTER Bảo (địa chỉ ở mục 0) |
 | K4 | Máy chạy backend demo, người giữ khoá RSA vault |
-| K9 | Có commit hồ sơ deployment công khai (địa chỉ, tx) không |
+| ~~K9~~ | **Đã chốt 06/12:** commit nhật ký Ignition `ignition/deployments/chain-11155111/` (địa chỉ, tx, block; không khoá) |
 | — | Ngày N1 cụ thể và hạn chót PDF của Bảo |
 
 ## Từ viết tắt
