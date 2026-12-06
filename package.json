@@ -20,7 +20,7 @@
     "check:local": "hardhat run scripts-hh/check-deploy.ts --network localhost",
     "preflight:local": "hardhat run scripts-hh/preflight.ts --network localhost",
     "deploy:sepolia": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network sepolia --parameters ignition/parameters/sepolia.json",
-    "verify:sepolia": "hardhat ignition verify chain-11155111",
+    "verify:sepolia": "hardhat ignition verify chain-11155111 --network sepolia",
     "check:sepolia": "hardhat run scripts-hh/check-deploy.ts --network sepolia"
   },
   "dependencies": {
