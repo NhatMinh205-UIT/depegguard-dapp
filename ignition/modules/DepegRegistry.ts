@@ -1,14 +1,17 @@
 // Ignition module: deploy DepegRegistry v2, cấp role, neo provenance (G1-a, docs/KE_HOACH_CHOT_2026-11-14.md §F.1).
 //
-//   Mạng mô phỏng   : npx hardhat ignition deploy ignition/modules/DepegRegistry.ts
+//   Mạng mô phỏng   : npx hardhat ignition deploy ignition/modules/DepegRegistry.ts --parameters ignition/parameters/local.json
 //   Hardhat node    : npx hardhat node   (cửa sổ khác)
-//                     npx hardhat ignition deploy ignition/modules/DepegRegistry.ts --network localhost
+//                     npx hardhat ignition deploy ignition/modules/DepegRegistry.ts --network localhost --parameters ignition/parameters/local.json
 //   Sepolia         : npm run deploy:sepolia (chỉ sau PRE "Sẵn sàng deploy" và T1 duyệt K6; tham số
 //                     ignition/parameters/sepolia.json; bí mật xem đầu hardhat.config.ts).
 //
-// Tham số (tuỳ chọn, qua --parameters <tệp.json>):
+// Tham số BẮT BUỘC (qua --parameters <tệp.json>), không có giá trị mặc định:
 //   { "DepegRegistryV2": { "publisher": "0x...", "verifier": "0x..." } }
-// Mặc định trên mạng local: ví số 1 là publisher, ví số 2 là verifier; ví số 0 (người deploy) là admin.
+// Ví số 0 (người deploy) là admin. Mạng local: ignition/parameters/local.json = ví số 1 publisher, số 2 verifier.
+// Không dùng m.getAccount(n) làm mặc định: Ignition vẫn kiểm chỉ số ví của giá trị mặc định kể cả khi tệp tham số
+// đã khai, nên trên Sepolia (chỉ 1 ví) sẽ báo HHE10723 và không deploy (lỗi gặp ngày 06/12). Thiếu tham số thì
+// Ignition dừng, không lặng lẽ cấp role cho ví khác.
 // RB12 chặn ngay trong contract nếu publisher/verifier trùng nhau hoặc trùng admin.
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 import { readFileSync } from "node:fs";
@@ -31,8 +34,8 @@ export function frozenProvenance(): { codeTreeSha256: `0x${string}`; xySha256: `
 }
 
 export default buildModule("DepegRegistryV2", (m) => {
-  const publisher = m.getParameter("publisher", m.getAccount(1));
-  const verifier = m.getParameter("verifier", m.getAccount(2));
+  const publisher = m.getParameter<string>("publisher");
+  const verifier = m.getParameter<string>("verifier");
   const { codeTreeSha256, xySha256 } = frozenProvenance();
 
   const registry = m.contract("DepegRegistry", [], { from: m.getAccount(0) });

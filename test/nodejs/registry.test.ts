@@ -38,8 +38,11 @@ describe("DepegRegistry v2 qua Ignition", async () => {
   const [admin, publisher, verifier] = await viem.getWalletClients();
   let registry: Awaited<ReturnType<typeof deploy>>["registry"];
 
+  // Module không có ví mặc định (xem đầu ignition/modules/DepegRegistry.ts): luôn truyền tham số.
   async function deploy() {
-    return ignition.deploy(RegistryModule);
+    return ignition.deploy(RegistryModule, {
+      parameters: { DepegRegistryV2: { publisher: publisher.account.address, verifier: verifier.account.address } },
+    });
   }
 
   before(async () => {

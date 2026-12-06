@@ -78,7 +78,7 @@ Mong đợi: `337 passed, 8 skipped` (8 test bị skip là kiểm tương đươ
 |---|---|---|
 | `npm run test:sol` | Test Solidity (fuzz 512 lượt) | `132 passing` |
 | `npm run test:sol:deep` | Như trên, fuzz 10.000 lượt (khoảng 1,5 phút) | `132 passing` |
-| `npm run test:ts` | Test TypeScript: deploy bằng Ignition, chạy 14 dòng `alerts.json` qua publish → attest → mint; kiểm trước deploy (PRE) | `52 passing` |
+| `npm run test:ts` | Test TypeScript: deploy bằng Ignition, chạy 14 dòng `alerts.json` qua publish → attest → mint; kiểm trước deploy (PRE); deploy trên mạng 1 ví như Sepolia | `55 passing` |
 | `npm run typecheck` | Kiểm kiểu TypeScript | Không lỗi |
 | `npm run node:local` (cửa sổ riêng), rồi `npm run preflight:local`, `npm run deploy:local`, `npm run check:local` | Kiểm trước deploy (chỉ đọc), deploy Registry + Certificate lên Hardhat node, tự kiểm | `Sẵn sàng deploy: 21/21`, rồi `Tất cả 23 dòng kiểm OK` |
 

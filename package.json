@@ -16,7 +16,7 @@
     "test:ts": "hardhat test nodejs",
     "typecheck": "tsc -p tsconfig.json",
     "node:local": "hardhat node",
-    "deploy:local": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network localhost",
+    "deploy:local": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network localhost --parameters ignition/parameters/local.json",
     "check:local": "hardhat run scripts-hh/check-deploy.ts --network localhost",
     "preflight:local": "hardhat run scripts-hh/preflight.ts --network localhost",
     "deploy:sepolia": "hardhat ignition deploy ignition/modules/DepegGuard.ts --network sepolia --parameters ignition/parameters/sepolia.json",
