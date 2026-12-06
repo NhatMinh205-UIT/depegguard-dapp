@@ -37,16 +37,16 @@ ROLES = [
 MATRIX_COLS = ["ADMIN Registry", "PUBLISHER", "VERIFIER", "ADMIN Certificate", "MINTER", "Chủ NFT", "Không role"]
 # (chức năng, nơi thực thi, cột được phép)
 MATRIX = [
-    ("publishAlert — công bố cảnh báo", "On-chain · Registry", {"PUBLISHER"}),
-    ("attestOutcome — xác minh kết quả (không tự xác minh, RB9)", "On-chain · Registry", {"VERIFIER"}),
-    ("setProvenance — neo băm mã/dữ liệu (một lần)", "On-chain · Registry", {"ADMIN Registry"}),
-    ("grantRole / revokeRole PUBLISHER, VERIFIER", "On-chain · Registry", {"ADMIN Registry"}),
-    ("grantRole / revokeRole MINTER", "On-chain · Certificate", {"ADMIN Certificate"}),
-    ("mintCertificate — cấp NFT", "On-chain · Certificate", {"MINTER"}),
-    ("Chuyển NFT (safeTransferFrom)", "On-chain · Certificate (ERC-721)", {"Chủ NFT"}),
-    ("Đọc: getAlert, getAlertsByCoin, getProvenance, hasRole, verifyCertificate", "On-chain · view", set(MATRIX_COLS)),
-    ("Đăng nhập bằng ví (SIWE), xem dashboard, cảnh báo, vai trò", "Backend · không cần role", set(MATRIX_COLS)),
-    ("Giải mã gói bằng chứng (PDF, SHAP)", "Backend · kiểm hasRole từ phiên", {"VERIFIER"}),
+    ("Công bố cảnh báo", "publishAlert · on-chain", {"PUBLISHER"}),
+    ("Xác minh kết quả", "attestOutcome · on-chain, không tự xác minh (RB9)", {"VERIFIER"}),
+    ("Neo provenance", "setProvenance · on-chain, một lần", {"ADMIN Registry"}),
+    ("Cấp / thu hồi PUBLISHER, VERIFIER", "grantRole, revokeRole · Registry", {"ADMIN Registry"}),
+    ("Cấp / thu hồi MINTER", "grantRole, revokeRole · Certificate", {"ADMIN Certificate"}),
+    ("Cấp NFT", "mintCertificate · on-chain", {"MINTER"}),
+    ("Chuyển NFT", "safeTransferFrom · ERC-721", {"Chủ NFT"}),
+    ("Đọc dữ liệu on-chain", "getAlert, hasRole, verifyCertificate…", set(MATRIX_COLS)),
+    ("Đăng nhập, xem các trang", "SIWE · backend", set(MATRIX_COLS)),
+    ("Giải mã gói bằng chứng", "backend · hasRole từ phiên", {"VERIFIER"}),
 ]
 
 

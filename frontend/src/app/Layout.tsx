@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 
+import { useAuth } from "../features/auth/AuthProvider";
 import { useConfigQuery } from "./useConfig";
 import { WalletMenu } from "./WalletMenu";
 
@@ -32,6 +33,7 @@ function ThemeToggle() {
 
 export function Layout() {
   const cfg = useConfigQuery();
+  const auth = useAuth();
   return (
     <>
       <header className="topbar">
@@ -46,7 +48,9 @@ export function Layout() {
           <nav className="nav">
             <NavLink to="/" end>Tổng quan</NavLink>
             <NavLink to="/alerts">Cảnh báo</NavLink>
+            <NavLink to="/nft">NFT</NavLink>
             <NavLink to="/roles">Vai trò</NavLink>
+            {auth.me && <NavLink to="/me" data-testid="nav-me">Giao dịch của tôi</NavLink>}
           </nav>
           <div className="spacer" />
           <span className="net" data-testid="network" title={cfg.data?.registry ?? undefined}>
@@ -61,8 +65,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="foot">
-        Sổ cảnh báo depeg có kiểm chứng · Bài tập 10, Công nghệ Blockchain (UIT). Chuỗi là nguồn sự thật; trang này chỉ đọc
-        và hiển thị.
+        DepegGuard · Bài tập 10, Công nghệ Blockchain (UIT)
       </footer>
     </>
   );

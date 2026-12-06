@@ -14,7 +14,7 @@ test("Tổng quan: số liệu khớp API, hoạt động gần đây, provenanc
   expect(d.total).toBeGreaterThanOrEqual(5);
   await expect(page.getByTestId("activity").locator("tbody tr").first()).toBeVisible();
   await expect(page.getByTestId("activity")).toContainText("Cấp NFT");
-  await expect(page.getByTestId("prov-status")).toHaveText("Provenance on-chain khớp bản đóng băng");
+  await expect(page.getByTestId("prov-status")).toHaveText("Provenance khớp");
   await expect(page.getByTestId("transparency")).toContainText("Ca không bắt được");
   await expect(page.getByTestId("network")).toContainText("Hardhat local");
   await shot(page, "1-tong-quan");
