@@ -35,7 +35,7 @@ export function MyOpsPage() {
       <div className="page-head">
         <div>
           <h1>Giao dịch của tôi</h1>
-          <p className="lead">Các thao tác ví đang đăng nhập đã dựng. Backend kiểm từng giao dịch với chuỗi (đúng ví, đúng contract, đúng từng byte calldata) trước khi ghi nhận thành công.</p>
+          <p className="lead">Backend kiểm từng giao dịch với chuỗi trước khi ghi nhận thành công.</p>
         </div>
       </div>
       {!auth.me ? <section className="card"><Empty>Đăng nhập bằng ví (góc phải) để xem.</Empty></section> : (

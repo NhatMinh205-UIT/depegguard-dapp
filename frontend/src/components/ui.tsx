@@ -64,3 +64,15 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
+
+/** Nút ⓘ: lời giải thích dài để ở đây thay vì trên trang. Rê chuột / focus / bấm đều mở. */
+export function Info({ children, label = "Giải thích" }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="info" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="info-btn" aria-label={label} aria-expanded={open}
+        onClick={() => setOpen((o) => !o)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}>i</button>
+      {open && <span className="info-pop" role="tooltip">{children}</span>}
+    </span>
+  );
+}

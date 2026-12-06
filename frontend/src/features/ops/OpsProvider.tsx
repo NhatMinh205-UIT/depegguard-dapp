@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { BaseError } from "viem";
 import { useConnection, useSendTransaction, useSwitchChain } from "wagmi";
 
-import { TxLink } from "../../components/ui";
+import { Info, TxLink } from "../../components/ui";
 import { api, ApiError, type OpRequest, type Operation, type Prepared } from "../../lib/api";
 import { bps, short } from "../../lib/format";
 import { useAuth } from "../auth/AuthProvider";
@@ -170,11 +170,10 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) void close(); }}>
       <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="op-title" data-testid="op-dialog">
         <div className="card-head">
-          <h2 id="op-title">{spec.title}</h2>
+          <h2 id="op-title">{spec.title}<Info>{spec.intro}</Info></h2>
           <button className="icon-btn" onClick={() => void close()} disabled={busy} aria-label="Đóng">✕</button>
         </div>
         <div className="card-pad" style={{ display: "grid", gap: 16 }}>
-          <p className="muted" style={{ margin: 0 }}>{spec.intro}</p>
           <Steps phase={phase} status={op?.status} />
 
           {phase === "input" && (
@@ -287,10 +286,10 @@ function Preview({ p }: { p: Prepared }) {
   }
   return (
     <div className="preview" data-testid="op-preview">
-      <div className="small muted" style={{ marginBottom: 8 }}>Backend đã chạy thử giao dịch (preflight): contract sẽ chấp nhận.</div>
+      <div className="small" style={{ marginBottom: 8, color: "var(--ok)" }}>✓ Đã chạy thử: contract sẽ chấp nhận</div>
       <dl className="kv">{rows.map(([k, val]) => <Row key={k} k={k} v={val} />)}
         <dt>Ví ký</dt><dd className="mono">{short(p.from)}</dd>
-        <dt>Phí</dt><dd>Chỉ phí gas, không chuyển ETH (value = 0)</dd>
+        <dt>Phí</dt><dd>Chỉ phí gas</dd>
       </dl>
     </div>
   );

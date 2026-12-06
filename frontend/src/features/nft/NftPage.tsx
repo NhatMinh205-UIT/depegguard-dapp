@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Address, Card, Empty, ErrorBox, Loading } from "../../components/ui";
+import { Address, Card, Empty, ErrorBox, Info, Loading } from "../../components/ui";
 import { api, type Alert, type Certificate } from "../../lib/api";
 import { bps, utc } from "../../lib/format";
 import { addressError, checksum } from "../../lib/validate";
@@ -32,20 +32,20 @@ export function NftPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>NFT chứng nhận</h1>
-          <p className="lead">
-            Mỗi cảnh báo <b>ConfirmedDepeg</b> được cấp đúng một NFT (ERC-721) cho ví đã công bố nó. Bất kỳ ai cũng xác thực được:
-            trang đối chiếu contract Certificate, Registry và metadata.
-          </p>
+          <h1>NFT chứng nhận
+            <Info>Mỗi cảnh báo ConfirmedDepeg được cấp đúng một NFT (ERC-721) cho ví đã công bố nó (NC3, NC8). Ai cũng xác thực
+              được: trang đối chiếu contract Certificate, Registry và metadata.</Info>
+          </h1>
+          <p className="lead">Một NFT cho mỗi cảnh báo báo đúng.</p>
         </div>
       </div>
 
       {(waiting.length > 0 || auth.has("MINTER")) && (
-        <Card title="Chờ cấp NFT" aside={<span className="tag">{waiting.length} cảnh báo ConfirmedDepeg chưa có NFT</span>} pad={false} testId="mint-queue">
+        <Card title={`Chờ cấp NFT (${waiting.length})`} pad={false} testId="mint-queue">
           {!waiting.length ? <Empty>Mọi cảnh báo ConfirmedDepeg đều đã có NFT.</Empty> : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Cảnh báo</th><th>Coin</th><th>Lệch thực</th><th>Publisher (sẽ nhận NFT)</th><th /></tr></thead>
+                <thead><tr><th>Cảnh báo</th><th>Coin</th><th>Lệch thực</th><th>Người nhận</th><th /></tr></thead>
                 <tbody>
                   {waiting.map((a) => (
                     <tr key={a.id}>
@@ -101,15 +101,17 @@ function NftCard({ c }: { c: Certificate }) {
             : <span className="pill ConfirmedDepeg" data-testid="nft-verified">Không khớp</span>}
         </div>
         <dl className="kv small">
-          <dt>Cảnh báo</dt><dd><Link to="/alerts">#{c.alertId}</Link></dd>
-          <dt>Chủ hiện tại</dt><dd><Address value={c.owner} />{mine && <span className="pill ok" style={{ marginLeft: 6 }}>Bạn</span>}</dd>
-          {c.transferred && <><dt>Publisher gốc</dt><dd><Address value={c.publisher} /></dd></>}
-          <dt>Ví cấp (MINTER)</dt><dd><Address value={c.issuer} /></dd>
-          <dt>Cấp lúc</dt><dd>{utc(c.issuedAt)}</dd>
+          <dt>Chủ</dt><dd><Address value={c.owner} />{mine && <span className="pill ok" style={{ marginLeft: 6 }}>Bạn</span>}</dd>
         </dl>
-        <button className="link-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Ẩn chi tiết xác thực" : "Xem chi tiết xác thực"}</button>
+        <button className="link-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Ẩn chi tiết" : "Chi tiết"}</button>
         {open && (
           <div style={{ display: "grid", gap: 10 }}>
+            <dl className="kv small">
+              <dt>Cảnh báo</dt><dd><Link to="/alerts">#{c.alertId}</Link></dd>
+              {c.transferred && <><dt>Publisher gốc</dt><dd><Address value={c.publisher} /></dd></>}
+              <dt>Ví cấp (MINTER)</dt><dd><Address value={c.issuer} /></dd>
+              <dt>Cấp lúc</dt><dd>{utc(c.issuedAt)}</dd>
+            </dl>
             <ul className="checks">
               {Object.entries(c.checks).map(([k, ok]) => <li key={k} className={ok ? "ok" : "bad"}>{ok ? "✓" : "✗"} {CHECK_LABEL[k] ?? k}</li>)}
               {!("metadataMatches" in c.checks) && <li className="muted">○ Metadata trên IPFS: mở link để đối chiếu</li>}

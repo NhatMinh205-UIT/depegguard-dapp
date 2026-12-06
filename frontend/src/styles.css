@@ -208,3 +208,22 @@ select.input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1p
 .nft-sub { opacity: .85; font-size: .88rem; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
 .checks li.ok { color: var(--ok); } .checks li.bad { color: var(--bad); font-weight: 650; }
+
+/* ---------- ⓘ giải thích ---------- */
+.info { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface);
+  color: var(--muted); font: italic 700 11px/1 Georgia, serif; cursor: help; padding: 0; display: grid; place-items: center; }
+.info-btn:hover, .info-btn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.info-pop { position: absolute; z-index: 40; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content;
+  max-width: min(340px, 80vw); padding: 10px 12px; border-radius: 10px; background: var(--fg); color: var(--surface);
+  font: 400 .82rem/1.5 ui-sans-serif, system-ui, sans-serif; text-transform: none; letter-spacing: 0; text-align: left;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2); white-space: normal; }
+.page-head h1 .info { margin-left: 8px; }
+.more-btn { font: inherit; font-size: .85rem; font-weight: 600; color: var(--accent); background: none; border: none; cursor: pointer;
+  padding: 10px 20px; border-top: 1px solid var(--line); width: 100%; text-align: left; }
+.legend-inline { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; align-items: center; font-size: .88rem; }
+.legend-inline b { margin-left: 4px; }
+.foot-note { padding: 10px 20px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+.role-brief { font-size: .88rem; }
+.hit-rate { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line); display: grid; gap: 2px; }
+.hit-rate .k-value { font-size: 2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }

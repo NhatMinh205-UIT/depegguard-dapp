@@ -62,7 +62,7 @@ export function WalletMenu() {
           {auth.me ? (
             <>
               <div>
-                <div className="small muted" style={{ marginBottom: 6 }}>Role đọc trực tiếp on-chain</div>
+                <div className="small muted" style={{ marginBottom: 6 }}>Role on-chain</div>
                 <div className="chips" data-testid="my-roles">
                   {auth.held.length ? auth.held.map((r) => <span key={r} className="pill ok">{r}</span>)
                     : <span className="pill neutral">Không có role · chỉ xem</span>}
@@ -72,9 +72,7 @@ export function WalletMenu() {
             </>
           ) : (
             <>
-              <p className="small muted" style={{ margin: 0 }}>
-                Ký một thông điệp để chứng minh bạn là chủ ví. Không tốn gas, không gửi giao dịch.
-              </p>
+              <p className="small muted" style={{ margin: 0 }}>Ký để chứng minh bạn là chủ ví. Không tốn gas.</p>
               <button className="btn" data-testid="login" disabled={auth.busy} onClick={() => auth.login()}>
                 {auth.busy ? "Đang chờ ví ký…" : "Đăng nhập bằng ví (SIWE)"}
               </button>

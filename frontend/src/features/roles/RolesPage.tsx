@@ -1,11 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { Address, Card, ErrorBox, Loading } from "../../components/ui";
+import { Address, Card, ErrorBox, Info, Loading } from "../../components/ui";
 import { api, type Lookup, type Role, type Roles } from "../../lib/api";
 import { addressError, checksum } from "../../lib/validate";
 import { useAuth } from "../auth/AuthProvider";
 import { useRunOperation } from "../ops/OpsProvider";
+
+// Mô tả một dòng cho từng role; chi tiết đầy đủ (mã ràng buộc) ở nút ⓘ
+const BRIEF: Record<string, string> = {
+  "ADMIN Registry": "Cấp, thu hồi PUBLISHER và VERIFIER", PUBLISHER: "Công bố cảnh báo", VERIFIER: "Xác minh kết quả",
+  "ADMIN Certificate": "Cấp, thu hồi MINTER", MINTER: "Cấp NFT chứng nhận",
+};
 
 // Role cấp/thu hồi được qua API theo từng sổ (ADMIN không đổi qua giao diện)
 const MANAGED: Record<string, { key: "registry" | "certificate"; admin: string; roles: string[] }> = {
@@ -48,34 +54,31 @@ export function RolesPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Vai trò &amp; phân quyền</h1>
-          <p className="lead">
-            Danh tính là <b>địa chỉ ví</b>, chứng minh bằng chữ ký (SIWE), không có tài khoản hay mật khẩu. Quyền là
-            <b> role</b> lưu trong contract (OpenZeppelin AccessControl). Backend đọc <code>hasRole</code> mỗi lần,
-            nên thu hồi role on-chain có hiệu lực ngay.
-          </p>
+          <h1>Vai trò
+            <Info>Danh tính là <b>địa chỉ ví</b>, chứng minh bằng chữ ký (SIWE), không có tài khoản hay mật khẩu. Quyền là
+              <b> role</b> lưu trong contract (OpenZeppelin AccessControl). Backend đọc hasRole mỗi lần, nên thu hồi role
+              on-chain có hiệu lực ngay.</Info>
+          </h1>
+          <p className="lead">Ai giữ quyền gì, đọc trực tiếp từ contract.</p>
         </div>
+        {auth.me && (
+          <span className="chips" data-testid="my-ledger">
+            {auth.held.length ? auth.held.map((h) => <span key={h} className="pill ok">Bạn: {h}</span>)
+              : <span className="pill neutral">Bạn: không có role</span>}
+          </span>
+        )}
       </div>
-
-      {auth.me && (
-        <div className="callout info" data-testid="my-ledger">
-          Bạn đang đăng nhập bằng <span className="mono">{auth.me.address}</span>:{" "}
-          {auth.held.length ? <b>{auth.held.join(", ")}</b> : "không giữ role nào (chỉ xem)."}
-        </div>
-      )}
 
       <LookupCard />
-
-      <div className="callout info">
-        <b>Hai sổ quyền độc lập.</b> Registry và Certificate mỗi contract tự quản role. ADMIN Registry không có quyền gì trên
-        Certificate và ngược lại, dù cùng mã <code>0x00…00</code>. Trên Registry, một ví chỉ giữ được một trong ADMIN, PUBLISHER,
-        VERIFIER (RB12).
-      </div>
 
       {roles.isLoading ? <section className="card"><Loading /></section> : roles.isError ? <ErrorBox error={roles.error} /> : (
         <>
           {roles.data!.ledgers.map((led) => (
-            <Card key={led.contract} title={led.title} pad={false} testId={`ledger-${led.contract}`}
+            <Card key={led.contract} pad={false} testId={`ledger-${led.contract}`}
+              title={<>{led.title}{led.contract === "DepegRegistry"
+                ? <Info>Hai sổ quyền độc lập: ADMIN Registry không có quyền gì trên Certificate và ngược lại, dù cùng mã 0x00…00.
+                    Trên Registry, một ví chỉ giữ được một trong ADMIN, PUBLISHER, VERIFIER (RB12).</Info>
+                : <Info>MINTER trên Certificate độc lập với Registry. Mọi role do DEFAULT_ADMIN_ROLE của chính contract này quản lý.</Info>}</>}
               aside={led.address ? (
                 <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <Address value={led.address} />
@@ -86,13 +89,13 @@ export function RolesPage() {
               ) : <span className="tag">chưa cấu hình</span>}>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Role</th><th>Được làm gì</th><th>Role quản lý</th><th>Đang giữ</th></tr></thead>
+                  <thead><tr><th>Role</th><th>Được làm gì</th><th>Đang giữ</th></tr></thead>
                   <tbody>
                     {led.roles.map((r) => (
                       <tr key={r.short}>
-                        <td><b>{r.short}</b><div className="muted small mono">{r.idNote}</div></td>
-                        <td className="small" style={{ maxWidth: 420 }}>{r.can}</td>
-                        <td className="small mono">{r.admin ?? "—"}</td>
+                        <td className="nowrap"><b>{r.short}</b></td>
+                        <td className="role-brief">{BRIEF[r.short] ?? r.can}
+                          <Info>{r.can}. Mã role: {r.idNote}. Role quản lý: {r.admin ?? "—"}.</Info></td>
                         <td data-testid={`members-${r.short}`}>
                           {r.members.length ? r.members.map((m) => {
                             const managed = MANAGED[led.contract].roles.includes(r.name);
@@ -117,16 +120,17 @@ export function RolesPage() {
             </Card>
           ))}
 
-          <Card title="Ma trận phân quyền" aside={<span className="tag">✓ = được phép</span>} pad={false}>
+          <Card title={<>Ma trận phân quyền<Info>Mỗi chức năng thực thi ở đâu: on-chain (contract chặn bằng onlyRole) hay backend
+            (kiểm hasRole từ ví trong phiên đăng nhập).</Info></>} pad={false}>
             <div className="table-wrap">
               <table className="matrix">
                 <thead>
-                  <tr><th>Chức năng</th><th>Thực thi ở</th>{roles.data!.matrix.cols.map((c) => <th key={c} className="c">{c}</th>)}</tr>
+                  <tr><th>Chức năng</th>{roles.data!.matrix.cols.map((c) => <th key={c} className="c">{c}</th>)}</tr>
                 </thead>
                 <tbody>
                   {roles.data!.matrix.rows.map((row) => (
                     <tr key={row.action}>
-                      <td>{row.action}</td><td className="small muted nowrap">{row.where}</td>
+                      <td>{row.action}<div className="muted small">{row.where}</div></td>
                       {row.allowed.map((ok, i) => <td key={i} className={ok ? "yes" : "no"}>{ok ? "✓" : "·"}</td>)}
                     </tr>
                   ))}

@@ -65,8 +65,7 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="foot">
-        Sổ cảnh báo depeg có kiểm chứng · Bài tập 10, Công nghệ Blockchain (UIT). Chuỗi là nguồn sự thật; trang này chỉ đọc
-        và hiển thị.
+        DepegGuard · Bài tập 10, Công nghệ Blockchain (UIT)
       </footer>
     </>
   );

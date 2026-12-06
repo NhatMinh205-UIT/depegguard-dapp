@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { Address, Empty, ErrorBox, Loading, OutcomePill } from "../../components/ui";
+import { Address, Empty, ErrorBox, Info, Loading, OutcomePill } from "../../components/ui";
 import { api, COINS, type Alert, type Sample } from "../../lib/api";
 import { bps, EVENT_LABEL, ratio, score, utc } from "../../lib/format";
 import { cidError } from "../../lib/validate";
@@ -24,11 +24,11 @@ export function AlertsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Cảnh báo</h1>
-          <p className="lead">
-            Mỗi dòng là một cảnh báo đã ghi lên Registry: mô hình nói <i>coin X có thể lệch ≥ 1% trong H giờ</i>, kèm điểm,
-            ngưỡng và CID gói bằng chứng. Kết quả do contract tự chấm khi ví VERIFIER ghi độ lệch thực.
-          </p>
+          <h1>Cảnh báo
+            <Info>Mỗi dòng là một cảnh báo đã ghi lên Registry: mô hình nói <i>coin X có thể lệch ≥ 1% trong H giờ</i>, kèm điểm,
+              ngưỡng và CID gói bằng chứng. Kết quả do contract tự chấm khi ví VERIFIER ghi độ lệch thực. Bấm một dòng để xem chi tiết.</Info>
+          </h1>
+          <p className="lead">Mô hình báo trước, chuỗi chấm đúng sai.</p>
         </div>
       </div>
       <section className="card">
@@ -153,8 +153,9 @@ function Samples() {
   return (
     <>
       <div className="card-pad small muted">
-        14 cảnh báo thật của mô hình M2 (LightGBM, đóng băng 24/11) trên 2 sự kiện. <b>Kỳ vọng</b> tính từ realizedDevBps;
-        cột cuối cho biết dòng đã được công bố lên Registry hiện tại chưa (khoá chống trùng: coin, thời điểm, horizon, hướng).
+        14 cảnh báo thật của mô hình (đóng băng 24/11)
+        <Info>Mô hình M2 (LightGBM) trên 2 sự kiện Terra UST và SVB USDC. Cột <b>Kỳ vọng</b> tính từ độ lệch thực sau horizon.
+          Một dòng chỉ công bố được một lần (khoá chống trùng RB5: coin, thời điểm, horizon, hướng).</Info>
       </div>
       <div className="table-wrap">
         <table data-testid="samples-table">
