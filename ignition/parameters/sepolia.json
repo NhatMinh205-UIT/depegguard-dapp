@@ -1,7 +1,7 @@
 {
   "DepegRegistryV2": {
     "publisher": "0x89dF29F7b590Ae44756a0d46499425aea7a9Ee3C",
-    "verifier": "0x6A5F0F8f88FD281083a45623F2dD4879782fEc4b"
+    "verifier": "0x7cA2A292f8d139Aa971F98212d5eE462E17a8FC6"
   },
   "DepegGuard": {
     "minter": "0x4a7b6A0e9Ab2f2850336Ed61e4725179e7b82810"
