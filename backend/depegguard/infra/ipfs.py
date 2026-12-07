@@ -1,24 +1,18 @@
 """IPFS qua Pinata (T4). Chạy khô (dry_run) khi chưa có JWT thật.
 
-Khác bản app/ipfs.py: thêm kiểm CID (EV1), chặn CID giả ngoài chain dev, gateway dự phòng (§F.6).
-Giữ nguyên chữ ký pin_file / pin_json / fetch / is_dry_run để test_ipfs cũ vẫn xanh.
+Chỉ dùng IpfsClient.from_settings(settings): cấu hình đọc qua Settings (DG_PINATA_JWT...), KHÔNG đọc biến
+môi trường thô và KHÔNG nạp .env vào tiến trình (tránh kéo khoá ví của Flask cũ vào backend).
+Thêm so với app/ipfs.py: kiểm CID (EV1), chặn CID giả ngoài chain dev, gateway dự phòng (§F.6).
 """
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 from typing import Optional, Sequence
 
 import requests
-
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:  # python-dotenv là tuỳ chọn
-    pass
 
 PINATA_API = "https://api.pinata.cloud"
 DEFAULT_GATEWAY = "https://gateway.pinata.cloud/ipfs/"
@@ -55,16 +49,6 @@ def check_cid(cid: str, chain_id: Optional[int] = None) -> str:
             raise IpfsError(f"CID giả không được dùng ở chain {chain_id}")
         return cid
     raise IpfsError("CID không hợp lệ")
-
-
-def _env_jwt() -> Optional[str]:
-    jwt = os.getenv("PINATA_JWT", "").strip()
-    return None if not jwt or jwt == "YOUR_PINATA_JWT" else jwt
-
-
-def _env_gateways() -> list[str]:
-    primary = os.getenv("PINATA_GATEWAY", DEFAULT_GATEWAY)
-    return [primary, *FALLBACK_GATEWAYS]
 
 
 class IpfsClient:
@@ -146,29 +130,3 @@ class IpfsClient:
         gws = [settings.pinata_gateway, *settings.fallback_gateways]
         return cls(jwt=settings.pinata_jwt, gateways=gws, chain_id=settings.chain_id,
                    dry_dir=settings.repo_root / "build" / "ipfs_dry")
-
-
-# ---------------------------------------------------------------------------
-# Hàm cấp module: giữ chữ ký cũ cho test_ipfs / test_rbac của T4
-# ---------------------------------------------------------------------------
-
-def _env_client(dry_run: Optional[bool]) -> IpfsClient:
-    jwt = _env_jwt()
-    return IpfsClient(jwt=jwt, gateways=_env_gateways(), dry_dir=DRY_DIR,
-                      dry_run=dry_run if dry_run is not None else (jwt is None))
-
-
-def is_dry_run(dry_run=None) -> bool:
-    return dry_run if dry_run is not None else _env_jwt() is None
-
-
-def pin_file(path: str, dry_run=None) -> str:
-    return _env_client(dry_run).pin_file(path)
-
-
-def pin_json(obj: dict, dry_run=None) -> str:
-    return _env_client(dry_run).pin_json(obj)
-
-
-def fetch(cid: str) -> bytes:
-    return _env_client(None).fetch(cid)

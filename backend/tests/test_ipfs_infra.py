@@ -83,9 +83,15 @@ def test_pinata_thanh_cong():
         assert p.call_args.kwargs["headers"]["Authorization"] == "Bearer jwt-that"
 
 
-def test_jwt_mau_la_dry_run(monkeypatch):
-    monkeypatch.setenv("PINATA_JWT", "YOUR_PINATA_JWT")
-    assert ipfs.is_dry_run() is True
+def test_jwt_mau_la_dry_run(tmp_path):
+    assert ipfs.IpfsClient(jwt="YOUR_PINATA_JWT", dry_dir=tmp_path).dry_run is True
+    assert ipfs.IpfsClient(jwt="", dry_dir=tmp_path).dry_run is True
+    assert ipfs.IpfsClient(jwt="jwt-that", dry_run=False).dry_run is False
+
+
+def test_khong_con_ham_doc_bien_moi_truong():
+    for name in ("_env_jwt", "_env_gateways", "_env_client", "is_dry_run", "pin_file", "pin_json", "fetch"):
+        assert not hasattr(ipfs, name), name
 
 
 def test_loi_khong_lo_jwt():
