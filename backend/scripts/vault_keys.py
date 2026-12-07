@@ -6,6 +6,9 @@ Chạy ở gốc repo (cấu hình đọc từ backend/.env, tiền tố DG_):
         Sinh khoá vault RSA-3072 vào DG_VAULT_DIR (mặc định secrets/vault/, đã .gitignore).
         Mật khẩu: DG_VAULT_KEY_PASSPHRASE; không có thì hỏi (gõ ẩn, hai lần).
 
+    python backend/scripts/vault_keys.py new-vault --if-missing
+        Như trên nhưng đã có khoá thì thôi (môi trường test tự dựng, vd Playwright).
+
     python backend/scripts/vault_keys.py new-recovery --out D:/khoa-recovery
         Sinh khoá recovery vào thư mục NGOÀI repo (USB, thư mục riêng), mật khẩu riêng (hỏi ẩn, hoặc
         DG_RECOVERY_KEY_PASSPHRASE). Chỉ chép khoá CÔNG KHAI vào <vault>/recovery/; in dòng DG_RECOVERY_PUB_PATH cần đặt.
@@ -87,9 +90,14 @@ def _pub_ids(folder: Path) -> list[str]:
 
 # ---------------------------------------------------------------------------
 
-def new_vault(settings: Settings) -> str:
+def new_vault(settings: Settings, *, if_missing: bool = False) -> str:
     vault_dir = Path(settings.vault_dir)
     _require_safe_vault_dir(vault_dir)
+    if if_missing:   # dùng cho môi trường test tự dựng (Playwright): có khoá rồi thì thôi
+        existing = sorted(p.name.removesuffix(".pem") for p in vault_dir.glob("*.pem") if not p.name.endswith(".pub.pem"))
+        if existing:
+            print(f"Vault đã có khoá ({', '.join(existing)}), không tạo thêm")
+            return existing[-1]
     pw = _passphrase(secret_value(settings.vault_key_passphrase), "Mật khẩu vault (DG_VAULT_KEY_PASSPHRASE)",
                      confirm=True)
     if any(p for p in vault_dir.glob("*.pem") if not p.name.endswith(".pub.pem")):
@@ -193,7 +201,8 @@ def check(settings: Settings) -> bool:
 def main(argv: Optional[list[str]] = None, settings: Optional[Settings] = None) -> int:
     ap = argparse.ArgumentParser(description="Khoá RSA vault cho gói bằng chứng (§D.5)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("new-vault")
+    p = sub.add_parser("new-vault")
+    p.add_argument("--if-missing", action="store_true", help="Đã có khoá thì không tạo thêm")
     p = sub.add_parser("new-recovery")
     p.add_argument("--out", required=True, type=Path, help="Thư mục NGOÀI repo cho khoá riêng recovery")
     p = sub.add_parser("import-recovery")
@@ -204,7 +213,7 @@ def main(argv: Optional[list[str]] = None, settings: Optional[Settings] = None) 
     settings = settings or Settings()
     try:
         if args.cmd == "new-vault":
-            new_vault(settings)
+            new_vault(settings, if_missing=args.if_missing)
         elif args.cmd == "new-recovery":
             new_recovery(settings, args.out)
         elif args.cmd == "import-recovery":

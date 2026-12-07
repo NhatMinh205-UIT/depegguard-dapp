@@ -5,7 +5,7 @@ React 19 + TypeScript + Vite 8 + wagmi 3 / viem 2 + TanStack Query (§B.5, §C1 
 | Trang | Nội dung | API |
 |---|---|---|
 | **Tổng quan** `/` | 4 chỉ số (tổng, chờ, báo đúng, báo sai), thanh kết quả, theo coin, hoạt động gần đây (event), thông tin hợp đồng, minh bạch học thuật + provenance on-chain có khớp bản đóng băng không | `/api/dashboard`, `/api/activity`, `/api/config` |
-| **Cảnh báo** `/alerts` | Lọc theo coin, bấm dòng xem chi tiết (publisher, CID, độ lệch); tab **Dữ liệu mẫu**: 14 dòng ML + đã công bố chưa | `/api/alerts`, `/api/samples` |
+| **Cảnh báo** `/alerts` | Lọc theo coin, bấm dòng xem chi tiết (publisher, CID, độ lệch, **mục Bằng chứng**); tab **Dữ liệu mẫu**: 14 dòng ML + đã công bố chưa | `/api/alerts`, `/api/samples`, `/api/alerts/{id}/evidence` |
 | **Vai trò** `/roles` | Tra cứu ví, 2 sổ quyền (Registry, Certificate) với người đang giữ, ma trận phân quyền | `/api/roles`, `/api/roles/{address}` |
 | **Ví** (góc phải) | Kết nối ví, đổi mạng, **đăng nhập SIWE**, xem role on-chain, đăng xuất; đổi account hoặc chain thì tự đăng xuất | `/api/auth/*` |
 | **NFT** `/nft` | Thẻ từng NFT chứng nhận + **xác thực** (đối chiếu Certificate, Registry, metadata); danh sách cảnh báo chờ cấp NFT | `/api/certificates`, `/api/alerts` |
@@ -15,13 +15,17 @@ React 19 + TypeScript + Vite 8 + wagmi 3 / viem 2 + TanStack Query (§B.5, §C1 
 
 | Ở đâu | Ai thấy nút | Thao tác |
 |---|---|---|
-| Cảnh báo, tab **Dữ liệu mẫu** | PUBLISHER | **Công bố** dòng chưa công bố (nhập CID gói bằng chứng) |
+| Cảnh báo, tab **Dữ liệu mẫu** | PUBLISHER | **Công bố** dòng chưa công bố: backend tự đóng gói, mã hoá, ghim bằng chứng rồi dùng CID manifest (không nhập tay) |
 | Cảnh báo, tab **On-chain** | VERIFIER (không phải người công bố, RB9) | **Xác minh** cảnh báo Pending; xem trước kết quả contract sẽ chấm |
 | Cảnh báo, NFT | MINTER | **Cấp NFT** cho cảnh báo ConfirmedDepeg chưa có NFT |
 | NFT | Chủ NFT | **Chuyển NFT** sang ví khác |
 | Vai trò | ADMIN của sổ đó / người giữ role | **Cấp**, **thu hồi** role; **từ bỏ** role của mình |
 
 Mọi thao tác đi qua **một hộp thoại**: nhập (nếu cần), backend dựng `{to, data}` và chạy thử (preflight), người dùng **xem trước** bằng chữ, **ký trong ví**, gửi tx hash cho backend kiểm (§E.3), rồi theo dõi 4 bước tới khi thành công. Từ chối ký thì thao tác được huỷ (`cancel`); đã có tx hash thì không huỷ, trang "Giao dịch của tôi" tiếp tục đối soát.
+
+### Bằng chứng (§F.6)
+
+Chi tiết một cảnh báo on-chain có mục **Bằng chứng**: tải manifest từ CID trên chuỗi, báo manifest **có khớp** cảnh báo và provenance trên Registry không (EV3), liệt kê tệp (loại, cỡ, sha256). Ví đăng nhập có VERIFIER thấy nút **Mở bản gốc** (`/api/alerts/{id}/evidence/files/{name}`: backend giải mã, kiểm hash, trả `no-store`, ghi `audit_log`); ví khác chỉ thấy manifest, gọi thẳng API thì bị 403 (chưa đăng nhập 401). Có Pinata thì thêm link mở CID qua gateway (`ipfsGateway` trong `/api/config`).
 
 Có giao diện sáng/tối (theo máy, hoặc bấm nút ◐).
 
@@ -58,9 +62,10 @@ Backend chạy cổng khác thì đặt `API_TARGET=http://127.0.0.1:8010 npm ru
 cd frontend && npx playwright install chromium && npm run e2e
 ```
 
-Playwright tự bật backend (cổng 8010, DB riêng `frontend/.e2e/e2e.db`, làm mới mỗi lượt) và Vite. Chạy được trên Windows, macOS, Linux; Python mặc định là `.venv` ở gốc repo, dùng Python khác thì đặt biến `E2E_PYTHON`. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **12 test**:
+Playwright tự bật backend (cổng 8010, DB riêng `frontend/.e2e/e2e.db`, làm mới mỗi lượt; khoá vault test tự tạo ở `frontend/.e2e/vault`, đã gitignore; không dùng Pinata, CID là `dryrun-…`) và Vite. Chạy được trên Windows, macOS, Linux; Python mặc định là `.venv` ở gốc repo, dùng Python khác thì đặt biến `E2E_PYTHON`. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **14 test**:
 - 5 test trang: Tổng quan, Cảnh báo, Vai trò, đăng nhập SIWE, giao diện tối.
-- 7 test thao tác thật: công bố, xác minh, cấp NFT, chuyển NFT, cấp + thu hồi role, huỷ ở bước xem trước, ví không role không thấy nút.
+- 7 test thao tác thật: công bố (kèm đóng gói bằng chứng), xác minh, cấp NFT, chuyển NFT, cấp + thu hồi role, huỷ ở bước xem trước, ví không role không thấy nút.
+- 2 test bằng chứng: VERIFIER mở được PDF gốc (E2E-6); ví khác chỉ thấy manifest, mở tệp bị 403 (E2E-7).
 
 Ảnh chụp lưu ở `test-results/screens/`. Mỗi lượt công bố 1 dòng mẫu, nên sau khoảng 9 lượt trên cùng một node thì test công bố tự bỏ qua; bật lại node và `deploy:local` là chạy lại được.
 
@@ -77,5 +82,4 @@ src/lib/                        api.ts (client có kiểu), wagmi.ts (chain, con
 
 ## Chưa làm
 
-- **Trang Bằng chứng** (tải và giải mã gói bằng chứng khi là VERIFIER): chờ API evidence + `require_role` của Đức.
-- Ô CID khi công bố hiện nhập tay. Khi có `evidence_bundle` (Đức) thì đổi thành nút "Đóng gói và ghim" rồi tự điền CID.
+- Chạy thật trên Sepolia với Pinata (buổi E2E, sau B6).

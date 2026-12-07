@@ -2,11 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { useConfig } from "../../app/useConfig";
 import { Address, Empty, ErrorBox, Info, Loading, OutcomePill } from "../../components/ui";
-import { api, COINS, type Alert, type Sample } from "../../lib/api";
+import { api, ApiError, COINS, type Alert, type Bundle, type Evidence, type EvidenceFile, type Sample } from "../../lib/api";
 import { bps, EVENT_LABEL, ratio, score, utc } from "../../lib/format";
-import { cidError } from "../../lib/validate";
-import { CHAIN } from "../../lib/wagmi";
 import { useAuth } from "../auth/AuthProvider";
 import { useRunOperation } from "../ops/OpsProvider";
 
@@ -118,6 +117,7 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
                             <dt>Dòng dữ liệu mẫu</dt><dd>{a.localId !== null ? `localId ${a.localId}` : "không khớp dòng nào"}</dd>
                             <dt>Unix predTs</dt><dd className="mono">{a.predTs}</dd>
                           </dl>
+                          <EvidencePanel alert={a} canDecrypt={auth.has("VERIFIER")} />
                         </td>
                       </tr>
                     )}
@@ -136,16 +136,17 @@ function Samples() {
   const auth = useAuth();
   const run = useRunOperation();
   const canPublish = auth.has("PUBLISHER");
-  const local = CHAIN.id === 31337;
   const publish = (s: Sample) => run({
     title: `Công bố cảnh báo ${s.coin} ${s.horizonH}h (dòng mẫu ${s.localId})`,
-    intro: "Ghi cảnh báo lên chuỗi TRƯỚC khi biết kết quả. Điểm, ngưỡng, thời điểm do backend lấy từ dữ liệu ML đã đóng băng; bạn chỉ cung cấp CID gói bằng chứng.",
-    fields: [{
-      name: "cid", label: "CID gói bằng chứng (IPFS)", initial: local ? `bafy-local-${s.localId}` : "",
-      placeholder: "bafy… hoặc Qm…", validate: (v) => cidError(v, local),
-      hint: local ? "Chain local nhận CID thử; trên Sepolia phải là CID thật của gói bằng chứng (EV1)." : "CID manifest gói bằng chứng đã ghim lên IPFS.",
-    }],
-    build: (v) => ({ kind: "publish", localId: s.localId, evidenceCid: v.cid }),
+    intro: "Ghi cảnh báo lên chuỗi TRƯỚC khi biết kết quả. Bước 1: backend mã hoá PDF (và ảnh SHAP nếu có) bằng AES-256-GCM, " +
+      "bọc khoá bằng RSA, ghim lên IPFS và lấy CID manifest (§F.3). Bước 2: dựng giao dịch với điểm, ngưỡng, thời điểm từ dữ liệu ML " +
+      "đã đóng băng và đúng CID đó; bạn không phải nhập gì.",
+    before: {
+      label: "Đang mã hoá và ghim gói bằng chứng lên IPFS…",
+      run: async () => <BundleNote b={await api<Bundle>("/evidence/bundles",
+        { method: "POST", body: { localId: s.localId }, csrf: auth.me?.csrfToken })} />,
+    },
+    build: () => ({ kind: "publish", localId: s.localId }),
   });
   if (q.isLoading) return <Loading rows={5} />;
   if (q.isError) return <div className="card-pad"><ErrorBox error={q.error} /></div>;
@@ -184,5 +185,69 @@ function Samples() {
         </table>
       </div>
     </>
+  );
+}
+
+const KIND: Record<string, string> = { "application/pdf": "PDF", "image/png": "Ảnh PNG", "application/json": "JSON" };
+const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
+
+/** Kết quả bước tạo gói bằng chứng, hiện trong hộp thoại công bố trước khi ký. */
+function BundleNote({ b }: { b: Bundle }) {
+  return (
+    <div className="callout ok small" data-testid="bundle-note">
+      ✓ Gói bằng chứng đã ghim lên IPFS ({b.files.length} tệp mã hoá AES-256-GCM, khoá bọc cho {b.keyIds.length} người nhận):{" "}
+      {b.files.map((f) => f.name).join(", ")}.
+      <div className="mono break" style={{ marginTop: 6 }}>CID manifest: {b.manifestCid}</div>
+    </div>
+  );
+}
+
+/** Bằng chứng của một cảnh báo (§F.6): manifest công khai (backend đã đối chiếu on-chain, EV3); tệp gốc chỉ VERIFIER mở được. */
+function EvidencePanel({ alert, canDecrypt }: { alert: Alert; canDecrypt: boolean }) {
+  const cfg = useConfig();
+  const q = useQuery({
+    queryKey: ["evidence", alert.id, alert.evidenceCid],
+    queryFn: () => api<Evidence>(`/alerts/${alert.id}/evidence`),
+    retry: false, staleTime: 60_000,
+  });
+  const gw = cfg?.ipfsGateway;
+  return (
+    <div style={{ marginTop: 14 }} data-testid="evidence-panel">
+      <div style={{ fontWeight: 600, marginBottom: 8 }}>Bằng chứng
+        <Info>PDF hậu kiểm và ảnh SHAP được mã hoá trước khi lên IPFS: ai cũng tải được bản mã và manifest, nhưng chỉ backend
+          mở được khoá, và chỉ trả bản gốc cho ví đang giữ VERIFIER trên Registry (kiểm on-chain mỗi lần mở, có ghi nhật ký).</Info>
+      </div>
+      {q.isLoading ? <Loading rows={1} />
+        : q.isError ? (
+          <div className={`callout small ${q.error instanceof ApiError && q.error.status === 409 ? "bad" : ""}`} data-testid="evidence-error">
+            {q.error instanceof ApiError && q.error.status === 409
+              ? `Manifest KHÔNG khớp dữ liệu on-chain (EV3): ${q.error.message}`
+              : `Chưa xem được gói bằng chứng: ${q.error instanceof Error ? q.error.message : String(q.error)}`}
+          </div>
+        ) : q.data && (
+          <>
+            <div className="small" style={{ color: "var(--ok)", marginBottom: 8 }} data-testid="evidence-ok">
+              ✓ Manifest khớp cảnh báo on-chain và provenance đã neo trên Registry (EV3)
+              {gw && <> · <a href={`${gw}${q.data.evidenceCid}`} target="_blank" rel="noopener">mở manifest trên IPFS</a></>}
+            </div>
+            <div style={{ display: "grid", gap: 6 }}>
+              {q.data.manifest.files.map((f: EvidenceFile) => (
+                <div key={f.name} className="small" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                  <span className="pill neutral">{KIND[f.mime] ?? f.mime}</span>
+                  <span className="mono">{f.name}</span>
+                  <span className="muted">{kb(f.size)} mã hoá · sha256 gốc {f.sha256Plain.slice(0, 12)}…</span>
+                  {canDecrypt
+                    ? <a className="btn sm" href={`/api/alerts/${alert.id}/evidence/files/${encodeURIComponent(f.name)}`}
+                      target="_blank" rel="noopener" data-testid={`evidence-open-${f.name}`}>Mở bản gốc</a>
+                    : <span className="muted">Chỉ VERIFIER mở được bản gốc</span>}
+                </div>
+              ))}
+            </div>
+            <div className="muted small" style={{ marginTop: 8 }}>
+              {q.data.manifest.encryption} · khoá AES bọc cho {Object.keys(q.data.manifest.wrappedKeys).length} người nhận (vault + recovery)
+            </div>
+          </>
+        )}
+    </div>
   );
 }

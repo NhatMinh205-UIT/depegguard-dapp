@@ -6,6 +6,8 @@ export const COINS = ["UST", "USDC", "USDT", "DAI", "USDe"] as const;
 export interface Config {
   chainId: number; network: string; explorer: string | null;
   registry: string | null; certificate: string | null; abiSha256: Record<string, string>;
+  /** Gateway IPFS (có khi backend dùng Pinata thật); null trên chain local chạy khô */
+  ipfsGateway?: string | null;
 }
 
 export interface Alert {
@@ -81,9 +83,10 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 export type OpStatus = "PREPARED" | "SUBMITTED" | "CONFIRMING" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "EXPIRED" | "STALE";
 export type OpKind = "publish" | "attest" | "mint" | "transfer" | "grantRole" | "revokeRole" | "renounceRole";
 
-/** Body của POST /api/operations (backend tự xác định mọi tham số còn lại) */
+/** Body của POST /api/operations (backend tự xác định mọi tham số còn lại).
+ *  publish: không gửi CID; backend lấy CID manifest từ gói bằng chứng đã ghim (POST /evidence/bundles, §F.3). */
 export type OpRequest =
-  | { kind: "publish"; localId: number; evidenceCid: string }
+  | { kind: "publish"; localId: number; evidenceCid?: string }
   | { kind: "attest"; alertId: number }
   | { kind: "mint"; alertId: number }
   | { kind: "transfer"; tokenId: number; to: string }
@@ -100,6 +103,28 @@ export interface Operation {
   params: Record<string, unknown>; txHash: string | null; txUrl: string | null; blockNumber: number | null;
   confirmations: number | null; requiredConfirmations: number; result: Record<string, unknown> | null; error: string | null;
   createdAt: string; expiresAt: string; updatedAt: string;
+}
+
+// ---------- gói bằng chứng (T4, §F.3, §F.6) ----------
+
+export interface EvidenceFile {
+  name: string; mime: string; cid: string; sha256Plain: string; sha256Enc: string; size: number; encName?: string;
+}
+
+/** POST /api/evidence/bundles: mã hoá + ghim IPFS; chạy lại trả đúng gói cũ (CID không đổi) */
+export interface Bundle {
+  bundleId: number; localId: number; chainId: number; status: string; manifestCid: string;
+  files: EvidenceFile[]; keyIds: string[];
+}
+
+/** GET /api/alerts/{id}/evidence: manifest công khai (không có bản rõ), backend đã đối chiếu on-chain (EV3) */
+export interface Evidence {
+  alertId: number; evidenceCid: string;
+  manifest: {
+    schemaVersion: number; localId: number; event: string; encryption: string;
+    provenance: { freezeTag?: string; codeTreeSha256: string; xySha256: string };
+    files: EvidenceFile[]; wrappedKeys: Record<string, string>;
+  };
 }
 
 export interface Certificate {

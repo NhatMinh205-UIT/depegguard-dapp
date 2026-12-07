@@ -213,6 +213,13 @@ def test_registry_chua_neo_provenance_409(client, settings, tester, publish, tmp
     assert r.status_code == 409 and "chưa neo provenance" in r.json()["detail"]
 
 
+def test_cid_tren_chuoi_khong_hop_le_422(client, env, publish):
+    """Cảnh báo công bố bằng CID thử (chain local): báo rõ không có gói, không nói nhầm là IPFS lỗi (503)."""
+    alert_id = publish(env.local_id, "bafy-cid-thu")
+    r = client.get(f"/api/alerts/{alert_id}/evidence")
+    assert r.status_code == 422 and "không phải CID IPFS hợp lệ" in r.json()["detail"]
+
+
 def test_canh_bao_khong_ton_tai_404(client, env):
     assert client.get("/api/alerts/9999/evidence").status_code == 404
 

@@ -100,7 +100,7 @@ scripts/             e2e_operations_local.py (chạy hết vòng operation trên
 | Endpoint | Bảo vệ | Làm gì |
 |---|---|---|
 | `POST /api/evidence/bundles` `{localId}` | Phiên + CSRF + Origin, PUBLISHER (Registry) | Mã hoá PDF (+ PNG SHAP) bằng AES-256-GCM, bọc khoá AES bằng RSA-OAEP cho vault + recovery, ghim từng `.enc` và manifest v2 lên IPFS, lưu bảng `evidence_bundle`. Chạy lại trả đúng gói cũ (CID không đổi) |
-| `GET /api/alerts/{id}/evidence` | Công khai | Manifest (không có bản rõ), đã đối chiếu với cảnh báo on-chain **và provenance on-chain** (`getProvenance()`) (EV3, lệch thì 409; Registry chưa neo provenance cũng 409) |
+| `GET /api/alerts/{id}/evidence` | Công khai | Manifest (không có bản rõ), đã đối chiếu với cảnh báo on-chain **và provenance on-chain** (`getProvenance()`) (EV3, lệch thì 409; Registry chưa neo provenance cũng 409; CID trên chuỗi không phải CID IPFS, ví dụ dữ liệu seed `bafy…test`, thì 422) |
 | `GET /api/alerts/{id}/evidence/files/{name}` | Phiên, **VERIFIER** (Registry, `hasRole` mỗi lần gọi) | Tải `.enc` → kiểm `sha256Enc` → mở khoá bằng vault → giải mã (kiểm tag GCM) → kiểm `sha256Plain` → trả tệp, `Cache-Control: no-store`. Mọi lần đọc ghi `audit_log`; ví khác 403 |
 
 **Thứ tự công bố trên Sepolia:** `POST /api/evidence/bundles {localId}` → `POST /api/operations {kind: publish, localId}` (không gửi CID, backend tự lấy từ gói và kiểm manifest tải được) → ví ký → submit. Tx thành công thì gói chuyển `PUBLISHED`.
@@ -115,6 +115,7 @@ python backend/scripts/vault_keys.py new-recovery --out E:/depeg-recovery  # kho
 python backend/scripts/vault_keys.py check                              # phải in "Vault sẵn sàng"
 ```
 
+- `new-vault --if-missing`: đã có khoá thì không tạo thêm (Playwright dùng cách này để dựng vault test trong `frontend/.e2e/vault`).
 - Khoá recovery sinh ở máy khác: `vault_keys.py import-recovery --pub <keyId>.pub.pem` (chỉ nhận khoá công khai).
 - **Thay khoá vault:** chạy lại `new-vault` với **cùng mật khẩu**. Khoá mới nhất bọc gói mới; khoá cũ giữ nguyên để mở gói cũ. **Không xoá khoá cũ**: CID gói cũ đã neo on-chain, không bọc lại được.
 - **Sao lưu** `secrets/vault/` ra USB. Mất cả khoá vault lẫn khoá recovery là mất toàn bộ bằng chứng đã công bố.
@@ -130,6 +131,7 @@ python backend/scripts/vault_keys.py check                              # phải
 | `redact()` che cả **đường dẫn** URL | Lỗi kết nối của urllib3 chỉ in `url: /v2/<khoá>` (không có host), nên phải che riêng phần đường dẫn. Có test |
 | Thời gian lưu UTC không kèm múi giờ | SQLite không lưu tzinfo; dùng `store.db.utcnow()` |
 | `/api/config` không gọi RPC | Frontend vẫn tải được cấu hình khi chuỗi tạm lỗi |
+| `/api/config.ipfsGateway` | Chỉ có khi đặt `DG_PINATA_JWT`; frontend dùng để hiện link mở CID qua gateway. Không có Pinata thì `null` |
 
 ## API dựng giao dịch (T1, §E, §I.9)
 

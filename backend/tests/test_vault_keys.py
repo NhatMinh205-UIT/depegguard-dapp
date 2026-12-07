@@ -136,3 +136,23 @@ def test_bi_mat_trong_settings_khong_lo_khi_in():
     assert secret_value(s.pinata_jwt) == jwt and secret_value(s.vault_key_passphrase) == PW
     client = IpfsClient.from_settings(s)
     assert client.dry_run is False and client._jwt == jwt                      # IPFS vẫn nhận JWT thật
+
+
+def test_new_vault_if_missing_khong_tao_them(tmp_path, capsys):
+    s = _settings(tmp_path)
+    kid = vk.new_vault(s, if_missing=True)
+    assert vk.new_vault(s, if_missing=True) == kid and vk.main(["new-vault", "--if-missing"], s) == 0
+    assert len(vlt.Vault(s.vault_dir, PW).key_ids) == 1 and "không tạo thêm" in capsys.readouterr().out
+
+
+def test_config_chi_tra_gateway_khi_co_pinata(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from depegguard.main import create_app
+    base = {"database_url": f"sqlite:///{tmp_path / 'c.db'}", "frontend_dist": tmp_path / "khong-co"}
+    with TestClient(create_app(Settings(_env_file=None, **base))) as c:
+        assert c.get("/api/config").json()["ipfsGateway"] is None
+    gw = "https://vidu.mypinata.cloud/ipfs/"
+    with TestClient(create_app(Settings(_env_file=None, pinata_jwt="eyJ-x", pinata_gateway=gw, **base))) as c:
+        body = c.get("/api/config").json()
+        assert body["ipfsGateway"] == gw and "eyJ-x" not in str(body)

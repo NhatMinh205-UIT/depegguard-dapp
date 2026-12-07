@@ -69,7 +69,10 @@ def _read_alert(chain: Chain, alert_id: int) -> dict:
 
 def _load_manifest(alert: dict, chain: Chain, ipfs: IpfsClient) -> dict:
     cid = alert["evidenceCid"]
-    check_cid(cid, chain.chain_id)                       # CID on-chain phải hợp lệ trước khi dùng
+    try:
+        check_cid(cid, chain.chain_id)                   # CID on-chain phải hợp lệ trước khi dùng
+    except IpfsError as e:                               # vd cảnh báo công bố bằng CID thử trên chain local
+        raise ev.EvidenceError("CID bằng chứng trên chuỗi không phải CID IPFS hợp lệ, không có gói để xem", 422) from e
     try:
         manifest = json.loads(ipfs.fetch(cid))
     except IpfsError:

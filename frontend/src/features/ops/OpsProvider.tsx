@@ -27,6 +27,8 @@ export interface OpSpec {
   /** Một câu giải thích việc sắp làm, hiện trên đầu hộp thoại */
   intro: ReactNode;
   fields?: Field[];
+  /** Việc chạy TRƯỚC khi dựng giao dịch (vd tạo gói bằng chứng). Trả nội dung hiện trên hộp thoại; lỗi thì dừng. */
+  before?: { label: string; run: () => Promise<ReactNode> };
   build: (values: Record<string, string>) => OpRequest;
 }
 
@@ -81,6 +83,8 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [op, setOp] = useState<Operation | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [beforeNote, setBeforeNote] = useState<ReactNode>(null);   // kết quả bước `before` (làm một lần)
+  const [busyText, setBusyText] = useState<string | null>(null);
   const started = useRef(false);
 
   const fieldErrors = Object.fromEntries((spec.fields ?? []).map((f) => [f.name, f.validate?.(values[f.name] ?? "") ?? null]));
@@ -92,14 +96,20 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
     setError(null);
     setPhase("preparing");
     try {
+      if (spec.before && beforeNote === null) {
+        setBusyText(spec.before.label);
+        setBeforeNote(await spec.before.run());
+      }
+      setBusyText(null);
       const p = await api<Prepared>("/operations", { method: "POST", body: spec.build(values), csrf: auth.me?.csrfToken });
       setPrepared(p);
       setPhase("review");
     } catch (e) {
+      setBusyText(null);
       setError(e instanceof ApiError && e.status === 401 ? "Phiên đăng nhập đã hết, hãy đăng nhập lại." : errText(e));
       setPhase("error");
     }
-  }, [spec, values, auth.me]);
+  }, [spec, values, auth.me, beforeNote]);
 
   // Không có ô nhập thì dựng giao dịch ngay khi mở hộp thoại
   useEffect(() => {
@@ -201,6 +211,9 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
             </form>
           )}
 
+          {busyText && <div className="small muted" data-testid="op-busy"><span className="spin" /> {busyText}</div>}
+          {beforeNote}
+
           {prepared && phase !== "input" && <Preview p={prepared} />}
 
           {op && (
@@ -226,6 +239,8 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
           {(phase === "done" || phase === "error") && (
             <div className="row-end">
               {phase === "error" && spec.fields?.length ? <button className="btn ghost" onClick={() => { setError(null); setPrepared(null); setPhase("input"); }}>Sửa lại</button> : null}
+              {/* Lỗi trước khi có giao dịch (vd IPFS/Pinata chậm): thử lại được, phần đã xong (gói bằng chứng) không làm lại */}
+              {phase === "error" && !prepared && !spec.fields?.length ? <button className="btn ghost" onClick={() => void prepare()} data-testid="op-retry">Thử lại</button> : null}
               <button className="btn" onClick={onClose} data-testid="op-close">Đóng</button>
             </div>
           )}

@@ -33,6 +33,8 @@ test("Cảnh báo: lọc coin, mở chi tiết, tab dữ liệu mẫu", async ({
   await page.getByTestId("coin-filter").getByRole("button", { name: /^Tất cả/ }).click();
   await rows.first().click();
   await expect(page.getByText("Gói bằng chứng (CID)")).toBeVisible();
+  // Cảnh báo do seed tạo dùng CID thử: mục Bằng chứng báo rõ không có gói, không vỡ trang
+  await expect(page.getByTestId("evidence-error")).toContainText("không phải CID IPFS hợp lệ");
   await expect(page.getByTestId("alerts-table")).toContainText("#1");
   await shot(page, "2-canh-bao");
 

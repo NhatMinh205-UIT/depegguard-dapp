@@ -39,7 +39,11 @@ test.describe.serial("thao tác ghi chuỗi", () => {
     test.skip(await btn.count() === 0, "Chuỗi đã công bố hết 14 dòng mẫu: bật lại Hardhat node + deploy:local để chạy lại");
     const localId = Number((await btn.getAttribute("data-testid"))!.split("-")[1]);
     await btn.click();
-    await expect(page.getByTestId("field-cid")).toHaveValue(`bafy-local-${localId}`);
+    // Không còn ô nhập CID: hộp thoại tự tạo gói bằng chứng (mã hoá + ghim IPFS) rồi mới dựng giao dịch (§F.3)
+    await expect(page.getByTestId("field-cid")).toHaveCount(0);
+    await expect(page.getByTestId("bundle-note")).toContainText("audit_report.pdf", { timeout: 30_000 });
+    const cid = (await page.getByTestId("bundle-note").innerText()).match(/CID manifest: (\S+)/)![1];
+    await expect(page.getByTestId("op-preview")).toContainText(cid);          // giao dịch dùng đúng CID của gói
     await runDialog(page, "7-cong-bo");
     const sample = (await (await request.get("/api/samples")).json()).find((s: any) => s.localId === localId);
     expect(sample.alertId).toBeGreaterThan(0);
@@ -56,6 +60,38 @@ test.describe.serial("thao tác ghi chuỗi", () => {
     const a = await (await request.get(`/api/alerts/${alertId}`)).json();
     expect(["ConfirmedDepeg", "NoDepeg"]).toContain(a.outcome);
     await expect(page.getByTestId(`attest-${alertId}`)).toHaveCount(0);
+  });
+
+  const openEvidence = async (page: Page) => {
+    await page.getByTestId("alert-row").filter({ hasText: `#${alertId}` }).first().click();
+    await expect(page.getByTestId("evidence-ok")).toBeVisible({ timeout: 30_000 });
+  };
+  const fileUrl = () => `/api/alerts/${alertId}/evidence/files/audit_report.pdf`;
+
+  test("Bằng chứng: VERIFIER mở được PDF gốc (§F.6, E2E-6)", async ({ page }) => {
+    test.skip(!alertId, "Bước công bố bị bỏ qua");
+    await login(page, "/alerts", "verifier");
+    await openEvidence(page);
+    expect(await page.getByTestId("evidence-open-audit_report.pdf").getAttribute("href")).toBe(fileUrl());
+    const pdf = await page.request.get(fileUrl());                             // cùng cookie phiên của trang
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("application/pdf");
+    expect(pdf.headers()["cache-control"]).toBe("no-store");
+    expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
+    await page.getByTestId("evidence-panel").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/screens/8b-bang-chung-verifier.png" });
+  });
+
+  test("Bằng chứng: ví không giữ VERIFIER chỉ thấy manifest, mở tệp bị 403 (E2E-7)", async ({ page, request }) => {
+    test.skip(!alertId, "Bước công bố bị bỏ qua");
+    await login(page, "/alerts", "publisher");
+    await openEvidence(page);
+    await expect(page.getByTestId("evidence-open-audit_report.pdf")).toHaveCount(0);
+    await expect(page.getByTestId("evidence-panel")).toContainText("Chỉ VERIFIER mở được bản gốc");
+    await page.getByTestId("evidence-panel").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/screens/8c-bang-chung-vi-khac.png" });
+    expect((await page.request.get(fileUrl())).status()).toBe(403);
+    expect((await request.get(fileUrl())).status()).toBe(401);                 // không đăng nhập
   });
 
   test("MINTER cấp NFT cho cảnh báo ConfirmedDepeg chưa có NFT", async ({ page, request }) => {

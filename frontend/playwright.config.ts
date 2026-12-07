@@ -28,6 +28,17 @@ if (!process.env.TEST_WORKER_INDEX) {
 }
 const DB_URL = `sqlite:///${DB_FILE.replace(/\\/g, "/")}`;
 
+// Gói bằng chứng (B5): vault RSA riêng cho test trong .e2e/vault (đã .gitignore), tạo một lần; IPFS chạy khô.
+// Ghi đè chain/RPC/Pinata để test luôn chạy trên Hardhat node, kể cả khi backend/.env đang cấu hình Sepolia.
+const BACKEND_ENV = {
+  DG_DATABASE_URL: DB_URL,
+  DG_CHAIN_ID: "31337",
+  DG_RPC_URL: "http://127.0.0.1:8545",
+  DG_PINATA_JWT: "",
+  DG_VAULT_DIR: join(DB_DIR, "vault"),
+  DG_VAULT_KEY_PASSPHRASE: "mat-khau-vault-chi-de-test-e2e",
+};
+
 const q = (p: string) => `"${p}"`; // đường dẫn có dấu cách hoặc ký tự có dấu (vd "cũ")
 
 export default defineConfig({
@@ -40,9 +51,10 @@ export default defineConfig({
   use: { baseURL: "http://localhost:5173", ...devices["Desktop Chrome"] },
   webServer: [
     {
-      command: `${q(PYTHON)} -m alembic upgrade head && ${q(PYTHON)} -m uvicorn depegguard.main:app --port 8010`,
+      command: `${q(PYTHON)} scripts/vault_keys.py new-vault --if-missing && ${q(PYTHON)} -m alembic upgrade head && ` +
+        `${q(PYTHON)} -m uvicorn depegguard.main:app --port 8010`,
       cwd: BACKEND,
-      env: { DG_DATABASE_URL: DB_URL },
+      env: BACKEND_ENV,
       url: "http://127.0.0.1:8010/api/config", reuseExistingServer: true, timeout: 60_000,
     },
     {
