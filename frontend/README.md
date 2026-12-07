@@ -58,7 +58,7 @@ Backend chạy cổng khác thì đặt `API_TARGET=http://127.0.0.1:8010 npm ru
 cd frontend && npx playwright install chromium && npm run e2e
 ```
 
-Playwright tự bật backend (cổng 8010, DB riêng `test-results/e2e.db`) và Vite. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **12 test**:
+Playwright tự bật backend (cổng 8010, DB riêng `frontend/.e2e/e2e.db`, làm mới mỗi lượt) và Vite. Chạy được trên Windows, macOS, Linux; Python mặc định là `.venv` ở gốc repo, dùng Python khác thì đặt biến `E2E_PYTHON`. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **12 test**:
 - 5 test trang: Tổng quan, Cảnh báo, Vai trò, đăng nhập SIWE, giao diện tối.
 - 7 test thao tác thật: công bố, xác minh, cấp NFT, chuyển NFT, cấp + thu hồi role, huỷ ở bước xem trước, ví không role không thấy nút.
 
