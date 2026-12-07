@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from depegguard.config import Settings
-from depegguard.infra.chain import Chain
+from depegguard.infra.chain import Chain, ChainUnavailable
 from depegguard.services import auth as auth_service
 from depegguard.store.models import AuthSession
 
@@ -66,7 +66,7 @@ def get_chain(request: Request) -> Chain:
         state.chain_checked = True
     return state.chain
 
-def require_role(role_name: str):
+def require_role(role_name: str, contract: str = "registry"):
     role = b"\x00" * 32 if role_name == "DEFAULT_ADMIN_ROLE" else bytes(Web3.keccak(text=role_name))
 
     def dependency(
@@ -74,8 +74,14 @@ def require_role(role_name: str):
         chain: Chain = Depends(get_chain),
         db: Session = Depends(get_db),
     ) -> AuthSession:
-        registry = chain.require_registry()
-        if not chain.call(registry.functions.hasRole, role, sess.address):
+        if contract == "certificate":
+            target = chain.certificate
+            if target is None:
+                raise ChainUnavailable("Certificate contract chưa sẵn sàng")
+        else:
+            target = chain.require_registry()
+
+        if not chain.call(target.functions.hasRole, role, sess.address):
             audit.record(
                 db,
                 action="role.check",

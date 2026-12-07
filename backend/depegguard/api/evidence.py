@@ -93,7 +93,7 @@ class BundleOut(BaseModel):
 
 
 @router.post("/evidence/bundles", response_model=BundleOut, responses=ERRORS,
-             dependencies=[Depends(require_json), Depends(require_role("PUBLISHER_ROLE"))],
+             dependencies=[Depends(require_json), Depends(require_csrf), Depends(require_role("PUBLISHER_ROLE"))],
              summary="Mã hoá và ghim gói bằng chứng cho một dòng mẫu (chạy lại thì CID không đổi)")
 def post_bundle(body: BundleIn, sess: AuthSession = Depends(require_csrf), db: Session = Depends(get_db),
                 chain: Chain = Depends(get_chain), settings: Settings = Depends(get_settings),
