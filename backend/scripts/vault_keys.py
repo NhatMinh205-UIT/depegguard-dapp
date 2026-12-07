@@ -129,6 +129,8 @@ def new_recovery(settings: Settings, out: Path) -> Path:
     out = Path(out)
     if _inside_repo(out):
         raise KeyToolError("Khoá riêng recovery phải nằm NGOÀI repo (USB hoặc thư mục riêng), không đặt trong repo")
+    if out.anchor and not Path(out.anchor).exists():
+        raise KeyToolError(f"Không có ổ {out.anchor} (USB chưa cắm?). Cắm USB rồi dùng đúng ký tự ổ của nó")
     _require_safe_vault_dir(Path(settings.vault_dir))
     pw = _passphrase(os.environ.get("DG_RECOVERY_KEY_PASSPHRASE"),
                      "Mật khẩu recovery (KHÁC mật khẩu vault)", confirm=True)

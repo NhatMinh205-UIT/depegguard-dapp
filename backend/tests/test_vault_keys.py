@@ -86,6 +86,21 @@ def test_new_recovery_khoa_rieng_ngoai_repo_chi_chep_khoa_cong_khai(tmp_path, mo
     assert crypto.unwrap_key(wrapped[rkid], rec_priv) == aes                    # mất vault vẫn mở được bằng recovery
 
 
+def test_recovery_bao_ro_khi_khong_co_o_dia(tmp_path, monkeypatch):
+    import os
+    import string
+    if os.name != "nt":
+        pytest.skip("chỉ Windows có ký tự ổ")
+    missing = next((c for c in reversed(string.ascii_uppercase) if not Path(f"{c}:\\").exists()), None)
+    if missing is None:
+        pytest.skip("máy dùng hết ký tự ổ")
+    s = _settings(tmp_path)
+    vk.new_vault(s)
+    monkeypatch.setenv("DG_RECOVERY_KEY_PASSPHRASE", "mat-khau-recovery-khac")
+    with pytest.raises(vk.KeyToolError, match="USB chưa cắm"):
+        vk.new_recovery(s, Path(f"{missing}:\\depeg-recovery"))
+
+
 def test_recovery_khong_duoc_trung_mat_khau_vault(tmp_path, monkeypatch):
     s = _settings(tmp_path)
     vk.new_vault(s)
