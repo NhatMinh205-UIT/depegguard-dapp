@@ -283,6 +283,8 @@ def _build_mint(ctx: Context, req: dict) -> Built:
             uri = cert_svc.token_uri(metadata, ctx.settings.chain_id, ctx.pinner)
         except cert_svc.MetadataUnavailable as e:
             raise OperationError(503, str(e)) from e
+        except ipfs_mod.IpfsError as e:   # Pinata lỗi/hết thời gian: không dựng tx, bấm lại sau (chưa có gì để dùng lại)
+            raise OperationError(502, "Không ghim được metadata NFT lên IPFS, thử lại sau") from e
     to = a["publisher"]  # NC8: lần cấp đầu phải đúng ví đã công bố
     params = {"alertId": alert_id, "to": to, "tokenURI": uri}
     return Built(artifacts.CERTIFICATE, cert, "mintCertificate", (to, alert_id, uri), key, params,

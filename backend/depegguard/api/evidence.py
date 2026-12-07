@@ -34,11 +34,16 @@ ERRORS = {401: {"description": "Chưa đăng nhập"}, 403: {"description": "Thi
           502: {"description": "Gateway IPFS lỗi"}, 503: {"description": "RPC, IPFS hoặc vault chưa sẵn sàng"}}
 
 
-def get_ipfs(request: Request, settings: Settings = Depends(get_settings)) -> IpfsClient:
-    state = request.app.state
+def ipfs_of(app, settings: Settings) -> IpfsClient:
+    """Một IpfsClient cho cả app (gói bằng chứng, kiểm manifest khi publish, ghim metadata NFT). Tạo lười."""
+    state = app.state
     if getattr(state, "ipfs", None) is None:
         state.ipfs = IpfsClient.from_settings(settings)   # IpfsError -> 503 (main.py)
     return state.ipfs
+
+
+def get_ipfs(request: Request, settings: Settings = Depends(get_settings)) -> IpfsClient:
+    return ipfs_of(request.app, settings)
 
 
 def get_vault(request: Request, settings: Settings = Depends(get_settings)) -> Vault:

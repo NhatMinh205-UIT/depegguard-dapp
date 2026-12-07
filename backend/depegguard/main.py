@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from depegguard.api import alerts, auth, certificates, config, dashboard, evidence, operations, roles
-from depegguard.config import Settings, get_settings
+from depegguard.config import Settings, get_settings, secret_value
 from depegguard.infra.chain import Chain, ChainUnavailable, ContractRevert
 from depegguard.services.operations import OperationError
 from depegguard.store.db import make_engine, make_sessionmaker
@@ -62,13 +62,25 @@ def create_app(settings: Optional[Settings] = None, *, chain: Optional[Chain] = 
         return JSONResponse(status_code=503, content={"detail": f"Vault chưa sẵn sàng: {exc}"})
     
 
-    # Hàm ghim metadata NFT lên IPFS (infra/ipfs của T4) gắn vào đây; None = chỉ chạy được trên Hardhat node
-    app.state.metadata_pinner = None
+    # Ghim metadata NFT lên IPFS khi mint (§F.5 bước 2, B2). None = chưa có Pinata: chain 31337 dùng data URI, mạng khác 503
+    app.state.metadata_pinner = _metadata_pinner(app, settings)
 
     for r in (config.router, alerts.router, dashboard.router, roles.router, auth.router, operations.router, evidence.router, certificates.router):
         app.include_router(r, prefix="/api")
     _serve_frontend(app, settings.frontend_dist)
     return app
+
+
+def _metadata_pinner(app: FastAPI, settings: Settings) -> Optional[Callable[[dict], str]]:
+    """Có DG_PINATA_JWT thì ghim metadata ERC-721 lên Pinata (dùng chung IpfsClient với gói bằng chứng), trả
+    tokenURI `ipfs://<CID>`. Không có JWT thì None: giữ data URI trên 31337 thay vì ghim khô một CID giả."""
+    if not secret_value(settings.pinata_jwt):
+        return None
+
+    def pin(metadata: dict) -> str:
+        return "ipfs://" + evidence.ipfs_of(app, settings).pin_json(metadata)
+
+    return pin
 
 
 def _serve_frontend(app: FastAPI, dist: Path) -> None:

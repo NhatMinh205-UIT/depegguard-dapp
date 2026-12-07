@@ -127,7 +127,7 @@ ERRORS = {400: {"description": "Không hợp lệ hoặc contract sẽ từ ch�
           409: {"description": "Trùng nghiệp vụ, đã có kết quả, sai trạng thái; publish: chưa có gói bằng chứng, "
                                 "CID khác CID của gói, hoặc manifest không khớp dòng mẫu (EV3)"},
           422: {"description": "Manifest gói bằng chứng không phải JSON"},
-          502: {"description": "Không tải được manifest gói bằng chứng qua IPFS (EV1)"},
+          502: {"description": "IPFS lỗi: không tải được manifest gói bằng chứng (EV1) hoặc không ghim được metadata NFT"},
           503: {"description": "RPC lỗi (fail-closed) hoặc chưa cấu hình IPFS (tokenURI, kiểm manifest)"}}
 
 

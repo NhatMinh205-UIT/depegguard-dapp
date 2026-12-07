@@ -45,11 +45,12 @@ def clock(monkeypatch):
 class Env:
     """Ba ví nghiệp vụ mới (publisher, verifier, minter), ví không role (stranger), admin của eth-tester."""
 
-    def __init__(self, tester, settings):
+    def __init__(self, tester, settings, *, fake_pinner: bool = True):
         self.tester, self.w3, self.settings = tester, tester.w3, settings
         self.pinned: list[dict] = []
         self.app = create_app(settings, chain=tester.chain)
-        self.app.state.metadata_pinner = self._pin
+        if fake_pinner:   # False: giữ hàm ghim thật do create_app gắn (test_mint_ipfs.py)
+            self.app.state.metadata_pinner = self._pin
         self.pub, self.ver, self.mint, self.stranger = (Account.create() for _ in range(4))
         for a in (self.pub, self.ver, self.mint, self.stranger):
             self.w3.eth.send_transaction({"from": tester.admin, "to": a.address, "value": 10**18})
