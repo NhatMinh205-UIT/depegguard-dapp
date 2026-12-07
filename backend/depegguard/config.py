@@ -7,14 +7,19 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_DIR.parent
+
+
+def secret_value(v: Union[SecretStr, str, None]) -> Optional[str]:
+    """Giá trị thật của một trường bí mật (SecretStr, hoặc chuỗi thường khi test gán thẳng)."""
+    return v.get_secret_value() if isinstance(v, SecretStr) else v
 
 
 class Settings(BaseSettings):
@@ -54,11 +59,12 @@ class Settings(BaseSettings):
     # Bản build của frontend (cd frontend && npm run build). Có thì backend phục vụ luôn ở "/" (cùng origin, §D.3)
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
 
-    # Khoá riêng của backend, dùng để mã hoá gói mới (§G.2). Nếu có recovery_pub_path thì khoá này chỉ dùng cho gói mới;
+    # Vault RSA của gói bằng chứng (§D.5). Sinh khoá: python backend/scripts/vault_keys.py new-vault / new-recovery.
+    # Khoá mới nhất trong vault_dir bọc gói MỚI; khoá cũ giữ lại để mở gói cũ. Recovery: chỉ khoá công khai ở máy này.
     vault_dir: Path = REPO_ROOT / "secrets" / "vault"
-    vault_key_passphrase: Optional[str] = None
-    recovery_pub_path: Optional[Path] = None
-    pinata_jwt: Optional[str] = None
+    vault_key_passphrase: Optional[SecretStr] = None   # SecretStr: in Settings/log ra '**********', không lộ
+    recovery_pub_path: Optional[Path] = None           # bắt buộc ngoài chain 31337
+    pinata_jwt: Optional[SecretStr] = None             # trống: IPFS chạy khô (chỉ chain 31337)
     pinata_gateway: str = "https://gateway.pinata.cloud/ipfs/"
     fallback_gateways: list[str] = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/"]
 

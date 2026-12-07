@@ -17,7 +17,7 @@ alembic upgrade head                              # tạo backend/depegguard.db
 uvicorn depegguard.main:app --reload --port 8000  # http://127.0.0.1:8000/api/docs
 ```
 
-Cấu hình qua biến môi trường **tiền tố `DG_`** (hoặc tệp `backend/.env`, không commit). Dùng tiền tố riêng để không đụng `.env` của Flask cũ, vốn có `RPC_URL` trỏ Sepolia.
+Cấu hình qua biến môi trường **tiền tố `DG_`** (hoặc tệp `backend/.env`, không commit; mẫu ở `backend/.env.example`). `DG_PINATA_JWT`, `DG_VAULT_KEY_PASSPHRASE` là `SecretStr`: in cấu hình ra chỉ thấy `**********`. Dùng tiền tố riêng để không đụng `.env` của Flask cũ, vốn có `RPC_URL` trỏ Sepolia.
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
@@ -28,6 +28,12 @@ Cấu hình qua biến môi trường **tiền tố `DG_`** (hoặc tệp `backe
 | `DG_APP_ORIGIN` | `http://localhost:5173` | Origin của frontend (cùng origin, §D.3) |
 | `DG_CONFIRMATIONS` | trống | Số xác nhận để operation thành SUCCEEDED; trống thì 1 trên chain 31337, 3 trên mạng khác (§E.5) |
 | `DG_OPERATION_TTL_S`, `DG_OPERATION_STALE_S` | `900`, `1800` | PREPARED quá 15 phút thì EXPIRED; đã gửi tx mà quá 30 phút chưa vào block thì STALE (§E.2) |
+| `DG_VAULT_DIR` | `secrets/vault/` | Khoá RSA vault (§D.5). Thư mục phải bị `.gitignore` hoặc nằm ngoài repo (lệnh `vault_keys.py` tự kiểm) |
+| `DG_VAULT_KEY_PASSPHRASE` | trống | Mật khẩu khoá vault, ≥ 12 ký tự. Thiếu thì API bằng chứng trả 503 |
+| `DG_RECOVERY_PUB_PATH` | trống | Khoá **công khai** recovery (`secrets/vault/recovery/<keyId>.pub.pem`). **Bắt buộc ngoài chain 31337**, thiếu thì tạo gói trả 503 |
+| `DG_PINATA_JWT` | trống | JWT Pinata. Trống thì IPFS chạy khô, chỉ được trên chain 31337; trên Sepolia thiếu thì 503 |
+| `DG_PINATA_GATEWAY` | `https://gateway.pinata.cloud/ipfs/` | Nên đặt gateway riêng của tài khoản (`https://<tên>.mypinata.cloud/ipfs/`): gateway chung hay bị giới hạn (429) |
+| `DG_FALLBACK_GATEWAYS` | `["https://ipfs.io/ipfs/","https://dweb.link/ipfs/"]` | Gateway dự phòng khi tải (JSON) |
 | `DG_EVIDENCE_BUNDLE_REQUIRED` | trống | Publish phải lấy CID từ gói bằng chứng đã ghim (§F.3). Trống = bắt buộc trên mọi chain trừ 31337. **Để trống trên Sepolia**; `false` chỉ dùng cho test |
 
 ## Kiểm thử
@@ -52,7 +58,7 @@ depegguard/
   domain/            constants.py (coin, horizon, enum, role id), samples.py (đọc alerts.json)
 alembic/             migration; 0001 audit_log, 0002 auth_nonce + session, 0003 operation
 tests/               conftest.py (eth-tester + contract thật), test_skeleton.py, test_auth.py, test_views.py, test_operations.py
-scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật)
+scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), vault_keys.py (khoá vault)
 ```
 
 **Thêm phần mới:**
@@ -88,6 +94,31 @@ scripts/             e2e_operations_local.py (chạy hết vòng operation trên
 - Backend tự làm 4 việc mà thư viện không làm: nonce 128 bit, ép EIP-55, đánh dấu nonce đã dùng (UPDATE có điều kiện, cùng giao dịch với tạo phiên), `verify(strict=True)`.
 - Phiên: tối đa 8 giờ, hết sau 30 phút không dùng. DB chỉ lưu **sha256** của token cookie. Đăng nhập lại thì huỷ phiên cũ (chống cố định phiên).
 - Dependency cho router khác: `current_session` (cần đăng nhập), `require_csrf` (request đổi trạng thái). Dependency `require_role(contract, role)` đọc **địa chỉ từ phiên** để vá lỗ hổng "địa chỉ tự khai" (L5); việc này của T4.
+
+## Gói bằng chứng, vault, IPFS (T4 + T1, §D.5, §F.3, §F.6)
+
+| Endpoint | Bảo vệ | Làm gì |
+|---|---|---|
+| `POST /api/evidence/bundles` `{localId}` | Phiên + CSRF + Origin, PUBLISHER (Registry) | Mã hoá PDF (+ PNG SHAP) bằng AES-256-GCM, bọc khoá AES bằng RSA-OAEP cho vault + recovery, ghim từng `.enc` và manifest v2 lên IPFS, lưu bảng `evidence_bundle`. Chạy lại trả đúng gói cũ (CID không đổi) |
+| `GET /api/alerts/{id}/evidence` | Công khai | Manifest (không có bản rõ), đã đối chiếu với cảnh báo on-chain (EV3, lệch thì 409) |
+| `GET /api/alerts/{id}/evidence/files/{name}` | Phiên, **VERIFIER** (Registry, `hasRole` mỗi lần gọi) | Tải `.enc` → kiểm `sha256Enc` → mở khoá bằng vault → giải mã (kiểm tag GCM) → kiểm `sha256Plain` → trả tệp, `Cache-Control: no-store`. Mọi lần đọc ghi `audit_log`; ví khác 403 |
+
+**Thứ tự công bố trên Sepolia:** `POST /api/evidence/bundles {localId}` → `POST /api/operations {kind: publish, localId}` (không gửi CID, backend tự lấy từ gói và kiểm manifest tải được) → ví ký → submit. Tx thành công thì gói chuyển `PUBLISHED`.
+
+**Dựng vault trên máy chạy backend demo (làm một lần, ở gốc repo):**
+
+```bash
+# 1. backend/.env (chép từ backend/.env.example): DG_VAULT_KEY_PASSPHRASE, DG_PINATA_JWT, DG_PINATA_GATEWAY
+python backend/scripts/vault_keys.py new-vault                          # khoá vault vào secrets/vault/
+python backend/scripts/vault_keys.py new-recovery --out E:/depeg-recovery  # khoá riêng recovery ra NGOÀI repo (USB), mật khẩu KHÁC
+#    -> in ra dòng DG_RECOVERY_PUB_PATH=..., chép vào backend/.env
+python backend/scripts/vault_keys.py check                              # phải in "Vault sẵn sàng"
+```
+
+- Khoá recovery sinh ở máy khác: `vault_keys.py import-recovery --pub <keyId>.pub.pem` (chỉ nhận khoá công khai).
+- **Thay khoá vault:** chạy lại `new-vault` với **cùng mật khẩu**. Khoá mới nhất bọc gói mới; khoá cũ giữ nguyên để mở gói cũ. **Không xoá khoá cũ**: CID gói cũ đã neo on-chain, không bọc lại được.
+- **Sao lưu** `secrets/vault/` ra USB. Mất cả khoá vault lẫn khoá recovery là mất toàn bộ bằng chứng đã công bố.
+- Không bao giờ commit `secrets/`, `.env`, không gửi mật khẩu, JWT qua chat.
 
 ## Ghi chú kỹ thuật
 

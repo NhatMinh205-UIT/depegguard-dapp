@@ -14,6 +14,8 @@ from typing import Optional, Sequence
 
 import requests
 
+from depegguard.config import secret_value
+
 PINATA_API = "https://api.pinata.cloud"
 DEFAULT_GATEWAY = "https://gateway.pinata.cloud/ipfs/"
 FALLBACK_GATEWAYS = ("https://ipfs.io/ipfs/", "https://dweb.link/ipfs/")
@@ -128,5 +130,5 @@ class IpfsClient:
     def from_settings(cls, settings) -> "IpfsClient":
         """settings: depegguard.config.Settings (cần pinata_jwt, pinata_gateway, fallback_gateways, chain_id)."""
         gws = [settings.pinata_gateway, *settings.fallback_gateways]
-        return cls(jwt=settings.pinata_jwt, gateways=gws, chain_id=settings.chain_id,
+        return cls(jwt=secret_value(settings.pinata_jwt), gateways=gws, chain_id=settings.chain_id,
                    dry_dir=settings.repo_root / "build" / "ipfs_dry")

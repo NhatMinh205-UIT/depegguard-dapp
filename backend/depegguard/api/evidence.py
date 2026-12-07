@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from depegguard.api.deps import get_chain, get_db, get_settings, require_csrf, require_json, require_role
-from depegguard.config import Settings
+from depegguard.config import Settings, secret_value
 from depegguard.infra.chain import Chain, ContractRevert
 from depegguard.infra.ipfs import IpfsClient, IpfsError, check_cid
 from depegguard.infra.vault import Vault
@@ -44,7 +44,7 @@ def get_ipfs(request: Request, settings: Settings = Depends(get_settings)) -> Ip
 def get_vault(request: Request, settings: Settings = Depends(get_settings)) -> Vault:
     state = request.app.state
     if getattr(state, "vault", None) is None:
-        state.vault = Vault(settings.vault_dir, settings.vault_key_passphrase or "")  # VaultError -> 503
+        state.vault = Vault(settings.vault_dir, secret_value(settings.vault_key_passphrase) or "")  # VaultError -> 503
     return state.vault
 
 
