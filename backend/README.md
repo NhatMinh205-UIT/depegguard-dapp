@@ -28,6 +28,7 @@ Cấu hình qua biến môi trường **tiền tố `DG_`** (hoặc tệp `backe
 | `DG_APP_ORIGIN` | `http://localhost:5173` | Origin của frontend (cùng origin, §D.3) |
 | `DG_CONFIRMATIONS` | trống | Số xác nhận để operation thành SUCCEEDED; trống thì 1 trên chain 31337, 3 trên mạng khác (§E.5) |
 | `DG_OPERATION_TTL_S`, `DG_OPERATION_STALE_S` | `900`, `1800` | PREPARED quá 15 phút thì EXPIRED; đã gửi tx mà quá 30 phút chưa vào block thì STALE (§E.2) |
+| `DG_EVIDENCE_BUNDLE_REQUIRED` | trống | Publish phải lấy CID từ gói bằng chứng đã ghim (§F.3). Trống = bắt buộc trên mọi chain trừ 31337. **Để trống trên Sepolia**; `false` chỉ dùng cho test |
 
 ## Kiểm thử
 
@@ -115,14 +116,14 @@ Backend dựng calldata từ ABI đóng băng với tham số **do backend xác 
 
 | `kind` | Trường | Quyền cần | Backend tự xác định |
 |---|---|---|---|
-| `publish` | `localId`, `evidenceCid` | PUBLISHER (Registry) | Mọi tham số cảnh báo lấy từ dòng `alerts.json`. `evidenceCid` **tạm** nhận từ client tới khi có `evidence_bundle` (T4); ngoài chain 31337 phải là CID IPFS thật (EV1) |
+| `publish` | `localId`, `evidenceCid` (**bỏ trống**) | PUBLISHER (Registry) | Mọi tham số cảnh báo lấy từ dòng `alerts.json`. CID lấy từ **gói bằng chứng** của `(localId, chain, registry)`: gọi `POST /api/evidence/bundles {localId}` trước. Backend tải manifest qua IPFS và so với dòng mẫu trước khi dựng tx (EV1, EV3). Gửi `evidenceCid` khác CID của gói thì 409. Chưa có gói: 409 (chain 31337 thì nhận CID client gửi, để thử nhanh). Tx thành công thì gói chuyển `PUBLISHED`, gắn `alertId` |
 | `attest` | `alertId` | VERIFIER (Registry) | `realizedDevBps` từ dòng `alerts.json` khớp `(coin, predTs, horizonH, dir)` (DATA1); `preview.expectedOutcome` |
 | `mint` | `alertId` | MINTER (Certificate) | `to` = publisher (NC8); metadata ERC-721 (EV6, `attestTx` đọc từ event); `tokenURI` qua `app.state.metadata_pinner` (IPFS của T4). Chưa có pinner thì chain 31337 dùng data URI, mạng khác 503 |
 | `transfer` | `tokenId`, `to` | Chủ NFT | `from` = ví phiên; `safeTransferFrom(address,address,uint256)` |
 | `grantRole`, `revokeRole` | `contract` (`registry`/`certificate`), `role` (`PUBLISHER_ROLE`, `VERIFIER_ROLE` / `MINTER_ROLE`), `account` | Role admin của role đó trên đúng contract | Không cấp/thu hồi ADMIN qua API |
 | `renounceRole` | `contract`, `role` | Đang giữ role | `callerConfirmation` = ví phiên |
 
-**Mã lỗi:** 400 không hợp lệ hoặc contract sẽ từ chối (`reason` = câu require hoặc custom error đã giải mã, ví dụ RB12); 401 chưa đăng nhập; 403 thiếu role / CSRF / Origin (có `audit_log` denied); 404 không có hoặc không phải của ví này; 409 trùng nghiệp vụ, kèm `alertId` / `tokenId` / `outcome` / `opId` sẵn có, hoặc sai trạng thái; 503 RPC lỗi (không tạo operation).
+**Mã lỗi:** 400 không hợp lệ hoặc contract sẽ từ chối (`reason` = câu require hoặc custom error đã giải mã, ví dụ RB12); 401 chưa đăng nhập; 403 thiếu role / CSRF / Origin (có `audit_log` denied); 404 không có hoặc không phải của ví này; 409 trùng nghiệp vụ, kèm `alertId` / `tokenId` / `outcome` / `opId` sẵn có, hoặc sai trạng thái (publish: chưa có gói, CID khác gói, manifest không khớp dòng mẫu); 502 không tải được manifest qua IPFS; 503 RPC lỗi hoặc chưa cấu hình IPFS (không tạo operation).
 
 **Trạng thái (§E.2):** `PREPARED` → (`CANCELLED` | `EXPIRED` | `SUBMITTED`) → `CONFIRMING` → `SUCCEEDED`; `SUBMITTED` quá 30 phút → `STALE` (vẫn đối soát: tìm tx qua event, hoặc nonce của ví đã bị tx khác dùng thì `FAILED`); `CONFIRMING` mất receipt (reorg) → `SUBMITTED`; tx không khớp hay revert → `FAILED`. `PREPARED` gộp luôn bước "đang chờ ví".
 

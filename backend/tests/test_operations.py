@@ -98,7 +98,9 @@ class Env:
 
 @pytest.fixture
 def env(tester, settings):
-    e = Env(tester, settings.model_copy(update={"confirmations": 1}))
+    # Các test ở đây kiểm vòng đời operation với CID do client gửi; publish lấy CID từ gói bằng chứng
+    # (bắt buộc trên chain thật) được kiểm riêng ở test_publish_evidence.py
+    e = Env(tester, settings.model_copy(update={"confirmations": 1, "evidence_bundle_required": False}))
     yield e
     e.close()
 
@@ -422,7 +424,7 @@ def test_stale_nonce_used_by_other_tx_fails(env, clock):
 
 
 def test_confirmations_and_reorg(tester, settings):
-    env = Env(tester, settings.model_copy(update={"confirmations": 3}))
+    env = Env(tester, settings.model_copy(update={"confirmations": 3, "evidence_bundle_required": False}))
     try:
         et = tester.w3.provider.ethereum_tester
         c = env.login(env.pub)

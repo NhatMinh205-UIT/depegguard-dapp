@@ -9,6 +9,7 @@ Không có tiến trình nền (§B.1.7): trạng thái được cập nhật m�
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -26,12 +27,15 @@ from depegguard.domain.constants import (
 )
 from depegguard.domain.samples import load_samples
 from depegguard.infra import artifacts
+from depegguard.infra import ipfs as ipfs_mod
 from depegguard.infra.chain import Chain, ChainUnavailable, ContractRevert
 from depegguard.services import alerts as alert_svc
 from depegguard.services import certificates as cert_svc
+from depegguard.services import evidence as ev_svc
+from depegguard.services import evidence_bundles as bundle_svc
 from depegguard.store import audit
 from depegguard.store.db import utcnow
-from depegguard.store.models import AuthSession, Operation
+from depegguard.store.models import AuthSession, EvidenceBundle, Operation
 
 TERMINAL = ("SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED")
 IN_FLIGHT = ("SUBMITTED", "CONFIRMING", "STALE")   # đã có tx hash: không dựng thêm cho cùng nghiệp vụ (§E.4)
@@ -45,8 +49,6 @@ MANAGED_ROLES = {
 ROLE_NAMES = {PUBLISHER_ROLE: "PUBLISHER_ROLE", VERIFIER_ROLE: "VERIFIER_ROLE", MINTER_ROLE: "MINTER_ROLE",
               ADMIN_ROLE: "DEFAULT_ADMIN_ROLE"}
 _TX_HASH = re.compile(r"^0x[0-9a-fA-F]{64}$")
-_CIDV0 = re.compile(r"^Qm[1-9A-HJ-NP-Za-km-z]{44}$")
-_CIDV1 = re.compile(r"^b[a-z2-7]{50,}$")
 
 
 class OperationError(Exception):
@@ -75,6 +77,7 @@ class Context:
     sender: str                 # = session.address = expected_from
     pinner: Optional[Callable[[dict], str]] = None
     db: Optional[Session] = None
+    ipfs: Optional[Callable[[], Any]] = None   # trả IpfsClient khi cần (tải manifest, EV1); lười để local không phải cấu hình
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -136,12 +139,70 @@ def expected_outcome(direction: str, realized_bps: int) -> str:
 
 
 def _check_cid(cid: str, chain_id: int) -> None:
-    """RB10 phía app; EV1 phần định dạng (trên mạng thật phải là CID IPFS, không phải CID giả dry-run).
-    Kiểm "tải được manifest" thuộc phần bằng chứng của T4 (evidence_bundle), chưa có."""
+    """RB10 phía app; EV1 phần định dạng: ngoài chain dev phải là CIDv0/CIDv1 thật, không phải CID giả dry-run.
+    Dùng chung quy tắc với infra/ipfs (một nơi định nghĩa CID hợp lệ)."""
     if not cid or len(cid) > 100:
         raise OperationError(400, "evidenceCid phải có 1–100 ký tự (RB10)")
-    if chain_id != LOCAL_CHAIN_ID and (cid.startswith("dryrun-") or not (_CIDV0.match(cid) or _CIDV1.match(cid))):
-        raise OperationError(400, "evidenceCid phải là CID IPFS thật (CIDv0 Qm… hoặc CIDv1 b…), không dùng CID dry-run (EV1)")
+    if chain_id not in ipfs_mod.DEV_CHAIN_IDS:
+        try:
+            ipfs_mod.check_cid(cid, chain_id)
+        except ipfs_mod.IpfsError as e:
+            raise OperationError(400, "evidenceCid phải là CID IPFS thật (CIDv0 Qm… hoặc CIDv1 b…), "
+                                      "không dùng CID dry-run (EV1)") from e
+
+
+def _row_as_alert(row: dict) -> dict:
+    """Dòng alerts.json theo đúng dạng getAlert đọc ra (để so manifest, EV3)."""
+    return {"coin": row["coin"], "predTs": int(row["predTs"]), "horizonH": int(row["horizonH"]),
+            "dir": str(row["dir"]).capitalize(), "scoreE9": int(row["scoreE9"]), "thetaE9": int(row["thetaE9"]),
+            "devSignedBps": int(row["devSignedBps"])}
+
+
+def _check_manifest(ctx: Context, row: dict, cid: str) -> None:
+    """EV1 phần "tải được": tải manifest theo CID TRƯỚC khi dựng publish, và manifest phải đúng dòng này (EV3).
+    Không tải được thì không cho ghi lên chuỗi một CID không ai mở được."""
+    if ctx.ipfs is None:
+        raise OperationError(503, "Chưa cấu hình IPFS nên không kiểm được manifest (EV1)")
+    client = ctx.ipfs()   # chưa cấu hình Pinata trên mạng thật -> IpfsError -> 503 (main.py)
+    try:
+        manifest = json.loads(client.fetch(cid))
+    except ipfs_mod.IpfsError as e:
+        raise OperationError(502, "Không tải được manifest của gói bằng chứng qua IPFS (EV1)") from e
+    except ValueError as e:
+        raise OperationError(422, "Manifest của gói bằng chứng không phải JSON hợp lệ") from e
+    if not isinstance(manifest, dict) or manifest.get("localId") != row["localId"]:
+        raise OperationError(409, "Manifest của gói bằng chứng không thuộc dòng mẫu này (EV3)")
+    try:
+        ev_svc.check_manifest_matches_alert(manifest, _row_as_alert(row))
+    except ev_svc.EvidenceError as e:
+        raise OperationError(409, f"{e} (EV3)") from e
+
+
+def _publish_cid(ctx: Context, row: dict, client_cid: Optional[str]) -> tuple[str, Optional[EvidenceBundle]]:
+    """CID cho publishAlert (§F.3 bước 2): lấy từ gói bằng chứng đã ghim của (localId, chain, registry).
+
+    Có gói: dùng manifest_cid của gói (client gửi CID khác -> 409), kiểm tải được + khớp dòng (EV1, EV3).
+    Không có gói: nơi bắt buộc gói (mặc định mọi chain trừ 31337) -> 409; chain dev nhận CID client gửi."""
+    bundle = None
+    if ctx.db is not None:
+        b = bundle_svc.get_bundle(ctx.db, ctx.settings.chain_id, ctx.chain.registry_address, row["localId"])
+        if b is not None and b.status in ("PINNED", "PUBLISHED") and b.manifest_cid:
+            bundle = b
+    if bundle is not None:
+        cid = bundle.manifest_cid
+        if client_cid and client_cid != cid:
+            raise OperationError(409, "evidenceCid khác CID gói bằng chứng đã ghim cho dòng này; bỏ trống để "
+                                      "backend tự lấy", evidenceCid=cid, bundleId=bundle.id)
+        _check_cid(cid, ctx.settings.chain_id)
+        _check_manifest(ctx, row, cid)
+        return cid, bundle
+    if ctx.settings.require_evidence_bundle:
+        raise OperationError(409, f"Dòng localId={row['localId']} chưa có gói bằng chứng: tạo bằng "
+                                  "POST /api/evidence/bundles trước (§F.3)", localId=row["localId"])
+    if not client_cid:
+        raise OperationError(400, "Thiếu evidenceCid (chưa có gói bằng chứng cho dòng này)")
+    _check_cid(client_cid, ctx.settings.chain_id)
+    return client_cid, None
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -154,17 +215,17 @@ def _build_publish(ctx: Context, req: dict) -> Built:
     row = rows.get(req["localId"])
     if row is None:
         raise OperationError(404, f"Không có dòng localId={req['localId']} trong alerts.json")
-    cid = req["evidenceCid"].strip()
-    _check_cid(cid, ctx.settings.chain_id)
     direction = row["dir"].capitalize()
     existing = _find_alert_id(ctx.chain, row["coin"], row["predTs"], row["horizonH"], direction)
     if existing is not None:
         raise OperationError(409, f"Cảnh báo này đã công bố: #{existing} (RB5)", alertId=existing)
+    cid, bundle = _publish_cid(ctx, row, (req.get("evidenceCid") or "").strip() or None)
     args = (row["coin"], int(row["predTs"]), int(row["horizonH"]), DIRECTIONS.index(direction), int(row["scoreE9"]),
             int(row["thetaE9"]), int(row["devSignedBps"]), cid)
     params = {"localId": row["localId"], "coin": row["coin"], "predTs": int(row["predTs"]),
               "horizonH": int(row["horizonH"]), "dir": direction, "scoreE9": int(row["scoreE9"]),
-              "thetaE9": int(row["thetaE9"]), "devSignedBps": int(row["devSignedBps"]), "evidenceCid": cid}
+              "thetaE9": int(row["thetaE9"]), "devSignedBps": int(row["devSignedBps"]), "evidenceCid": cid,
+              "bundleId": bundle.id if bundle is not None else None}
     key = f"publish:{row['coin']}:{row['predTs']}:{row['horizonH']}:{direction}"
     return Built(artifacts.REGISTRY, reg, "publishAlert", args, key, params, preview=dict(params))
 
@@ -290,13 +351,14 @@ BUILDERS: dict[str, Callable[[Context, dict], Built]] = {
 # POST /api/operations
 
 def prepare(db: Session, chain: Chain, settings: Settings, sess: AuthSession, req: dict, *,
-            pinner: Optional[Callable[[dict], str]] = None, now: Optional[datetime] = None) -> tuple[Operation, dict]:
+            pinner: Optional[Callable[[dict], str]] = None, ipfs: Optional[Callable[[], Any]] = None,
+            now: Optional[datetime] = None) -> tuple[Operation, dict]:
     """Kiểm phiên, quyền, hợp lệ, trùng; preflight eth_call từ ví phiên; lưu operation PREPARED. Trả (op, preview)."""
     now = now or utcnow()
     kind = req["kind"]
     if sess.chain_id != settings.chain_id:  # §D.3: phiên gắn (address, chainId)
         raise OperationError(409, f"Phiên ở chain {sess.chain_id}, backend đang ở chain {settings.chain_id}")
-    ctx = Context(chain=chain, settings=settings, sender=sess.address, pinner=pinner, db=db)
+    ctx = Context(chain=chain, settings=settings, sender=sess.address, pinner=pinner, db=db, ipfs=ipfs)
     try:
         built = BUILDERS[kind](ctx, req)
     except OperationError as e:
@@ -547,8 +609,19 @@ def refresh(db: Session, chain: Chain, settings: Settings, op: Operation, now: O
     op.result = result
     op.error = None
     _set(db, op, "SUCCEEDED", now, audit_result="ok")
+    if op.kind == "publish":
+        _mark_bundle_published(db, op, now)
     db.commit()
     return op
+
+
+def _mark_bundle_published(db: Session, op: Operation, now: datetime) -> None:
+    """§F.3 trạng thái sau: gói bằng chứng đã dùng cho publish thành PUBLISHED, gắn alertId."""
+    p = op.params or {}
+    bundle = db.get(EvidenceBundle, p["bundleId"]) if p.get("bundleId") else None
+    if bundle is None or bundle.manifest_cid != p.get("evidenceCid"):
+        return
+    bundle.status, bundle.alert_id, bundle.updated_at = "PUBLISHED", int(op.result["alertId"]), now
 
 
 def _business_events(chain: Chain, op: Operation) -> list[dict]:

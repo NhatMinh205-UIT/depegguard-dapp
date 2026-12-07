@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from depegguard.api.deps import current_session, get_chain, get_db, get_settings, require_csrf, require_json
+from depegguard.api.evidence import get_ipfs
 from depegguard.config import Settings
 from depegguard.infra.chain import Chain
 from depegguard.services import operations as svc
@@ -31,8 +32,10 @@ class _In(BaseModel):
 class PublishIn(_In):
     kind: Literal["publish"]
     localId: int = Field(ge=0, description="Dòng trong sample_data/alerts.json")
-    evidenceCid: str = Field(min_length=1, max_length=100,
-                             description="CID manifest bằng chứng. Tạm nhận từ client tới khi có evidence_bundle (T4)")
+    evidenceCid: Optional[str] = Field(
+        default=None, min_length=1, max_length=100,
+        description="Bỏ trống: backend lấy CID manifest từ gói bằng chứng đã ghim (POST /api/evidence/bundles). "
+                    "Gửi kèm thì phải trùng CID của gói. Chỉ chain dev (31337) mới nhận CID khi chưa có gói")
 
 
 class AttestIn(_In):
@@ -121,8 +124,11 @@ def _out(op: Operation, chain: Chain, settings: Settings) -> OperationOut:
 ERRORS = {400: {"description": "Không hợp lệ hoặc contract sẽ từ chối (preflight), kèm `reason`"},
           401: {"description": "Chưa đăng nhập"}, 403: {"description": "Thiếu role / CSRF / Origin"},
           404: {"description": "Không có (hoặc không phải của ví này)"},
-          409: {"description": "Trùng nghiệp vụ, đã có kết quả, hoặc sai trạng thái"},
-          503: {"description": "RPC lỗi (fail-closed) hoặc chưa có IPFS cho tokenURI"}}
+          409: {"description": "Trùng nghiệp vụ, đã có kết quả, sai trạng thái; publish: chưa có gói bằng chứng, "
+                                "CID khác CID của gói, hoặc manifest không khớp dòng mẫu (EV3)"},
+          422: {"description": "Manifest gói bằng chứng không phải JSON"},
+          502: {"description": "Không tải được manifest gói bằng chứng qua IPFS (EV1)"},
+          503: {"description": "RPC lỗi (fail-closed) hoặc chưa cấu hình IPFS (tokenURI, kiểm manifest)"}}
 
 
 @router.post("", response_model=PreparedOut, response_model_by_alias=True, responses=ERRORS,
@@ -131,7 +137,8 @@ def post_operation(body: OperationIn, request: Request, sess: AuthSession = Depe
                    db: Session = Depends(get_db), chain: Chain = Depends(get_chain),
                    settings: Settings = Depends(get_settings)) -> PreparedOut:
     pinner = getattr(request.app.state, "metadata_pinner", None)
-    op, preview = svc.prepare(db, chain, settings, sess, body.model_dump(), pinner=pinner)
+    op, preview = svc.prepare(db, chain, settings, sess, body.model_dump(), pinner=pinner,
+                              ipfs=lambda: get_ipfs(request, settings))
     return PreparedOut(opId=op.id, kind=op.kind, status=op.status, to=op.expected_to, data=op.expected_data,
                        value=op.expected_value, chainId=op.chain_id, from_=op.session_address,
                        expiresAt=op.expires_at, preview=preview)

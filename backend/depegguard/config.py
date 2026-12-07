@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     confirmations: Optional[int] = None
     operation_ttl_s: int = 15 * 60            # PREPARED quá 15 phút chưa có txHash -> EXPIRED
     operation_stale_s: int = 30 * 60          # SUBMITTED quá 30 phút chưa vào block -> STALE (vẫn đối soát tiếp)
+    # Publish phải lấy CID từ gói bằng chứng đã ghim (§F.3 bước 2). Trống: bắt buộc trên mọi chain trừ Hardhat 31337.
+    # Chỉ đặt false cho test vòng đời operation; trên Sepolia để trống.
+    evidence_bundle_required: Optional[bool] = None
 
     repo_root: Path = REPO_ROOT
     # Bản build của frontend (cd frontend && npm run build). Có thì backend phục vụ luôn ở "/" (cùng origin, §D.3)
@@ -73,6 +76,12 @@ class Settings(BaseSettings):
         if self.confirmations is not None:
             return max(1, self.confirmations)
         return 1 if self.chain_id == 31337 else 3
+
+    @property
+    def require_evidence_bundle(self) -> bool:
+        if self.evidence_bundle_required is not None:
+            return self.evidence_bundle_required
+        return self.chain_id != 31337
 
     @property
     def cookie_secure(self) -> bool:
