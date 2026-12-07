@@ -26,6 +26,17 @@ def sample_index(repo_root) -> dict[tuple, dict]:
     return {_sample_key(r["coin"], r["predTs"], r["horizonH"], r["dir"]): r for r in load_samples(repo_root)["alerts"]}
 
 
+ZERO32 = b"\x00" * 32
+
+
+def read_provenance(chain: Chain) -> Optional[dict]:
+    """Provenance neo on-chain bằng setProvenance (PROV2), dạng hex không 0x. None nếu Registry chưa neo."""
+    code, xy = chain.call(chain.require_registry().functions.getProvenance)
+    if bytes(code) == ZERO32 and bytes(xy) == ZERO32:
+        return None
+    return {"codeTreeSha256": bytes(code).hex(), "xySha256": bytes(xy).hex()}
+
+
 def read_alert(chain: Chain, alert_id: int, samples: Optional[dict] = None) -> dict:
     reg = chain.require_registry()
     a = dict(zip(_fields(chain), chain.call(reg.functions.getAlert, alert_id)))

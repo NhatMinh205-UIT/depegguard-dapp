@@ -72,6 +72,16 @@ def tester(contract_artifacts):
                            admin=admin, publisher=publisher, verifier=verifier, minter=minter)
 
 
+def set_frozen_provenance(tester) -> None:
+    """Neo provenance như Ignition lúc deploy (setProvenance từ alerts.json -> source). Fixture `tester` KHÔNG tự neo,
+    để test dashboard thấy trạng thái chưa neo; test bằng chứng (EV3 đối chiếu provenance on-chain) gọi hàm này."""
+    from depegguard.domain.samples import load_samples
+
+    src = load_samples(REPO)["source"]
+    tester.registry.functions.setProvenance(bytes.fromhex(src["codeTreeSha256"]), bytes.fromhex(src["xySha256"])
+                                            ).transact({"from": tester.admin})
+
+
 @pytest.fixture
 def settings(tmp_path, tester):
     from depegguard.config import Settings

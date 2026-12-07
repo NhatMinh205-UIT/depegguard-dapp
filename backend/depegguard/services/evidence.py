@@ -15,7 +15,7 @@ from typing import Mapping, Optional
 
 from depegguard.infra import crypto
 from depegguard.infra.ipfs import IpfsClient, IpfsError
-from depegguard.infra.vault import Vault
+from depegguard.infra.vault import Vault, VaultError
 
 SCHEMA_VERSION = 2
 MIME = {".pdf": "application/pdf", ".png": "image/png", ".json": "application/json"}
@@ -164,7 +164,7 @@ def verify_and_decrypt(manifest: Mapping, name: str, enc_blob: bytes, vault: Vau
         plain = vault.decrypt_file(enc_blob, manifest["wrappedKeys"])
     except crypto.DecryptionError as e:
         raise EvidenceError("Giải mã thất bại (tag GCM sai)", 422) from e
-    except Exception as e:  # VaultError: không có keyId khả dụng
+    except VaultError as e:  # không có keyId khả dụng; lỗi khác (lỗi lập trình) để lộ nguyên nhân, không che thành 500 này
         raise EvidenceError("Vault không có khoá cho gói này", 500) from e
     if crypto.sha256_hex(plain) != entry["sha256Plain"]:
         raise EvidenceError("sha256Plain không khớp sau giải mã", 422)

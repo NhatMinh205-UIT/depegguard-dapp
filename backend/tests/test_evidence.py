@@ -129,6 +129,18 @@ def test_vault_la_khong_co_keyid_500(repo, keys, tmp_path):
     assert e.value.status == 500
 
 
+def test_loi_khac_vault_error_khong_bi_che_thanh_500(repo, keys, tmp_path):
+    """B4: chỉ VaultError mới thành 'vault không có khoá' (500); lỗi lập trình lộ nguyên nhân thật."""
+    out, ipfs = _build(repo, keys, tmp_path)
+
+    class Hong:
+        def decrypt_file(self, *_):
+            raise RuntimeError("lỗi lập trình")
+
+    with pytest.raises(RuntimeError):
+        ev.verify_and_decrypt(out["manifest"], "audit_report.pdf", ipfs.fetch(out["manifest"]["files"][0]["cid"]), Hong())
+
+
 def _new_vault(tmp_path):
     d = tmp_path / "other"; vlt.generate_key(d, PW); return d
 

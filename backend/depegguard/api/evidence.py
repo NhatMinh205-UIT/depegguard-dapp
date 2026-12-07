@@ -76,7 +76,10 @@ def _load_manifest(alert: dict, chain: Chain, ipfs: IpfsClient) -> dict:
         raise ev.EvidenceError("Gateway IPFS lỗi", 502)
     except ValueError as e:
         raise ev.EvidenceError("Manifest không phải JSON", 422) from e
-    ev.check_manifest_matches_alert(manifest, alert)     # EV3 -> 409 nếu lệch
+    prov = alerts_service.read_provenance(chain)
+    if prov is None:                                     # không có gì on-chain để đối chiếu: không xác nhận (fail-closed)
+        raise ev.EvidenceError("Registry chưa neo provenance (setProvenance) nên không đối chiếu được manifest (EV3)", 409)
+    ev.check_manifest_matches_alert(manifest, alert, prov)   # EV3: trường cảnh báo + provenance on-chain, lệch -> 409
     return manifest
 
 

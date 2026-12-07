@@ -100,7 +100,7 @@ scripts/             e2e_operations_local.py (chạy hết vòng operation trên
 | Endpoint | Bảo vệ | Làm gì |
 |---|---|---|
 | `POST /api/evidence/bundles` `{localId}` | Phiên + CSRF + Origin, PUBLISHER (Registry) | Mã hoá PDF (+ PNG SHAP) bằng AES-256-GCM, bọc khoá AES bằng RSA-OAEP cho vault + recovery, ghim từng `.enc` và manifest v2 lên IPFS, lưu bảng `evidence_bundle`. Chạy lại trả đúng gói cũ (CID không đổi) |
-| `GET /api/alerts/{id}/evidence` | Công khai | Manifest (không có bản rõ), đã đối chiếu với cảnh báo on-chain (EV3, lệch thì 409) |
+| `GET /api/alerts/{id}/evidence` | Công khai | Manifest (không có bản rõ), đã đối chiếu với cảnh báo on-chain **và provenance on-chain** (`getProvenance()`) (EV3, lệch thì 409; Registry chưa neo provenance cũng 409) |
 | `GET /api/alerts/{id}/evidence/files/{name}` | Phiên, **VERIFIER** (Registry, `hasRole` mỗi lần gọi) | Tải `.enc` → kiểm `sha256Enc` → mở khoá bằng vault → giải mã (kiểm tag GCM) → kiểm `sha256Plain` → trả tệp, `Cache-Control: no-store`. Mọi lần đọc ghi `audit_log`; ví khác 403 |
 
 **Thứ tự công bố trên Sepolia:** `POST /api/evidence/bundles {localId}` → `POST /api/operations {kind: publish, localId}` (không gửi CID, backend tự lấy từ gói và kiểm manifest tải được) → ví ký → submit. Tx thành công thì gói chuyển `PUBLISHED`.
@@ -147,7 +147,7 @@ Backend dựng calldata từ ABI đóng băng với tham số **do backend xác 
 
 | `kind` | Trường | Quyền cần | Backend tự xác định |
 |---|---|---|---|
-| `publish` | `localId`, `evidenceCid` (**bỏ trống**) | PUBLISHER (Registry) | Mọi tham số cảnh báo lấy từ dòng `alerts.json`. CID lấy từ **gói bằng chứng** của `(localId, chain, registry)`: gọi `POST /api/evidence/bundles {localId}` trước. Backend tải manifest qua IPFS và so với dòng mẫu trước khi dựng tx (EV1, EV3). Gửi `evidenceCid` khác CID của gói thì 409. Chưa có gói: 409 (chain 31337 thì nhận CID client gửi, để thử nhanh). Tx thành công thì gói chuyển `PUBLISHED`, gắn `alertId` |
+| `publish` | `localId`, `evidenceCid` (**bỏ trống**) | PUBLISHER (Registry) | Mọi tham số cảnh báo lấy từ dòng `alerts.json`. CID lấy từ **gói bằng chứng** của `(localId, chain, registry)`: gọi `POST /api/evidence/bundles {localId}` trước. Backend tải manifest qua IPFS và so với dòng mẫu + provenance on-chain trước khi dựng tx (EV1, EV3). Gửi `evidenceCid` khác CID của gói thì 409. Chưa có gói: 409 (chain 31337 thì nhận CID client gửi, để thử nhanh). Tx thành công thì gói chuyển `PUBLISHED`, gắn `alertId` |
 | `attest` | `alertId` | VERIFIER (Registry) | `realizedDevBps` từ dòng `alerts.json` khớp `(coin, predTs, horizonH, dir)` (DATA1); `preview.expectedOutcome` |
 | `mint` | `alertId` | MINTER (Certificate) | `to` = publisher (NC8); metadata ERC-721 (EV6, `attestTx` đọc từ event); `tokenURI` = `ipfs://<CID>`: có `DG_PINATA_JWT` thì backend ghim metadata lên Pinata (`app.state.metadata_pinner`, dùng chung IpfsClient với gói bằng chứng). Không có JWT: chain 31337 dùng data URI, mạng khác 503. Pinata lỗi: 502, không tạo operation. Mint bị huỷ rồi làm lại thì dùng lại `tokenURI` cũ, không ghim lại |
 | `transfer` | `tokenId`, `to` | Chủ NFT | `from` = ví phiên; `safeTransferFrom(address,address,uint256)` |

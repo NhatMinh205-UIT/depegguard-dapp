@@ -19,6 +19,7 @@ from depegguard.infra import vault as vlt
 from depegguard.infra.ipfs import IpfsClient
 from depegguard.infra.vault import Vault
 from depegguard.store.models import AuditLog
+from tests.conftest import set_frozen_provenance
 
 REPO = Path(__file__).resolve().parents[2]
 PW = "mat-khau-test"
@@ -48,6 +49,7 @@ def env(client, settings, tester, tmp_path, key_dirs, monkeypatch):
         (repo / "sample_data" / "shap").mkdir()
         (repo / "sample_data" / "shap" / Path(str(row["shapFigure"])).name).write_bytes(PNG)
 
+    set_frozen_provenance(tester)                  # như Ignition: Registry đã neo provenance (EV3 đối chiếu)
     vault_dir, rec_pub = key_dirs
     settings.repo_root = repo
     settings.recovery_pub_path = rec_pub
@@ -182,6 +184,33 @@ def test_manifest_lech_voi_on_chain_409(client, env, tester, publish):
     manifest["scoreE9"] += 1                                       # manifest nói khác cảnh báo trên chuỗi
     alert_id = publish(env.local_id, env.ipfs.pin_json(manifest))
     assert client.get(f"/api/alerts/{alert_id}/evidence").status_code == 409
+
+
+def test_manifest_lech_provenance_on_chain_409(client, env, tester, publish):
+    """EV3 phần provenance: manifest ghi provenance khác bản neo on-chain -> 409, VERIFIER cũng không được giải mã."""
+    bundle = _make_bundle(client, env, tester)
+    manifest = __import__("json").loads(env.ipfs.fetch(bundle["manifestCid"]))
+    manifest["provenance"]["xySha256"] = "00" * 32
+    alert_id = publish(env.local_id, env.ipfs.pin_json(manifest))
+    r = client.get(f"/api/alerts/{alert_id}/evidence")
+    assert r.status_code == 409 and "provenance" in r.json()["detail"]
+    env.login(tester.verifier)
+    assert client.get(f"/api/alerts/{alert_id}/evidence/files/audit_report.pdf").status_code == 409
+    assert [a.result for a in _audit(client, "evidence.read")] == ["mismatch"]
+
+
+def test_registry_chua_neo_provenance_409(client, settings, tester, publish, tmp_path, monkeypatch):
+    """Registry chưa setProvenance: không có gì để đối chiếu, không xác nhận manifest (fail-closed)."""
+    monkeypatch.setattr(ipfs_mod, "DEV_CHAIN_IDS", (31337, tester.chain.chain_id))
+    ipfs = IpfsClient(dry_dir=tmp_path / "ipfs", chain_id=None)
+    client.app.state.ipfs = ipfs
+    row = load_samples(REPO)["alerts"][0]
+    manifest = {"localId": row["localId"], "coin": row["coin"], "predTs": row["predTs"], "horizonH": row["horizonH"],
+                "dir": row["dir"].capitalize(), "scoreE9": row["scoreE9"], "thetaE9": row["thetaE9"],
+                "devSignedBps": row["devSignedBps"], "provenance": {}, "files": []}
+    alert_id = publish(row["localId"], ipfs.pin_json(manifest))
+    r = client.get(f"/api/alerts/{alert_id}/evidence")
+    assert r.status_code == 409 and "chưa neo provenance" in r.json()["detail"]
 
 
 def test_canh_bao_khong_ton_tai_404(client, env):

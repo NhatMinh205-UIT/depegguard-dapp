@@ -95,3 +95,15 @@ def test_audit_record(settings):
         db.commit()
         assert db.query(AuditLog).one().action == "test"
     engine.dispose()
+
+
+def test_require_role_ten_sai_bao_ngay():
+    """B4: tên role / contract sai là lỗi lập trình, báo lúc khai báo route chứ không đợi request."""
+    import pytest as _pytest
+
+    from depegguard.api.deps import require_role
+    assert callable(require_role("VERIFIER_ROLE")) and callable(require_role("MINTER_ROLE", "certificate"))
+    for bad in (("MINTER_ROLE", "registry"), ("PUBLISHER_ROLE", "certificate"), ("VERIFIER", "registry"),
+                ("VERIFIER_ROLE", "khac")):
+        with _pytest.raises(ValueError):
+            require_role(*bad)

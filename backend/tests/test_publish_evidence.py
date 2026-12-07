@@ -16,6 +16,7 @@ from depegguard.infra.ipfs import IpfsClient
 from depegguard.infra.vault import Vault
 from depegguard.store.db import make_engine, make_sessionmaker
 from depegguard.store.models import EvidenceBundle
+from tests.conftest import set_frozen_provenance
 from tests.test_operations import CID, CONFIRMED_ROW, SAMPLES, Env, prepare
 
 REPO = Path(__file__).resolve().parents[2]
@@ -33,6 +34,7 @@ def key_dirs(tmp_path_factory):
 
 @pytest.fixture
 def env(tester, settings, tmp_path, key_dirs, monkeypatch):
+    set_frozen_provenance(tester)                  # như Ignition: Registry đã neo provenance (EV3)
     repo = tmp_path / "repo"                       # bản sao sample_data: gói ghi build/ vào repo tạm, không vào repo thật
     shutil.copytree(REPO / "sample_data", repo / "sample_data")
     vault_dir, rec_pub = key_dirs
@@ -115,14 +117,50 @@ def test_manifest_khong_khop_dong_409(env, field, value):
     b = _bundle(env, c, CONFIRMED_ROW)
     manifest = json.loads(env.ipfs.fetch(b["manifestCid"]))
     manifest[field] = value                                                 # manifest của dòng khác / bị sửa
+    _repin_manifest(env, b["bundleId"], manifest)
+    r = prepare(c, kind="publish", localId=CONFIRMED_ROW)
+    assert r.status_code == 409 and "EV3" in r.json()["detail"]
+
+
+def _repin_manifest(env, bundle_id: int, manifest: dict) -> None:
+    """Thay manifest của gói bằng bản đã sửa (giả lập gói ghim sai)."""
     bad = env.ipfs.pin_json(manifest)
     eng = make_engine(env.settings.database_url)
     with make_sessionmaker(eng)() as db:
-        db.get(EvidenceBundle, b["bundleId"]).manifest_cid = bad
+        db.get(EvidenceBundle, bundle_id).manifest_cid = bad
         db.commit()
     eng.dispose()
+
+
+def test_manifest_lech_provenance_on_chain_409(env):
+    """B4: trước khi publish, provenance trong manifest phải khớp bản neo on-chain (EV3)."""
+    c = env.login(env.pub)
+    b = _bundle(env, c, CONFIRMED_ROW)
+    manifest = json.loads(env.ipfs.fetch(b["manifestCid"]))
+    manifest["provenance"]["codeTreeSha256"] = "11" * 32
+    _repin_manifest(env, b["bundleId"], manifest)
     r = prepare(c, kind="publish", localId=CONFIRMED_ROW)
-    assert r.status_code == 409 and "EV3" in r.json()["detail"]
+    assert r.status_code == 409 and "provenance" in r.json()["detail"]
+
+
+def test_registry_chua_neo_provenance_khong_publish_409(tester, settings, tmp_path, key_dirs, monkeypatch):
+    """Registry chưa setProvenance (deploy thiếu bước): không dựng publish vì không đối chiếu được EV3."""
+    repo = tmp_path / "repo"
+    shutil.copytree(REPO / "sample_data", repo / "sample_data")
+    vault_dir, rec_pub = key_dirs
+    s = settings.model_copy(update={"confirmations": 1, "repo_root": repo, "recovery_pub_path": rec_pub,
+                                    "vault_key_passphrase": PW})
+    monkeypatch.setattr(ipfs_mod, "DEV_CHAIN_IDS", (31337, tester.chain.chain_id))
+    e = Env(tester, s)
+    try:
+        e.app.state.ipfs = IpfsClient(dry_dir=tmp_path / "ipfs", chain_id=tester.chain.chain_id)
+        e.app.state.vault = Vault(vault_dir, PW)
+        c = e.login(e.pub)
+        _bundle(e, c, CONFIRMED_ROW)
+        r = prepare(c, kind="publish", localId=CONFIRMED_ROW)
+        assert r.status_code == 409 and "chưa neo provenance" in r.json()["detail"]
+    finally:
+        e.close()
 
 
 def test_co_goi_nhung_chua_cau_hinh_ipfs_503(env, monkeypatch):

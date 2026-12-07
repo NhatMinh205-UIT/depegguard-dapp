@@ -5,18 +5,12 @@ from depegguard.domain.constants import COINS, OUTCOMES
 from depegguard.domain.samples import load_samples
 from depegguard.domain.transparency import TRANSPARENCY
 from depegguard.infra.chain import Chain
-from depegguard.services.alerts import list_alerts, utc_iso
-
-ZERO32 = b"\x00" * 32
-
+from depegguard.services.alerts import list_alerts, read_provenance, utc_iso
 
 def summary(chain: Chain) -> dict:
-    reg = chain.require_registry()
     alerts = list_alerts(chain)
     totals = {o: sum(a["outcome"] == o for a in alerts) for o in OUTCOMES}
-    code, xy = chain.call(reg.functions.getProvenance)
-    on_chain = None if (bytes(code) == ZERO32 and bytes(xy) == ZERO32) else {
-        "codeTreeSha256": bytes(code).hex(), "xySha256": bytes(xy).hex()}
+    on_chain = read_provenance(chain)
     sample = load_samples(chain.repo_root)
     src = sample["source"]
     frozen = {"codeTreeSha256": src["codeTreeSha256"], "xySha256": src["xySha256"], "freezeTag": src["freezeTag"],

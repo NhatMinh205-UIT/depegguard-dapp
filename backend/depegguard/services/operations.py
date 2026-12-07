@@ -172,8 +172,11 @@ def _check_manifest(ctx: Context, row: dict, cid: str) -> None:
         raise OperationError(422, "Manifest của gói bằng chứng không phải JSON hợp lệ") from e
     if not isinstance(manifest, dict) or manifest.get("localId") != row["localId"]:
         raise OperationError(409, "Manifest của gói bằng chứng không thuộc dòng mẫu này (EV3)")
+    prov = alert_svc.read_provenance(ctx.chain)
+    if prov is None:
+        raise OperationError(409, "Registry chưa neo provenance (setProvenance) nên không đối chiếu được manifest (EV3)")
     try:
-        ev_svc.check_manifest_matches_alert(manifest, _row_as_alert(row))
+        ev_svc.check_manifest_matches_alert(manifest, _row_as_alert(row), prov)
     except ev_svc.EvidenceError as e:
         raise OperationError(409, f"{e} (EV3)") from e
 
