@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     # Bản build của frontend (cd frontend && npm run build). Có thì backend phục vụ luôn ở "/" (cùng origin, §D.3)
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
 
+    # Khoá riêng của backend, dùng để mã hoá gói mới (§G.2). Nếu có recovery_pub_path thì khoá này chỉ dùng cho gói mới;
+    vault_dir: Path = REPO_ROOT / "secrets" / "vault"
+    vault_key_passphrase: Optional[str] = None
+    recovery_pub_path: Optional[Path] = None
+    pinata_jwt: Optional[str] = None
+    pinata_gateway: str = "https://gateway.pinata.cloud/ipfs/"
+    fallback_gateways: list[str] = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/"]
+
     @property
     def allowed_origins(self) -> list[str]:
         return [self.app_origin.rstrip("/"), *(o.rstrip("/") for o in self.extra_origins)]
