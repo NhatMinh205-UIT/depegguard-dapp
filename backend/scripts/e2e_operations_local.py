@@ -13,6 +13,7 @@ vì chưa có IPFS) -> transfer NFT -> cấp rồi thu hồi VERIFIER -> gửi t
 """
 from __future__ import annotations
 
+import atexit
 import sys
 import tempfile
 from pathlib import Path
@@ -50,6 +51,7 @@ def main() -> int:
                         frontend_dist=tmp / "khong-co-dist")
     migrate.upgrade(settings.database_url)
     app = create_app(settings)
+    atexit.register(app.state.engine.dispose)  # TestClient không chạy lifespan nên tự đóng kết nối SQLite khi thoát
 
     def login(addr: str) -> TestClient:
         c = TestClient(app)

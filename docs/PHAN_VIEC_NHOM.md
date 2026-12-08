@@ -1,6 +1,6 @@
 # Việc của từng người — DepegGuard DApp
 
-**Cập nhật:** 07/12/2026, Minh (T1, nhóm trưởng). **Đọc tệp này trước khi pull code mới.**
+**Cập nhật:** 08/12/2026, Minh (T1, nhóm trưởng). **Đọc tệp này trước khi pull code mới.**
 Tệp này chỉ trả lời "tôi làm gì tiếp". Lý do thiết kế ở `docs/KE_HOACH_CHOT_2026-11-14.md` (gọi tắt "bản kế hoạch").
 
 ---
@@ -20,9 +20,9 @@ Tệp này chỉ trả lời "tôi làm gì tiếp". Lý do thiết kế ở `do
 - **Phần còn thiếu để chạy E2E (07/12 Minh nhận làm thay để gỡ đường găng, kế hoạch "BG"):** ~~lệnh sinh khoá vault + hướng dẫn cấu hình (B1)~~ (**xong 07/12**: `backend/scripts/vault_keys.py`, mẫu `backend/.env.example`, hướng dẫn ở `backend/README.md` mục "Gói bằng chứng, vault, IPFS"), ~~ghim metadata NFT lên IPFS (B2)~~ (**xong 07/12**: mint trên Sepolia có `tokenURI = ipfs://…` khi máy demo có JWT Pinata), ~~đối chiếu provenance on-chain (B4)~~ (**xong 07/12**: manifest lệch provenance neo trên Registry thì 409, cả khi xem lẫn khi công bố), ~~giao diện công bố không cần CID + nút mở bằng chứng cho VERIFIER (B5)~~ (**xong 08/12**: hộp thoại công bố tự đóng gói bằng chứng rồi mới dựng tx, chi tiết cảnh báo có mục Bằng chứng; **Kiên duyệt**, việc 6b), ~~diễn tập trọn luồng (B6)~~ (**xong 08/12**: `backend/scripts/e2e_evidence_local.py` đạt 35/35 chạy khô và 37/37 ghim thật Pinata; máy demo của Minh qua `backend/scripts/check_evidence.py --network sepolia` 24/24: Pinata, gateway riêng, vault + recovery, đúng contract, provenance, role đúng K3, 4 ví đủ ETH). Nhánh `t3-playwright-windows` của Kiên (Playwright chạy trên Windows) đã gộp 08/12. Đức và Kiên **không sửa** các tệp này trong lúc Minh làm để tránh xung đột.
 - **Việc ngay bây giờ:**
   - **Đức:** phần code đã xong (ví đã có 0,05 ETH). Chuyển sang **báo cáo mục 3** và **chủ trì mục 5** (mục 4.3).
-  - **Kiên:** thử frontend trên Sepolia bằng MetaMask thật (mục 4.2).
+  - **Kiên:** **duyệt B5** (việc 6b: kéo `t1-hardhat`, `npm run e2e`), thử frontend trên Sepolia bằng MetaMask thật (mục 4.2).
   - **Bảo:** hoàn thiện báo cáo mục 4; ảnh bằng chứng Sepolia làm sau khi có NFT thật (mục 4.4).
-  - **Minh:** làm nốt phần bằng chứng (B1–B6), rồi mở buổi kiểm thử E2E Sepolia (mục 4.1, 4.5).
+  - **Minh:** phần bằng chứng (B0–B7) **xong 08/12**, máy demo đã sẵn sàng (`check_evidence.py --network sepolia` 24/24). Tiếp: chuẩn bị (script E2E-9, mẫu hồ sơ `docs/evidence/`, ví thử không role) rồi mở buổi kiểm thử E2E Sepolia (mục 4.1, 4.5).
 - Chạy local như cũ: `npm run deploy:local`. Gõ tay `ignition deploy` thì **phải** thêm `--parameters ignition/parameters/local.json` (module không còn ví mặc định).
 
 ## 1. Tình hình code
@@ -110,8 +110,8 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 3 | ~~Certificate v2 + test NC1–NC8, Ignition, đóng băng ABI~~ | — | **Xong 29/11** | N3–N7 |
 | 4 | ~~Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3 bản kế hoạch)~~ | — | **Xong 06/12** (`/api/operations`, đủ 7 loại; chạy hết vòng trên Hardhat node). Còn nối với `evidence_bundle` và IPFS khi T4 xong. Xem `backend/README.md` | N6–N10 |
 | 5 | ~~Thu địa chỉ ví 4 người, chốt K3; deploy Sepolia, verify Etherscan~~ | — | **Xong 06/12**: PRE 25/25, deploy 6 giao dịch, kiểm sau deploy 23/23, verify Etherscan 2/2 | N12 |
-| 6 | Nối IPFS (T4) vào API: ~~`publish` lấy CID từ gói bằng chứng~~ (**xong 07/12**: kiểm manifest tải được + khớp dòng mẫu, gói thành `PUBLISHED`); ~~`mint` ghim metadata lên IPFS (B2)~~ (xong 07/12); cùng các phần giao lại từ Đức/Kiên: ~~lệnh khoá vault (B1)~~ (xong 07/12), ~~provenance on-chain (B4)~~ (xong 07/12), ~~giao diện (B5)~~ (xong 08/12), ~~diễn tập (B6)~~ (xong 08/12) | Đang làm | `publish`, `mint` chạy được trên Sepolia; diễn tập trọn luồng trên local đạt | Tuần 3 |
-| 7 | **Kiểm thử E2E trên Sepolia, chạy MỘT lượt đủ 11 kịch bản §J.4 bản kế hoạch** (xem mục 4.5 dưới đây), gồm E2E-9 cố ý vi phạm ràng buộc; ghi hồ sơ bằng chứng `docs/evidence/E2E_<ngày>.md` | Ngay khi Đức xong IPFS + RBAC (và việc 6) | Mỗi kịch bản: tx hash, event, mong đợi so với thực tế, ảnh. Đưa link cho Bảo (mục 4.5) và mục 1.5.3 báo cáo | Tuần 3 |
+| 6 | Nối IPFS (T4) vào API: ~~`publish` lấy CID từ gói bằng chứng~~ (**xong 07/12**: kiểm manifest tải được + khớp dòng mẫu, gói thành `PUBLISHED`); ~~`mint` ghim metadata lên IPFS (B2)~~ (xong 07/12); cùng các phần giao lại từ Đức/Kiên: ~~lệnh khoá vault (B1)~~ (xong 07/12), ~~provenance on-chain (B4)~~ (xong 07/12), ~~giao diện (B5)~~ (xong 08/12), ~~diễn tập (B6)~~ (xong 08/12) | **Xong 08/12** | `publish`, `mint` chạy được trên Sepolia (máy demo kiểm 24/24); diễn tập trọn luồng trên local đạt (35/35, Pinata thật 37/37) | Tuần 3 |
+| 7 | **Kiểm thử E2E trên Sepolia, chạy MỘT lượt đủ 11 kịch bản §J.4 bản kế hoạch** (xem mục 4.5 dưới đây), gồm E2E-9 cố ý vi phạm ràng buộc; ghi hồ sơ bằng chứng `docs/evidence/E2E_<ngày>.md` | **Sẵn sàng từ 08/12** (việc 6 xong). Còn: script E2E-9, mẫu hồ sơ, ví thử, chốt lịch | Mỗi kịch bản: tx hash, event, mong đợi so với thực tế, ảnh. Đưa link cho Bảo (mục 4.5) và mục 1.5.3 báo cáo | Tuần 3 |
 | 8 | Báo cáo mục 1 (Registry): **bản thảo đã có** (Minh giữ riêng); còn ảnh mục 1.5.3 lấy từ việc 7 | Sau việc 7 | Gửi Đức gom | Tuần 3 |
 | 9 | Chốt K4 (máy chạy backend demo, người giữ khoá vault); hỏi thầy giới hạn số trang/số slide và "NFT chứng nhận, không marketplace" có được tính tiêu chí 4 không | **Ngay** | Ghi vào mục 8 | — |
 
@@ -124,9 +124,9 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 3 | **Sửa `app/roles.py` theo Certificate v2** (xem danh sách bên dưới) | **Ngay** (Certificate v2 đã xong) | PR vào `t1-hardhat`; `pytest` xanh | N3 |
 | 4 | Đăng nhập SIWE (backend + frontend), phiên, CSRF theo §D.2–D.3 | Sau việc 2 | Đăng nhập bằng MetaMask trên Hardhat node | N3–N5 |
 | 5 | ~~Giao diện thao tác (publish, attest, mint, chuyển NFT, role) qua `/api/operations`; trang NFT; giao dịch của tôi~~ | — | **Xong 06/12** (Playwright 12/12 trên Hardhat node) | N8–N12 |
-| 6 | Thử frontend trên **Sepolia** bằng MetaMask thật: đăng nhập, xem cảnh báo, trang Vai trò hiện đúng 4 ví | **Ngay** | Ghi chỗ vướng. Giao diện mới (B5) đã có 08/12; publish thật trên Sepolia còn chờ khoá vault, Pinata trên máy demo (B0) | Tuần 3 |
+| 6 | Thử frontend trên **Sepolia** bằng MetaMask thật: đăng nhập, xem cảnh báo, trang Vai trò hiện đúng 4 ví | **Ngay** | Ghi chỗ vướng. Giao diện mới (B5) đã có 08/12; máy demo (vault, Pinata) đã sẵn sàng 08/12, publish thật làm trong buổi E2E | Tuần 3 |
 | 6b | **Duyệt giao diện bằng chứng (B5)**, đã gộp vào `t1-hardhat` 08/12: hộp thoại công bố không còn ô CID (tạo gói trước rồi ký), mục Bằng chứng trong chi tiết cảnh báo, nút mở PDF/PNG cho VERIFIER. Tệp: `frontend/src/features/alerts/AlertsPage.tsx`, `features/ops/OpsProvider.tsx` (thêm bước `before`), `tests/ops.spec.ts` (2 test mới), `playwright.config.ts` (vault test) | **Ngay** | Kéo `t1-hardhat`, chạy `npm run e2e` (14 test), góp ý hoặc đồng ý | Tuần 3 |
-| 7 | Lệnh `webServer` trong `frontend/playwright.config.ts` dùng cú pháp Linux (`DG_...=x lệnh`), không chạy trên Windows | Khi rảnh | `npx playwright test` chạy được trên Windows | — |
+| 7 | ~~Lệnh `webServer` trong `frontend/playwright.config.ts` dùng cú pháp Linux, không chạy trên Windows~~ | — | **Xong** (nhánh `t3-playwright-windows`, gộp 07/12) | — |
 | 8 | Báo cáo mục 2 (Web3/DApp), 2–3 trang: 3+ chức năng on-chain, cách dựng và kiểm giao dịch, SIWE; ảnh giao diện | Sau việc 6 | Gửi Đức gom | Tuần 3 |
 
 Việc 1–4 đã xong (gộp 05/12, `8d798ba`).
@@ -158,7 +158,7 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 | 2 | ~~Mẫu **metadata NFT**~~ (xong, gộp 06/12) (JSON ERC-721): `name`, `description`, `attributes` gồm `alertId`, `coin`, `horizonH`, `dir`, `outcome`, `realizedDevBps`, `evidenceCid`, `registry`, `chainId`, `attestTx` (§I.8). Backend sẽ ghim tệp này lên IPFS, `tokenURI` = `ipfs://<CID>` | **Ngay** | Một tệp JSON mẫu cho cảnh báo UST đầu tiên trong `alerts.json` | N8 |
 | 3 | Báo cáo mục 4 (NFT), 2–3 trang (**bản thảo đã gộp 06/12**; còn mục 4.5: địa chỉ contract ở mục 0 và 4 ảnh Sepolia sau khi có NFT thật; Ảnh 4.6: dùng giao dịch revert thật do kịch bản E2E-9 tạo (ví dụ ví không phải MINTER thử cấp NFT, NC1), kèm ảnh giao diện từ chối trước khi gửi): Certificate v2 làm gì, vì sao mint và liên kết trong một giao dịch, các ràng buộc NC1–NC8 (lấy từ §G.2, §H.2 bản kế hoạch) | Sau việc 2 | Theo checklist rubric mục 5 | Tuần 3 |
 
-### 4.5 Kiểm thử E2E trên Sepolia (cả nhóm, MỘT lượt khi Đức xong)
+### 4.5 Kiểm thử E2E trên Sepolia (cả nhóm, MỘT lượt; phần bằng chứng đã sẵn sàng 08/12)
 
 Theo §J.4 bản kế hoạch; đáp ứng rubric 1 "kiểm thử thành công trên testnet", 3 "demo truy xuất", 4 "demo giao dịch". Minh điều phối và ghi hồ sơ; mỗi người tự ký bằng ví của mình.
 
@@ -176,7 +176,7 @@ Theo §J.4 bản kế hoạch; đáp ứng rubric 1 "kiểm thử thành công t
 | E2E-10 | Thu hồi VERIFIER của một ví thử, ví đó mở lại bằng chứng | Minh, ví thử | 403 |
 | E2E-11 | Ví tự xác minh cảnh báo do chính nó công bố (ví thử) | Minh, ví thử | Bị chặn RB9 |
 
-Trước buổi chạy: mỗi ví có Sepolia ETH; mọi người `git pull`; chọn cảnh báo có ảnh SHAP cho E2E-2 (chỉ 5/14 cảnh báo có). Sau buổi chạy: **tập demo thêm 2 lượt** (rubric 2: tối đa 1 lỗi giao dịch khi demo).
+Trước buổi chạy: mỗi ví có Sepolia ETH (4 ví role đã đủ, kiểm 08/12; **ví thử không role** cho E2E-7, 10, 11 cần chọn và nạp ETH); mọi người `git pull`; chọn cảnh báo có ảnh SHAP cho E2E-2 (chỉ 5/14 cảnh báo có). Ngay trước buổi, Minh chạy `python backend/scripts/check_evidence.py --network sepolia` trên máy demo (phải đạt hết). Sau buổi chạy: **tập demo thêm 2 lượt** (rubric 2: tối đa 1 lỗi giao dịch khi demo).
 
 ## 5. Ai chờ ai
 
@@ -188,7 +188,7 @@ Trước buổi chạy: mỗi ví có Sepolia ETH; mọi người `git pull`; ch
 | ~~Kiên, Minh~~ | ~~Mẫu metadata NFT~~ | Bảo | Đã có 06/12 |
 | ~~Đức (gói bằng chứng thật)~~ | ~~PDF Terra/SVB~~ | Bảo | Đã có 06/12 |
 | ~~Minh (deploy Sepolia)~~ | ~~Địa chỉ ví của cả 4 người~~ | Cả nhóm | **Đã deploy 06/12** |
-| Cả nhóm (kiểm thử E2E Sepolia, mục 4.5) | Phần nối bằng chứng B1–B6 (khoá vault, metadata NFT, giao diện, diễn tập) | **Minh** | Chạy một lượt ngay khi Minh báo xong |
+| Cả nhóm (kiểm thử E2E Sepolia, mục 4.5) | Phần nối bằng chứng B1–B6 (khoá vault, metadata NFT, giao diện, diễn tập) | **Minh** | **Đã xong 08/12** (B0–B7). Chờ chốt lịch buổi E2E |
 | Đức (gom báo cáo, slide, video) | Mục 1, 2, 4 và ảnh, link từ buổi E2E | Minh, Kiên, Bảo | Tuần 3 |
 
 ## 6. Cách nộp việc

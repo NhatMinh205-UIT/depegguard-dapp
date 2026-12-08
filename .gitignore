@@ -5,6 +5,9 @@
 *.key
 *.pem
 secrets/
+# Thư mục khoá (CLAUDE.md: không commit keys/): chặn mọi tệp, chỉ giữ .gitkeep để thư mục tồn tại
+keys/*
+!keys/.gitkeep
 
 # Node / OpenZeppelin
 node_modules/
