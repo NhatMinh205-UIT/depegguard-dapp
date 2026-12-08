@@ -10,8 +10,9 @@
 //      status 0 (Etherscan báo "Fail" kèm lý do) — đó là bằng chứng rubric cần.
 //
 //   Hardhat node:  npx hardhat run scripts-hh/e2e9-reverts.ts --network localhost
-//   Sepolia, mô phỏng (không cần khoá ví):
-//     PowerShell:  $env:SEPOLIA_RPC_URL="https://ethereum-sepolia-rpc.publicnode.com"; npx hardhat run scripts-hh/e2e9-reverts.ts --network sepolia
+//   Sepolia, mô phỏng (chỉ đọc; Hardhat vẫn hỏi mật khẩu keystore vì mạng sepolia khai báo ví ADMIN,
+//   nhưng ở chế độ này script KHÔNG ký, không gửi gì):
+//     npx hardhat run scripts-hh/e2e9-reverts.ts --network sepolia
 //   Sepolia, gửi thật (CHỈ Minh, ví ADMIN trong hardhat-keystore, sau khi Minh duyệt):
 //     PowerShell:  $env:E2E9_SEND="yes"; npx hardhat run scripts-hh/e2e9-reverts.ts --network sepolia
 //
