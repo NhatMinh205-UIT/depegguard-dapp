@@ -58,7 +58,7 @@ depegguard/
   domain/            constants.py (coin, horizon, enum, role id), samples.py (đọc alerts.json)
 alembic/             migration; 0001 audit_log, 0002 auth_nonce + session, 0003 operation
 tests/               conftest.py (eth-tester + contract thật), test_skeleton.py, test_auth.py, test_views.py, test_operations.py
-scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), e2e_evidence_local.py (diễn tập trọn luồng bằng chứng), vault_keys.py (khoá vault)
+scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), e2e_evidence_local.py (diễn tập trọn luồng bằng chứng), check_evidence.py (kiểm cấu hình demo trên Sepolia, chỉ đọc), vault_keys.py (khoá vault)
 ```
 
 **Thêm phần mới:**
@@ -171,4 +171,10 @@ Backend dựng calldata từ ABI đóng băng với tham số **do backend xác 
 - VERIFIER tải từng tệp: sha256 khớp tệp gốc, `no-store` (E2E-6); chưa đăng nhập 401, PUBLISHER và ví không role 403 (E2E-7); cấp VERIFIER cho ví thử thì mở được, thu hồi thì 403 ngay (E2E-10); `audit_log` đủ dòng.
 
 Mỗi lượt dùng 1 trong 5 dòng có ảnh SHAP; hết thì script báo, bật lại node và deploy lại. Thoát mã 1 nếu có dòng LỖI.
+
+**Kiểm máy demo trước buổi E2E Sepolia (chỉ đọc, không gửi giao dịch):** `python backend/scripts/check_evidence.py --network sepolia`. Đọc cấu hình demo thật từ `backend/.env`, chỉ ép chain về Sepolia; RPC lấy từ `--rpc-url`, hoặc `DG_RPC_URL` nếu trỏ đúng Sepolia, không thì RPC công khai. Không in JWT, mật khẩu, URL RPC. 24 dòng kiểm:
+- Pinata nhận JWT; `DG_PINATA_GATEWAY` là gateway riêng; ghim một JSON thăm dò **cố định** (lần nào cũng cùng CID) rồi tải lại qua gateway riêng (bỏ bằng `--no-pin`);
+- vault nằm chỗ bị `.gitignore`, nạp được, có recovery, bọc/mở khoá AES được;
+- RPC đúng chain; backend dùng đúng địa chỉ Registry, Certificate đã deploy (bắt trường hợp `.env` đặt nhầm địa chỉ); có bytecode; Certificate trỏ đúng Registry; provenance đã neo và khớp `alerts.json`;
+- mỗi role chỉ đúng một ví theo K3; 4 ví đều có ít nhất 0,005 ETH.
 
