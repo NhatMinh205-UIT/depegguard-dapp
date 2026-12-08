@@ -1,13 +1,17 @@
-"""Đọc lịch sử event của một contract (chuyển từ app/chain_log.py). Chỉ để HIỂN THỊ, không bao giờ dùng cấp quyền (§B.3).
+"""Đọc lịch sử event của một contract (chuyển từ app/chain_log.py). Chỉ để HIỂN THỊ và đối chiếu, không bao giờ cấp quyền (§B.3).
 
-Giới hạn RPC đo thật 25/11 trên Sepolia: Alchemy miễn phí cho eth_getLogs 10 block/lần, publicnode 50.000.
-Nên khoảng quét bắt đầu 50.000 block, RPC từ chối thì chia 10, tối thiểu 10. Kết quả cache theo contract,
+Giới hạn RPC đo thật trên Sepolia:
+- 25/11: Alchemy miễn phí cho eth_getLogs 10 block/lần, publicnode 50.000.
+- 08/12: publicnode chỉ giữ log khoảng 10.000 block gần nhất (cũ hơn báo 4444 "pruned history unavailable"),
+  còn gateway Tenderly trả cả lịch sử (1.000.000 block/lần, ~0,5 giây).
+Nên đọc log qua một DANH SÁCH nguồn, thử lần lượt; nguồn cuối luôn là RPC chính (đủ lịch sử, có thể chậm).
+Khoảng quét bắt đầu 50.000 block, mọi nguồn đều từ chối thì chia 10, tối thiểu 10. Kết quả cache theo contract,
 lần sau chỉ quét phần block mới.
 """
 from __future__ import annotations
 
 import threading
-from typing import Optional
+from typing import Optional, Sequence
 
 from eth_utils import event_abi_to_log_topic
 from web3 import Web3
@@ -40,13 +44,39 @@ def find_deploy_block(w3: Web3, address: str) -> int:
 
 
 class EventLog:
-    """Cache event của các contract trên một kết nối. `logs_w3` có thể là RPC khác (publicnode) chỉ để đọc log."""
+    """Cache event của các contract trên một kết nối. `logs_sources`: các RPC chỉ để đọc log, thử theo thứ tự,
+    trước RPC chính `w3` (luôn là nguồn cuối)."""
 
-    def __init__(self, w3: Web3, logs_w3: Optional[Web3] = None):
-        self.w3, self.logs_w3 = w3, logs_w3 or w3
+    def __init__(self, w3: Web3, logs_sources: Sequence[Web3] = ()):
+        self.w3 = w3
+        self.sources: list[Web3] = [*logs_sources, w3]
         self._state: dict[str, dict] = {}
         self._times: dict[int, int] = {}
         self._lock = threading.Lock()
+
+    def _live_sources(self) -> tuple[list[Web3], int]:
+        """Các nguồn đang trả lời, và block mới nhất mà TẤT CẢ chúng đã thấy (nguồn chậm vài block không làm sót log)."""
+        live, heads, err = [], [], None
+        for src in self.sources:
+            try:
+                heads.append(src.eth.block_number)
+                live.append(src)
+            except Exception as e:  # nguồn phụ chết thì bỏ qua lượt này
+                err = e
+        if not live:
+            raise err
+        return live, min(heads)
+
+    @staticmethod
+    def _get_logs(sources: list[Web3], address: str, start: int, end: int) -> list:
+        """Log của [start, end] từ nguồn đầu tiên trả được; mọi nguồn lỗi thì ném lỗi của nguồn cuối (RPC chính)."""
+        err = None
+        for src in sources:
+            try:
+                return src.eth.get_logs({"address": address, "fromBlock": start, "toBlock": end})
+            except Exception as e:
+                err = e
+        raise err
 
     def scan(self, contract) -> list[dict]:
         """Mọi event của contract, cũ -> mới: {event, args, block, txHash, logIndex}."""
@@ -57,12 +87,11 @@ class EventLog:
                 st = self._state[contract.address] = {"start": start, "next": start, "events": [], "chunk": MAX_CHUNK}
             decoders = {event_abi_to_log_topic(i): getattr(contract.events, i["name"])()
                         for i in contract.abi if i.get("type") == "event"}
-            latest = self.logs_w3.eth.block_number
+            sources, latest = self._live_sources()
             while st["next"] <= latest:
                 end = min(st["next"] + st["chunk"] - 1, latest)
                 try:
-                    logs = self.logs_w3.eth.get_logs({"address": contract.address, "fromBlock": st["next"],
-                                                      "toBlock": end})
+                    logs = self._get_logs(sources, contract.address, st["next"], end)
                 except Exception:
                     if st["chunk"] <= MIN_CHUNK:
                         raise

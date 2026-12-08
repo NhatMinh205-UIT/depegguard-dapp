@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     chain_id: int = 31337
     rpc_url: str = "http://127.0.0.1:8545"
     rpc_timeout_s: float = 10.0
-    # RPC riêng để đọc event (eth_getLogs). Alchemy miễn phí chỉ cho 10 block/lần; trống thì Sepolia dùng publicnode
+    # RPC riêng để đọc event (eth_getLogs), thử trước các RPC công khai (chain.PUBLIC_LOG_RPC) và RPC chính.
+    # Alchemy miễn phí chỉ cho 10 block/lần nên không hợp làm nguồn log chính
     logs_rpc_url: Optional[str] = None
     # Để trống thì lấy từ nhật ký Ignition (ignition/deployments/chain-<id>/deployed_addresses.json)
     registry_address: Optional[str] = None

@@ -14,8 +14,9 @@ from depegguard.domain.constants import NETWORKS
 from depegguard.infra import artifacts
 from depegguard.infra.chain_log import EventLog
 
-# RPC công khai chỉ để đọc log khi không cấu hình DG_LOGS_RPC_URL (không có khoá nào đi qua đây)
-PUBLIC_LOG_RPC = {11155111: "https://ethereum-sepolia-rpc.publicnode.com"}
+# RPC công khai chỉ để đọc log (không có khoá nào đi qua đây), thử theo thứ tự sau DG_LOGS_RPC_URL, trước RPC chính.
+# Tenderly giữ cả lịch sử; publicnode chỉ giữ ~10.000 block gần nhất (đo 08/12), để dự phòng khi Tenderly lỗi.
+PUBLIC_LOG_RPC = {11155111: ("https://sepolia.gateway.tenderly.co", "https://ethereum-sepolia-rpc.publicnode.com")}
 
 try:  # eth-tester báo revert bằng TransactionFailed thay vì ContractLogicError
     from eth_tester.exceptions import TransactionFailed as _TesterFailed
@@ -130,9 +131,9 @@ class Chain:
     """Một kết nối + hai contract (Registry, Certificate) theo artifact đóng băng."""
 
     def __init__(self, w3: Web3, *, chain_id: int, repo_root, registry: Optional[str],
-                 certificate: Optional[str], rpc_url: Optional[str] = None, logs_w3: Optional[Web3] = None):
+                 certificate: Optional[str], rpc_url: Optional[str] = None, logs_sources: Iterable[Web3] = ()):
         self.w3, self.chain_id, self.repo_root, self._rpc_url = w3, chain_id, repo_root, rpc_url
-        self.events = EventLog(w3, logs_w3)
+        self.events = EventLog(w3, list(logs_sources))
         name, self.explorer = NETWORKS.get(chain_id, (f"Chain {chain_id}", None))
         self.network = name
         self.registry_address = Web3.to_checksum_address(registry) if registry else None
@@ -147,12 +148,12 @@ class Chain:
     @classmethod
     def from_settings(cls, settings) -> "Chain":
         w3 = Web3(Web3.HTTPProvider(settings.rpc_url, request_kwargs={"timeout": settings.rpc_timeout_s}))
-        logs_url = settings.logs_rpc_url or PUBLIC_LOG_RPC.get(settings.chain_id)
-        logs_w3 = Web3(Web3.HTTPProvider(logs_url, request_kwargs={"timeout": 30})) if logs_url else None
+        logs_urls = ([settings.logs_rpc_url] if settings.logs_rpc_url else []) + list(PUBLIC_LOG_RPC.get(settings.chain_id, ()))
+        logs_sources = [Web3(Web3.HTTPProvider(u, request_kwargs={"timeout": 30})) for u in logs_urls]
         addrs = artifacts.resolve_addresses(settings.repo_root, settings.chain_id,
                                             settings.registry_address, settings.certificate_address)
         return cls(w3, chain_id=settings.chain_id, repo_root=settings.repo_root, rpc_url=settings.rpc_url,
-                   registry=addrs[artifacts.REGISTRY], certificate=addrs[artifacts.CERTIFICATE], logs_w3=logs_w3)
+                   registry=addrs[artifacts.REGISTRY], certificate=addrs[artifacts.CERTIFICATE], logs_sources=logs_sources)
 
     def tx_url(self, tx_hash: str) -> Optional[str]:
         return f"{self.explorer}/tx/{tx_hash}" if self.explorer else None
