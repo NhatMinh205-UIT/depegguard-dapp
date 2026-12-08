@@ -212,7 +212,8 @@ def main() -> int:
         check("metadata: alertId, evidenceCid, attestTx khớp chuỗi (EV6)",
               (attrs.get("alertId"), attrs.get("evidenceCid"), attrs.get("attestTx")) == (alert_id, cid, a.get("txHash")))
         cert = TestClient(app).get(f"/api/certificates/{token}").json()
-        check("trang xác thực NFT: verified", cert.get("verified") is True, str(cert.get("checks")))
+        check("trang xác thực NFT: verified, metadata đã tải và khớp chuỗi", cert.get("verified") is True
+              and cert.get("checks", {}).get("metadataMatches") is True, str(cert.get("checks")))
 
     print("6. VERIFIER mở bản gốc (E2E-6): giải mã, kiểm hash, không cache")
     for name, src in sources.items():

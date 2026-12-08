@@ -5,32 +5,57 @@ Registry (getAlert phải ConfirmedDepeg, certificateOf trỏ ngược đúng to
 """
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 from depegguard.infra.chain import Chain, ContractRevert
+from depegguard.infra.ipfs import IpfsClient, IpfsError
 from depegguard.services.alerts import list_alerts, read_alert, utc_iso
 from depegguard.services.certificates import decode_data_uri
 
-IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/"
+IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/"   # chỉ dùng làm link khi backend chưa cấu hình IPFS
+_CACHE_MAX = 256
+_ipfs_metadata: dict[str, dict] = {}                   # CID -> metadata. Nội dung IPFS gắn với CID nên không bao giờ cũ
 
 
 class NotFound(Exception):
     pass
 
 
-def _metadata(uri: str) -> tuple[Optional[dict], Optional[str]]:
-    """(metadata đọc được nếu là data URI, link xem qua gateway nếu là ipfs://)."""
+def _fetch_ipfs_metadata(cid: str, ipfs: IpfsClient) -> Optional[dict]:
+    """Tải metadata JSON theo CID (IpfsClient kiểm CID trước, thử gateway riêng rồi dự phòng). Lỗi thì None."""
+    if cid in _ipfs_metadata:
+        return _ipfs_metadata[cid]
+    try:
+        md = json.loads(ipfs.fetch(cid))
+    except (IpfsError, ValueError):                    # CID sai, gateway lỗi, không phải JSON: chưa đối chiếu được
+        return None
+    if not isinstance(md, dict):
+        return None
+    if len(_ipfs_metadata) >= _CACHE_MAX:
+        _ipfs_metadata.pop(next(iter(_ipfs_metadata)))
+    _ipfs_metadata[cid] = md
+    return md
+
+
+def _metadata(uri: str, ipfs: Optional[IpfsClient] = None) -> tuple[Optional[dict], Optional[str]]:
+    """(metadata đọc được, link xem metadata). data URI: đọc tại chỗ. ipfs://: tải qua IpfsClient của backend
+    (Sepolia, §F.5) để đối chiếu như data URI; link dùng gateway riêng của backend. Chưa có IPFS: chỉ trả link."""
     if uri.startswith("data:"):
         try:
             return decode_data_uri(uri), None
         except ValueError:
             return None, None
     if uri.startswith("ipfs://"):
-        return None, IPFS_GATEWAY + uri.removeprefix("ipfs://")
+        cid = uri.removeprefix("ipfs://")
+        gateway = ipfs.gateways[0] if ipfs is not None and ipfs.gateways else IPFS_GATEWAY
+        link = gateway.rstrip("/") + "/" + cid
+        return (_fetch_ipfs_metadata(cid, ipfs) if ipfs is not None else None), link
     return None, uri if uri.startswith("https://") else None
 
 
-def read_certificate(chain: Chain, token_id: int, alert: Optional[dict] = None) -> dict:
+def read_certificate(chain: Chain, token_id: int, alert: Optional[dict] = None,
+                     ipfs: Optional[IpfsClient] = None) -> dict:
     cert = chain.certificate
     if cert is None:
         raise NotFound("Chưa cấu hình contract Certificate")
@@ -41,7 +66,7 @@ def read_certificate(chain: Chain, token_id: int, alert: Optional[dict] = None) 
     owner = chain.call(cert.functions.ownerOf, token_id)
     uri = chain.call(cert.functions.tokenURI, token_id)
     alert = alert or read_alert(chain, int(alert_id))
-    metadata, gateway = _metadata(uri)
+    metadata, gateway = _metadata(uri, ipfs)
 
     checks = {
         "alertConfirmed": alert["outcome"] == "ConfirmedDepeg",                       # NC2
@@ -62,8 +87,9 @@ def read_certificate(chain: Chain, token_id: int, alert: Optional[dict] = None) 
     }
 
 
-def list_certificates(chain: Chain) -> list[dict]:
+def list_certificates(chain: Chain, ipfs: Optional[IpfsClient] = None) -> list[dict]:
     if chain.certificate is None:
         return []
-    out = [read_certificate(chain, a["certificateTokenId"], a) for a in list_alerts(chain) if a["certificateTokenId"]]
+    out = [read_certificate(chain, a["certificateTokenId"], a, ipfs)
+           for a in list_alerts(chain) if a["certificateTokenId"]]
     return sorted(out, key=lambda c: c["tokenId"])
