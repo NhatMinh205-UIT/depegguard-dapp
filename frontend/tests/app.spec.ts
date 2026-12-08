@@ -13,7 +13,10 @@ test("Tổng quan: số liệu khớp API, hoạt động gần đây, provenanc
   await expect(page.getByTestId("kpi-nodepeg")).toHaveText(String(d.noDepeg));
   expect(d.total).toBeGreaterThanOrEqual(5);
   await expect(page.getByTestId("activity").locator("tbody tr").first()).toBeVisible();
-  await expect(page.getByTestId("activity")).toContainText("Cấp NFT");
+  // Bảng hiện 6 việc mới nhất, khớp đúng 6 việc đầu của API (không phụ thuộc lượt trước đã làm gì trên chuỗi)
+  const act = await (await request.get("/api/activity?limit=6")).json();
+  await expect(page.getByTestId("activity").locator("tbody tr")).toHaveCount(act.items.length);
+  await expect(page.getByTestId("activity").locator("tbody tr").first()).toContainText(`#${act.items[0].alertId}`);
   await expect(page.getByTestId("prov-status")).toHaveText("Provenance khớp");
   await expect(page.getByTestId("transparency")).toContainText("Ca không bắt được");
   await expect(page.getByTestId("network")).toContainText("Hardhat local");

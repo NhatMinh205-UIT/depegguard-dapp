@@ -202,6 +202,52 @@ function BundleNote({ b }: { b: Bundle }) {
   );
 }
 
+/** Câu dễ hiểu cho lỗi khi mở bản gốc (thay vì để tab mới hiện nguyên JSON {"detail": ...}). */
+function fileError(status: number, detail: unknown): string {
+  const d = typeof detail === "string" ? detail : "";
+  if (status === 401) return "Phiên đăng nhập đã hết. Hãy đăng nhập lại bằng ví rồi mở lại.";
+  if (status === 403) return "Ví đang đăng nhập không còn giữ VERIFIER trên Registry (kiểm on-chain mỗi lần mở), nên không mở được bản gốc.";
+  if (status === 409 || status === 422) return `Tệp không khớp bằng chứng đã neo trên chuỗi, đã chặn không trả bản gốc. ${d}`.trim();
+  if (status === 404) return "Gói bằng chứng không có tệp này.";
+  if (status >= 500) return `IPFS hoặc vault tạm thời chưa sẵn sàng, thử lại sau. ${d}`.trim();
+  return d || `Lỗi ${status}`;
+}
+
+/** Nút mở bản gốc (chỉ VERIFIER thấy). Tải qua API cùng cookie phiên: được thì hiện trong tab mới, lỗi thì báo ngay tại chỗ. */
+function OpenOriginal({ alertId, file }: { alertId: number; file: EvidenceFile }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const url = `/api/alerts/${alertId}/evidence/files/${encodeURIComponent(file.name)}`;
+
+  const open = async () => {
+    // Mở tab NGAY lúc bấm: trình duyệt chặn cửa sổ mở sau một lệnh await (không còn tính là do người dùng bấm)
+    const tab = window.open("", "_blank");
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await fetch(url, { credentials: "same-origin" });
+      if (!r.ok) throw new Error(fileError(r.status, (await r.json().catch(() => ({}))).detail));
+      const blobUrl = URL.createObjectURL(await r.blob());   // giữ đúng kiểu tệp (PDF, PNG) để trình duyệt tự hiển thị
+      if (tab) tab.location.href = blobUrl; else window.open(blobUrl, "_blank");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (e) {
+      tab?.close();
+      setErr(e instanceof TypeError ? "Không kết nối được backend." : (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+      <button type="button" className="btn sm" onClick={() => void open()} disabled={busy} data-testid={`evidence-open-${file.name}`}>
+        {busy ? "Đang giải mã…" : "Mở bản gốc"}
+      </button>
+      {err && <span className="err-text small" role="alert" data-testid={`evidence-open-error-${file.name}`}>{err}</span>}
+    </span>
+  );
+}
+
 /** Bằng chứng của một cảnh báo (§F.6): manifest công khai (backend đã đối chiếu on-chain, EV3); tệp gốc chỉ VERIFIER mở được. */
 function EvidencePanel({ alert, canDecrypt }: { alert: Alert; canDecrypt: boolean }) {
   const cfg = useConfig();
@@ -237,8 +283,7 @@ function EvidencePanel({ alert, canDecrypt }: { alert: Alert; canDecrypt: boolea
                   <span className="mono">{f.name}</span>
                   <span className="muted">{kb(f.size)} mã hoá · sha256 gốc {f.sha256Plain.slice(0, 12)}…</span>
                   {canDecrypt
-                    ? <a className="btn sm" href={`/api/alerts/${alert.id}/evidence/files/${encodeURIComponent(f.name)}`}
-                      target="_blank" rel="noopener" data-testid={`evidence-open-${f.name}`}>Mở bản gốc</a>
+                    ? <OpenOriginal alertId={alert.id} file={f} />
                     : <span className="muted">Chỉ VERIFIER mở được bản gốc</span>}
                 </div>
               ))}

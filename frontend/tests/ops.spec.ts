@@ -72,7 +72,30 @@ test.describe.serial("thao tác ghi chuỗi", () => {
     test.skip(!alertId, "Bước công bố bị bỏ qua");
     await login(page, "/alerts", "verifier");
     await openEvidence(page);
-    expect(await page.getByTestId("evidence-open-audit_report.pdf").getAttribute("href")).toBe(fileUrl());
+    // Bấm nút: backend giải mã, trang tạo tệp (blob) đúng kiểu PDF rồi mở ở tab mới, không lộ JSON lỗi.
+    // Ghi lại blob trang tạo ra: Chromium chạy ngầm không có trình xem PDF nên không kiểm bằng địa chỉ tab được.
+    await page.evaluate(() => {
+      const w = window as unknown as { __blobs: { type: string; size: number }[] };
+      w.__blobs = [];
+      const orig = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (b: Blob | MediaSource) => {
+        if (b instanceof Blob) w.__blobs.push({ type: b.type, size: b.size });
+        return orig(b);
+      };
+    });
+    const [resp, tab] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith(fileUrl())),
+      page.context().waitForEvent("page"),
+      page.getByTestId("evidence-open-audit_report.pdf").click(),
+    ]);
+    expect(resp.status()).toBe(200);
+    const blobs = await page.evaluate(() => (window as unknown as { __blobs: { type: string; size: number }[] }).__blobs);
+    expect(blobs).toHaveLength(1);
+    expect(blobs[0].type).toContain("application/pdf");
+    expect(blobs[0].size).toBeGreaterThan(1000);
+    expect(tab.isClosed()).toBe(false);                                         // thành công thì tab giữ lại
+    await tab.close();
+    await expect(page.getByTestId("evidence-open-error-audit_report.pdf")).toHaveCount(0);
     const pdf = await page.request.get(fileUrl());                             // cùng cookie phiên của trang
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
@@ -80,6 +103,24 @@ test.describe.serial("thao tác ghi chuỗi", () => {
     expect((await pdf.body()).subarray(0, 4).toString()).toBe("%PDF");
     await page.getByTestId("evidence-panel").scrollIntoViewIfNeeded();
     await page.screenshot({ path: "test-results/screens/8b-bang-chung-verifier.png" });
+  });
+
+  test("Bằng chứng: VERIFIER vừa bị thu hồi role bấm mở thì thấy câu dễ hiểu, không phải JSON thô", async ({ page }) => {
+    test.skip(!alertId, "Bước công bố bị bỏ qua");
+    await login(page, "/alerts", "verifier");
+    await openEvidence(page);
+    // Giả lập role bị thu hồi on-chain giữa phiên: backend trả 403 như thật
+    await page.route(`**${fileUrl()}`, (route) => route.fulfill({
+      status: 403, contentType: "application/json", body: JSON.stringify({ detail: "Ví 0x… không có quyền VERIFIER_ROLE" }),
+    }));
+    const pagesBefore = page.context().pages().length;
+    await page.getByTestId("evidence-open-audit_report.pdf").click();
+    const err = page.getByTestId("evidence-open-error-audit_report.pdf");
+    await expect(err).toContainText("không còn giữ VERIFIER");
+    await expect(err).not.toContainText("detail");
+    await expect.poll(() => page.context().pages().length).toBe(pagesBefore);   // tab trống đã được đóng
+    await page.getByTestId("evidence-panel").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/screens/8d-bang-chung-mat-quyen.png" });
   });
 
   test("Bằng chứng: ví không giữ VERIFIER chỉ thấy manifest, mở tệp bị 403 (E2E-7)", async ({ page, request }) => {
