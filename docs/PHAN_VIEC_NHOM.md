@@ -22,7 +22,7 @@ Tệp này chỉ trả lời "tôi làm gì tiếp". Lý do thiết kế ở `do
   - **Đức:** phần code đã xong (ví đã có 0,05 ETH). Chuyển sang **báo cáo mục 3** và **chủ trì mục 5** (mục 4.3).
   - **Kiên:** **duyệt B5** (việc 6b: kéo `t1-hardhat`, `npm run e2e`), thử frontend trên Sepolia bằng MetaMask thật (mục 4.2).
   - **Bảo:** hoàn thiện báo cáo mục 4; ảnh bằng chứng Sepolia làm sau khi có NFT thật (mục 4.4).
-  - **Minh:** phần bằng chứng (B0–B7) **xong 08/12**, máy demo đã sẵn sàng (`check_evidence.py --network sepolia` 24/24). Tiếp: chuẩn bị (script E2E-9, mẫu hồ sơ `docs/evidence/`, ví thử không role) rồi mở buổi kiểm thử E2E Sepolia (mục 4.1, 4.5).
+  - **Minh:** phần bằng chứng (B0–B7) **xong 08/12**, máy demo đã sẵn sàng (`check_evidence.py --network sepolia` 24/24). Đã chuẩn bị script E2E-9 (`scripts-hh/e2e9-reverts.ts`) và mẫu hồ sơ (`docs/evidence/E2E_MAU.md`). Tiếp: chọn ví thử không role, chốt lịch, mở buổi kiểm thử E2E Sepolia (mục 4.1, 4.5).
 - Chạy local như cũ: `npm run deploy:local`. Gõ tay `ignition deploy` thì **phải** thêm `--parameters ignition/parameters/local.json` (module không còn ví mặc định).
 
 ## 1. Tình hình code
@@ -111,7 +111,7 @@ Cột "Ngày" theo lộ trình 21 ngày ở §L của bản kế hoạch (N1 = n
 | 4 | ~~Phần chuỗi của backend: dựng giao dịch, kiểm tx hash (§E.3 bản kế hoạch)~~ | — | **Xong 06/12** (`/api/operations`, đủ 7 loại; chạy hết vòng trên Hardhat node). Còn nối với `evidence_bundle` và IPFS khi T4 xong. Xem `backend/README.md` | N6–N10 |
 | 5 | ~~Thu địa chỉ ví 4 người, chốt K3; deploy Sepolia, verify Etherscan~~ | — | **Xong 06/12**: PRE 25/25, deploy 6 giao dịch, kiểm sau deploy 23/23, verify Etherscan 2/2 | N12 |
 | 6 | Nối IPFS (T4) vào API: ~~`publish` lấy CID từ gói bằng chứng~~ (**xong 07/12**: kiểm manifest tải được + khớp dòng mẫu, gói thành `PUBLISHED`); ~~`mint` ghim metadata lên IPFS (B2)~~ (xong 07/12); cùng các phần giao lại từ Đức/Kiên: ~~lệnh khoá vault (B1)~~ (xong 07/12), ~~provenance on-chain (B4)~~ (xong 07/12), ~~giao diện (B5)~~ (xong 08/12), ~~diễn tập (B6)~~ (xong 08/12) | **Xong 08/12** | `publish`, `mint` chạy được trên Sepolia (máy demo kiểm 24/24); diễn tập trọn luồng trên local đạt (35/35, Pinata thật 37/37) | Tuần 3 |
-| 7 | **Kiểm thử E2E trên Sepolia, chạy MỘT lượt đủ 11 kịch bản §J.4 bản kế hoạch** (xem mục 4.5 dưới đây), gồm E2E-9 cố ý vi phạm ràng buộc; ghi hồ sơ bằng chứng `docs/evidence/E2E_<ngày>.md` | **Sẵn sàng từ 08/12** (việc 6 xong). Còn: script E2E-9, mẫu hồ sơ, ví thử, chốt lịch | Mỗi kịch bản: tx hash, event, mong đợi so với thực tế, ảnh. Đưa link cho Bảo (mục 4.5) và mục 1.5.3 báo cáo | Tuần 3 |
+| 7 | **Kiểm thử E2E trên Sepolia, chạy MỘT lượt đủ 11 kịch bản §J.4 bản kế hoạch** (xem mục 4.5 dưới đây), gồm E2E-9 cố ý vi phạm ràng buộc; ghi hồ sơ bằng chứng `docs/evidence/E2E_<ngày>.md` | **Sẵn sàng từ 08/12** (việc 6 xong; script E2E-9 + mẫu hồ sơ `docs/evidence/E2E_MAU.md` đã có). Còn: ví thử, chốt lịch | Mỗi kịch bản: tx hash, event, mong đợi so với thực tế, ảnh. Đưa link cho Bảo (mục 4.5) và mục 1.5.3 báo cáo | Tuần 3 |
 | 8 | Báo cáo mục 1 (Registry): **bản thảo đã có** (Minh giữ riêng); còn ảnh mục 1.5.3 lấy từ việc 7 | Sau việc 7 | Gửi Đức gom | Tuần 3 |
 | 9 | Chốt K4 (máy chạy backend demo, người giữ khoá vault); hỏi thầy giới hạn số trang/số slide và "NFT chứng nhận, không marketplace" có được tính tiêu chí 4 không | **Ngay** | Ghi vào mục 8 | — |
 
