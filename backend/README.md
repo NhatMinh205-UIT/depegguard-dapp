@@ -58,7 +58,7 @@ depegguard/
   domain/            constants.py (coin, horizon, enum, role id), samples.py (đọc alerts.json)
 alembic/             migration; 0001 audit_log, 0002 auth_nonce + session, 0003 operation
 tests/               conftest.py (eth-tester + contract thật), test_skeleton.py, test_auth.py, test_views.py, test_operations.py
-scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), vault_keys.py (khoá vault)
+scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), e2e_evidence_local.py (diễn tập trọn luồng bằng chứng), vault_keys.py (khoá vault)
 ```
 
 **Thêm phần mới:**
@@ -163,4 +163,12 @@ Backend dựng calldata từ ABI đóng băng với tham số **do backend xác 
 **Kiểm tx (§E.3), sai một điều là `FAILED` + `audit_log` mismatch:** `chainId` (tx legacy thì suy từ `v`), `from` = ví phiên, `to` = contract, `input` đúng từng byte, `value` = 0; biên nhận `status = 1`; event mong đợi từ **đúng địa chỉ contract** với tham số khớp; đọc lại trạng thái tại block chứa tx (`getAlert`, `verifyCertificate`, `ownerOf`, `hasRole`) lưu vào `result`. Tx hash UNIQUE (TX3); hash không khớp được **nhả ra**, không khoá vào operation sai.
 
 **Chạy thử hết vòng trên Hardhat node:** `npm run node:local`, `npm run deploy:local` (node mới), rồi `python backend/scripts/e2e_operations_local.py`: đăng nhập 4 ví, publish, attest, mint, transfer, cấp/thu hồi role, tx không khớp bị FAILED.
+
+**Diễn tập trọn luồng bằng chứng (BG-B6, chạy trước buổi E2E Sepolia):** cũng trên node mới, `python backend/scripts/e2e_evidence_local.py` (IPFS chạy khô) hoặc thêm `--pinata` (ghim thật, đọc JWT + gateway từ `backend/.env`). Script tự sinh vault và recovery **tạm** (không đụng `secrets/vault`), chọn một dòng ConfirmedDepeg có ảnh SHAP chưa công bố, rồi kiểm 35 dòng (37 với `--pinata`):
+- tạo gói PDF + PNG (tạo lại cùng CID; VERIFIER không tạo được), sha256 trong manifest khớp tệp gốc, có Pinata thì gateway riêng trả được manifest;
+- publish **không gửi CID**: CID on-chain = CID gói, gói `PUBLISHED`, manifest khớp on-chain (EV3);
+- attest, mint (metadata trỏ đúng gói, EV6; `--pinata` thì `tokenURI = ipfs://`), trang xác thực NFT `verified`;
+- VERIFIER tải từng tệp: sha256 khớp tệp gốc, `no-store` (E2E-6); chưa đăng nhập 401, PUBLISHER và ví không role 403 (E2E-7); cấp VERIFIER cho ví thử thì mở được, thu hồi thì 403 ngay (E2E-10); `audit_log` đủ dòng.
+
+Mỗi lượt dùng 1 trong 5 dòng có ảnh SHAP; hết thì script báo, bật lại node và deploy lại. Thoát mã 1 nếu có dòng LỖI.
 
