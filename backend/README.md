@@ -180,6 +180,10 @@ Mỗi lượt dùng 1 trong 5 dòng có ảnh SHAP; hết thì script báo, bậ
 
 **Bật máy demo Sepolia qua tunnel (buổi E2E và demo online):** nhóm họp qua Meet, mỗi người mở cùng một link https tới máy Minh và ký bằng MetaMask trên máy mình. `backend/scripts/demo_sepolia.py` **không sửa** `backend/.env`; nó chỉ đặt cho tiến trình của mình `DG_CHAIN_ID=11155111`, `DG_RPC_URL` (giữ của `.env` nếu đã là Sepolia, không thì gateway Tenderly công khai), `DG_APP_ORIGIN` = link tunnel (Origin/CSRF, domain SIWE, cookie Secure) và DB riêng `backend/depegguard-sepolia.db`. Script build frontend, nâng DB, `--check` chạy `check_evidence --no-pin`, rồi bật uvicorn ở cổng 8000 phục vụ cả trang lẫn API.
 
+**Một lệnh (PowerShell, gốc repo):** `powershell -ExecutionPolicy Bypass -File backend/scripts/demo_tunnel.ps1`: tự mở tunnel, in dòng `=== Link gui nhom: https://… ===`, rồi chạy `demo_sepolia.py --check` với đúng link đó; Ctrl+C tắt cả hai. Cài cloudflared một lần: `winget install --id Cloudflare.cloudflared -e`. Qua tunnel mọi người cùng hiện IP 127.0.0.1, nên giới hạn 20 lần xin thông điệp SIWE/phút là chung cả nhóm (đủ cho 5 ví).
+
+Hoặc tự làm hai cửa sổ:
+
 ```bash
 # Cài cloudflared một lần (PowerShell): winget install --id Cloudflare.cloudflared -e
 # Cửa sổ 1 (gốc repo): mở tunnel, chép dòng https://<tên-ngẫu-nhiên>.trycloudflare.com nó in ra

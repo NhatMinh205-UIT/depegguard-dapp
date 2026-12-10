@@ -178,7 +178,7 @@ Theo §J.4 bản kế hoạch; đáp ứng rubric 1 "kiểm thử thành công t
 
 Trước buổi chạy: mỗi ví có Sepolia ETH (4 ví role đã đủ, kiểm 08/12; **ví thử không role** cho E2E-7, 10, 11 cần chọn và nạp ETH); mọi người `git pull`; chọn cảnh báo có ảnh SHAP cho E2E-2 (chỉ 5/14 cảnh báo có). Ngay trước buổi, Minh chạy `python backend/scripts/check_evidence.py --network sepolia` trên máy demo (phải đạt hết). Sau buổi chạy: **tập demo thêm 2 lượt** (rubric 2: tối đa 1 lỗi giao dịch khi demo).
 
-**Họp online (Meet), không cần ngồi chung:** backend chạy ở máy Minh (chỉ ở đó có vault, JWT Pinata, DB) và mở ra ngoài bằng một link `https://…trycloudflare.com` (Cloudflare Tunnel). Mỗi người mở link đó trên máy mình, MetaMask chọn mạng **Sepolia**, ký bằng ví của mình; không ai gửi khoá riêng cho ai. Minh bật bằng `backend/scripts/demo_sepolia.py` (xem `backend/README.md`, mục "Bật máy demo Sepolia qua tunnel"). Mỗi lần bật tunnel ra link mới: gửi lại link cho nhóm.
+**Họp online (Meet), không cần ngồi chung:** backend chạy ở máy Minh (chỉ ở đó có vault, JWT Pinata, DB) và mở ra ngoài bằng một link `https://…trycloudflare.com` (Cloudflare Tunnel). Mỗi người mở link đó trên máy mình, MetaMask chọn mạng **Sepolia**, ký bằng ví của mình; không ai gửi khoá riêng cho ai. Minh bật bằng một lệnh `powershell -ExecutionPolicy Bypass -File backend/scripts/demo_tunnel.ps1` (đã thử 10/12: link công khai, đăng nhập SIWE, cookie Secure đều chạy; xem `backend/README.md`, mục "Bật máy demo Sepolia qua tunnel"). Mỗi lần bật tunnel ra link mới: gửi lại link cho nhóm.
 
 ## 5. Ai chờ ai
 
