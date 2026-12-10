@@ -70,7 +70,7 @@ def main() -> int:
     env = Settings()                            # cấu hình demo thật (backend/.env)
     rpc = args.rpc_url or env.rpc_url
     if not args.rpc_url and not _rpc_is(rpc, chain_id):
-        rpc = PUBLIC_LOG_RPC[chain_id]          # DG_RPC_URL đang trỏ Hardhat local: dùng RPC công khai để đọc
+        rpc = PUBLIC_LOG_RPC[chain_id][0]       # DG_RPC_URL đang trỏ Hardhat local: dùng RPC công khai đầu tiên (đủ lịch sử)
     settings = Settings(chain_id=chain_id, rpc_url=rpc)
     print(f"Kiểm {args.network} (chain {chain_id}) qua RPC {urlsplit(rpc).hostname}. Không gửi giao dịch nào.")
 

@@ -77,7 +77,7 @@ scripts/             e2e_operations_local.py (chạy hết vòng operation trên
 | `GET /api/roles/{address}` | Ví này giữ role nào ở hai contract (`hasRole`) |
 | `GET /api/certificates`, `GET /api/certificates/{tokenId}` | NFT đã cấp + **xác thực**: `verifyCertificate`, `ownerOf`, `tokenURI`; đối chiếu Registry (cảnh báo ConfirmedDepeg, `certificateOf` trỏ ngược đúng token) và metadata (alertId, coin, outcome). `verified` = mọi kiểm đều đạt. `tokenURI` là `ipfs://` (Sepolia) thì backend tải metadata qua IpfsClient (gateway riêng rồi dự phòng, lưu đệm theo CID) và đối chiếu như data URI; IPFS lỗi hoặc chưa cấu hình thì không có dòng `metadataMatches`, chỉ trả `metadataUrl` |
 
-Đọc event dùng `DG_LOGS_RPC_URL`; trên Sepolia mà để trống thì dùng publicnode, vì Alchemy miễn phí chỉ cho đọc 10 block mỗi lần.
+Đọc event (`eth_getLogs`) qua một danh sách nguồn, thử lần lượt: `DG_LOGS_RPC_URL` (nếu có), rồi RPC công khai (Sepolia: gateway Tenderly giữ đủ lịch sử, publicnode dự phòng, chỉ giữ ~10.000 block gần nhất, cũ hơn báo 4444), cuối cùng là `DG_RPC_URL`. Alchemy miễn phí chỉ cho đọc 10 block mỗi lần nên không hợp làm nguồn log chính.
 
 **Phục vụ frontend:** nếu có `frontend/dist` (`cd frontend && npm run build`), backend trả trang React ở `/`, còn mọi đường dẫn không phải `/api` trả `index.html`. Khi demo chỉ cần chạy một tiến trình, cùng origin.
 

@@ -62,10 +62,10 @@ Backend chạy cổng khác thì đặt `API_TARGET=http://127.0.0.1:8010 npm ru
 cd frontend && npx playwright install chromium && npm run e2e
 ```
 
-Playwright tự bật backend (cổng 8010, DB riêng `frontend/.e2e/e2e.db`, làm mới mỗi lượt; khoá vault test tự tạo ở `frontend/.e2e/vault`, đã gitignore; không dùng Pinata, CID là `dryrun-…`) và Vite. Chạy được trên Windows, macOS, Linux; Python mặc định là `.venv` ở gốc repo, dùng Python khác thì đặt biến `E2E_PYTHON`. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **14 test**:
+Playwright tự bật backend (cổng 8010, DB riêng `frontend/.e2e/e2e.db`, làm mới mỗi lượt; khoá vault test tự tạo ở `frontend/.e2e/vault`, đã gitignore; không dùng Pinata, CID là `dryrun-…`) và Vite. Chạy được trên Windows, macOS, Linux; Python mặc định là `.venv` ở gốc repo, dùng Python khác thì đặt biến `E2E_PYTHON`. `tests/seed.ts` nạp sẵn dữ liệu lên Hardhat node: công bố 5 dòng, xác minh 3, cấp 1 NFT. Script dùng ví test của node, **không có khoá trong code**, và chạy lại nhiều lần vẫn được. Có **15 test**:
 - 5 test trang: Tổng quan, Cảnh báo, Vai trò, đăng nhập SIWE, giao diện tối.
 - 7 test thao tác thật: công bố (kèm đóng gói bằng chứng), xác minh, cấp NFT, chuyển NFT, cấp + thu hồi role, huỷ ở bước xem trước, ví không role không thấy nút.
-- 2 test bằng chứng: VERIFIER mở được PDF gốc (E2E-6); ví khác chỉ thấy manifest, mở tệp bị 403 (E2E-7).
+- 3 test bằng chứng: VERIFIER mở được PDF gốc (E2E-6, nút tải qua API rồi mở blob ở tab mới); VERIFIER vừa mất role bấm mở thì thấy câu dễ hiểu, không phải JSON thô; ví khác chỉ thấy manifest, mở tệp bị 403 (E2E-7).
 
 Ảnh chụp lưu ở `test-results/screens/`. Mỗi lượt công bố 1 dòng mẫu, nên sau khoảng 9 lượt trên cùng một node thì test công bố tự bỏ qua; bật lại node và `deploy:local` là chạy lại được.
 
