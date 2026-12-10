@@ -5,7 +5,7 @@
 > Danh sách ca theo §J.4 bản kế hoạch (`docs/KE_HOACH_CHOT_2026-11-14.md`) và mục 4.5 `docs/PHAN_VIEC_NHOM.md`.
 > **Không** dán khoá riêng, JWT, mật khẩu, URL RPC có khoá vào hồ sơ. Địa chỉ ví, tx hash, CID là công khai, dán được.
 
-**Ngày chạy:** … · **Người ghi:** Minh · **Có mặt:** Minh (ADMIN), Kiên (PUBLISHER), Đức (VERIFIER), Bảo (MINTER), ví thử: …
+**Ngày chạy:** … · **Người ghi:** Minh · **Có mặt:** Minh (ADMIN), Kiên (PUBLISHER), Đức (VERIFIER), Bảo (MINTER), ví thử: `0xb78b…1f4b`
 
 ## 1. Phiên bản đã kiểm (điền sẵn phần cố định, kiểm lại trước buổi)
 
@@ -19,7 +19,7 @@
 | Registry v2 | [`0xfB30FE7F373a7849d30F6ff720035a294E37958e`](https://sepolia.etherscan.io/address/0xfB30FE7F373a7849d30F6ff720035a294E37958e#code), deploy block 12282795, đã verify |
 | Certificate v2 | [`0xEf28AC0c668C1E91C67736ED49EA725B15eAd541`](https://sepolia.etherscan.io/address/0xEf28AC0c668C1E91C67736ED49EA725B15eAd541#code), deploy block 12282805, đã verify |
 | Ví role (K3) | ADMIN Minh `0xD0273a22fbED5ef1719b1755c710e2b132f24e88` · PUBLISHER Kiên `0x89dF29F7b590Ae44756a0d46499425aea7a9Ee3C` · VERIFIER Đức `0x7cA2A292f8d139Aa971F98212d5eE462E17a8FC6` · MINTER Bảo `0x4a7b6A0e9Ab2f2850336Ed61e4725179e7b82810` |
-| Ví thử (không role) | `…` |
+| Ví thử (không role) | `0xb78b513aA68f594c802F4dbd531c998878191f4b` (MetaMask profile Chrome riêng của Minh; kiểm 10/12: không giữ role nào ở cả hai contract) |
 | Gateway IPFS | `https://<gateway riêng>.mypinata.cloud/ipfs/` (tên miền gateway công khai, dán được) |
 
 ## 2. Trước buổi (máy demo của Minh)
