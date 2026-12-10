@@ -160,6 +160,8 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 
 ### 4.5 Kiểm thử E2E trên Sepolia (cả nhóm, MỘT lượt; phần bằng chứng đã sẵn sàng 08/12)
 
+**Kịch bản quay demo thứ Bảy 12/12 (mọi người đọc): [`docs/KICH_BAN_DEMO.md`](KICH_BAN_DEMO.md).** Chốt 10/12: Minh quay một mình trên một máy, vận hành 4 ví giữ 4 role; **Kiên, Đức, Bảo gửi riêng Minh khoá riêng của đúng tài khoản giữ role trước thứ Sáu 11/12 (không gửi 12 từ)**.
+
 Theo §J.4 bản kế hoạch; đáp ứng rubric 1 "kiểm thử thành công trên testnet", 3 "demo truy xuất", 4 "demo giao dịch". Minh điều phối và ghi hồ sơ; mỗi người tự ký bằng ví của mình.
 
 | Mã | Ca | Ai ký | Mong đợi |
