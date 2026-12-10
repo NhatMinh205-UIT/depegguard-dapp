@@ -58,7 +58,7 @@ depegguard/
   domain/            constants.py (coin, horizon, enum, role id), samples.py (đọc alerts.json)
 alembic/             migration; 0001 audit_log, 0002 auth_nonce + session, 0003 operation
 tests/               conftest.py (eth-tester + contract thật), test_skeleton.py, test_auth.py, test_views.py, test_operations.py
-scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), e2e_evidence_local.py (diễn tập trọn luồng bằng chứng), check_evidence.py (kiểm cấu hình demo trên Sepolia, chỉ đọc), vault_keys.py (khoá vault)
+scripts/             e2e_operations_local.py (chạy hết vòng operation trên Hardhat node thật), e2e_evidence_local.py (diễn tập trọn luồng bằng chứng), check_evidence.py (kiểm cấu hình demo trên Sepolia, chỉ đọc), demo_sepolia.py (bật máy demo Sepolia qua tunnel), vault_keys.py (khoá vault)
 ```
 
 **Thêm phần mới:**
@@ -177,4 +177,16 @@ Mỗi lượt dùng 1 trong 5 dòng có ảnh SHAP; hết thì script báo, bậ
 - vault nằm chỗ bị `.gitignore`, nạp được, có recovery, bọc/mở khoá AES được;
 - RPC đúng chain; backend dùng đúng địa chỉ Registry, Certificate đã deploy (bắt trường hợp `.env` đặt nhầm địa chỉ); có bytecode; Certificate trỏ đúng Registry; provenance đã neo và khớp `alerts.json`;
 - mỗi role chỉ đúng một ví theo K3; 4 ví đều có ít nhất 0,005 ETH.
+
+**Bật máy demo Sepolia qua tunnel (buổi E2E và demo online):** nhóm họp qua Meet, mỗi người mở cùng một link https tới máy Minh và ký bằng MetaMask trên máy mình. `backend/scripts/demo_sepolia.py` **không sửa** `backend/.env`; nó chỉ đặt cho tiến trình của mình `DG_CHAIN_ID=11155111`, `DG_RPC_URL` (giữ của `.env` nếu đã là Sepolia, không thì gateway Tenderly công khai), `DG_APP_ORIGIN` = link tunnel (Origin/CSRF, domain SIWE, cookie Secure) và DB riêng `backend/depegguard-sepolia.db`. Script build frontend, nâng DB, `--check` chạy `check_evidence --no-pin`, rồi bật uvicorn ở cổng 8000 phục vụ cả trang lẫn API.
+
+```bash
+# Cài cloudflared một lần (PowerShell): winget install --id Cloudflare.cloudflared -e
+# Cửa sổ 1 (gốc repo): mở tunnel, chép dòng https://<tên-ngẫu-nhiên>.trycloudflare.com nó in ra
+cloudflared tunnel --url http://localhost:8000
+# Cửa sổ 2 (gốc repo): bật backend với đúng link đó, rồi gửi link cho nhóm
+.venv/Scripts/python backend/scripts/demo_sepolia.py --origin https://<tên-ngẫu-nhiên>.trycloudflare.com --check
+```
+
+Mỗi lần bật lại tunnel ra link mới: tắt backend (Ctrl+C), chạy lại cửa sổ 2 với link mới. Thử một mình không tunnel: `--origin http://localhost:8000`. Link chỉ sống khi cả hai cửa sổ còn chạy; xong buổi thì Ctrl+C cả hai. Script dừng nếu `--origin` có đường dẫn, là `http` ngoài localhost, hoặc `.env` đặt cứng địa chỉ contract khác Sepolia.
 
