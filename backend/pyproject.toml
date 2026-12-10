@@ -1,0 +1,19 @@
+[project]
+name = "depegguard-backend"
+version = "0.1.0"
+description = "Backend FastAPI cua DepegGuard (kien truc dich, §B.4 ban ke hoach)"
+requires-python = ">=3.11"
+# Phiên bản ghim chính xác nằm ở backend/requirements.txt (dùng file đó để cài).
+dependencies = [
+  "fastapi>=0.135.2",
+  "uvicorn",
+  "sqlalchemy>=2.0",
+  "alembic",
+  "pydantic>=2.9",
+  "pydantic-settings",
+  "web3==8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

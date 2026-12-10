@@ -5,6 +5,9 @@
 *.key
 *.pem
 secrets/
+# Thư mục khoá (CLAUDE.md: không commit keys/): chặn mọi tệp, chỉ giữ .gitkeep để thư mục tồn tại
+keys/*
+!keys/.gitkeep
 
 # Node / OpenZeppelin
 node_modules/
@@ -23,8 +26,11 @@ build-hh/
 artifacts/
 cache/
 # Nhật ký Ignition (deploy trên Hardhat node local, các --deployment-id thử nghiệm): tạo lại được, không commit.
-# Nhật ký Sepolia (chain-11155111) chỉ mở lại bằng một dòng "!" sau khi T1 chốt K9 của bản kế hoạch.
-ignition/deployments/
+# Nhật ký Sepolia (chain-11155111) ĐƯỢC commit: T1 chốt K9 ngày 06/12 (chỉ địa chỉ, tx, block, bản build; không khoá).
+# Backend đọc địa chỉ contract từ deployed_addresses.json trong thư mục này. Dùng "/*" để dòng "!" có hiệu lực.
+ignition/deployments/*
+!ignition/deployments/chain-11155111/
+!ignition/deployments/chain-11155111/artifacts/
 # sepolia.json bi loai (co the chua key) - xem muc 0.5 ke hoach chot
 deployments/*.json
 !deployments/.gitkeep

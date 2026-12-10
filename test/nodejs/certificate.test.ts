@@ -44,8 +44,14 @@ describe("DepegGuard (Registry v2 + Certificate v2) qua Ignition", async () => {
   const issued = new Map<bigint, bigint>();
   const alertIdOf = new Map<number, bigint>(); // localId -> alertId
 
-  async function deploy(parameters?: Record<string, Record<string, Address>>) {
-    return ignition.deploy(DepegGuardModule, parameters ? { parameters } : {});
+  // Module không có ví mặc định (xem đầu ignition/modules/DepegRegistry.ts): luôn truyền đủ tham số; `override`
+  // thay từng module (ví dụ chỉ đổi minter) và giữ nguyên phần còn lại.
+  async function deploy(override: Record<string, Record<string, Address>> = {}) {
+    const parameters = {
+      DepegRegistryV2: { publisher: publisher.account.address, verifier: verifier.account.address, ...override.DepegRegistryV2 },
+      DepegGuard: { minter: minter.account.address, ...override.DepegGuard },
+    };
+    return ignition.deploy(DepegGuardModule, { parameters });
   }
 
   async function certificateChecks(address: Address, expected: { admin: Address; minter: Address; registry: Address }) {

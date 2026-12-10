@@ -59,28 +59,35 @@
   </div>
   {% endif %}
 
+  <div class="callout"><b>Hai sổ quyền độc lập.</b> Registry và Certificate mỗi contract tự quản role của mình.
+    ADMIN Registry không có quyền gì trên Certificate và ngược lại, dù cả hai cùng mã <code>0x00…00</code>.
+    Thu hồi role ở sổ này không ảnh hưởng sổ kia. Trên Registry, một ví chỉ giữ được một trong ADMIN, PUBLISHER, VERIFIER (RB12).</div>
+
+  {% for led in ledgers %}
   <div class="card">
-    <div class="card-head"><h2>Các role và ai đang giữ</h2>
-      <span class="tag">{{ 'dựng lại từ event RoleGranted / RoleRevoked on-chain' if source.mode == 'chain' else 'chưa kết nối contract' }}</span></div>
+    <div class="card-head"><h2>{{ led.title }}</h2>
+      <span class="tag">{% if led.address %}{{ led.contract }} ·
+        {% if source.explorer %}<a class="mono" href="{{ source.explorer }}/address/{{ led.address }}" target="_blank" rel="noopener">{{ led.address|short }}</a>{% else %}<span class="mono">{{ led.address|short }}</span>{% endif %}
+        {% else %}{{ led.contract }} · chưa kết nối (cần <code>{{ led.env }}</code>){% endif %}</span></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Role</th><th>Mã role (bytes32)</th><th>Được làm gì</th><th>Role quản lý</th><th>Đang giữ</th></tr></thead>
-      <tbody>{% for r in roles %}<tr>
-        <td><span class="role-name">{{ r.name }}</span><span class="sub muted small" style="display:block">{{ r.contract }}</span></td>
+      <tbody>{% for r in led.roles %}<tr>
+        <td><span class="role-name">{{ r.short }}</span><span class="sub muted small" style="display:block">{{ r.name }}</span></td>
         <td><span class="small">{{ r.idNote }}</span><span class="mono muted small" style="display:block">0x{{ r.id.hex()[:10] }}…</span></td>
         <td class="small">{{ r.can }}</td>
-        <td class="small">{{ admins.get(r.name, 'DEFAULT_ADMIN_ROLE' if r.contract == 'DepegRegistry' else '—') }}</td>
+        <td class="small">{{ r.admin }}</td>
         <td class="small">
-          {% set hs = holders.get(r.id, []) %}
-          {% if r.contract != 'DepegRegistry' %}<span class="muted">Contract NFT (T2)</span>
-          {% elif hs %}{% for h in hs %}<div>{% if source.explorer %}<a class="mono" href="{{ source.explorer }}/address/{{ h.account }}" target="_blank" rel="noopener">{{ h.account|short }}</a>{% else %}<span class="mono">{{ h.account|short }}</span>{% endif %}
+          {% if r.holders %}{% for h in r.holders %}<div>{% if source.explorer %}<a class="mono" href="{{ source.explorer }}/address/{{ h.account }}" target="_blank" rel="noopener">{{ h.account|short }}</a>{% else %}<span class="mono">{{ h.account|short }}</span>{% endif %}
               {% if source.explorer %}<a class="muted" href="{{ source.explorer }}/tx/{{ h.txHash }}" target="_blank" rel="noopener">(cấp ở block {{ h.block }})</a>{% endif %}</div>{% endfor %}
-          {% elif source.mode == 'chain' %}<span class="muted">chưa ai</span>
+          {% elif led.address %}<span class="muted">chưa ai</span>
           {% else %}<span class="muted">—</span>{% endif %}
           <span class="muted" style="display:block">{{ r.who }}</span>
         </td>
       </tr>{% endfor %}</tbody>
     </table></div>
+    {% if led.address %}<p class="muted small card-pad" style="margin:0">Người giữ dựng lại từ event RoleGranted / RoleRevoked on-chain.</p>{% endif %}
   </div>
+  {% endfor %}
 
   <div class="card">
     <div class="card-head"><h2>Ma trận phân quyền</h2><span class="tag">✓ = được phép</span></div>

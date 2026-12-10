@@ -112,20 +112,24 @@ def test_publish_builds_encrypted_bundle(client, chain, tmp_path, monkeypatch):
     monkeypatch.setenv("VERIFIER_RSA_PUBLIC_KEY", str(pub))
     monkeypatch.setattr(evidence, "BUNDLE_ROOT", tmp_path / "bundles")
 
-    row = store.sample_row(4)  # có ảnh SHAP
+    row = store.sample_row(4)  # có audit_report.pdf và ảnh SHAP
     form = dict(_form(row, cid=""), build_evidence="1")
     t = text(client.post("/publish", data=form))
-    assert "Đã mã hoá 1 tệp" in t
-    enc = tmp_path / "bundles" / "terra_2022_05" / "4" / "post_freeze_local_shap_Terra_UST_24h_m1h.png.enc"
-    assert enc.exists() and (enc.parent / "manifest.json").exists()
+    assert "Đã mã hoá 2 tệp" in t
+    bundle_dir = tmp_path / "bundles" / "terra_2022_05" / "4"
+    enc = bundle_dir / "post_freeze_local_shap_Terra_UST_24h_m1h.png.enc"
+    enc_pdf = bundle_dir / "audit_report.pdf.enc"
+    assert enc.exists() and enc_pdf.exists() and (bundle_dir / "manifest.json").exists()
 
     import json
-    m = json.loads((enc.parent / "manifest.json").read_text())
+    m = json.loads((bundle_dir / "manifest.json").read_text())
     assert m["predTs"] == row["predTs"] and "verifier" in m["wrappedKeys"]
     assert all("path" not in f for f in m["files"])          # không lộ đường dẫn cục bộ
     from app import crypto
     plain = crypto.decrypt_alert_file(enc.read_bytes(), m["wrappedKeys"], priv)
     assert plain == (store.ROOT / row["shapFigure"]).read_bytes()
+    plain_pdf = crypto.decrypt_alert_file(enc_pdf.read_bytes(), m["wrappedKeys"], priv)
+    assert plain_pdf == (store.ROOT / row["auditReportPdf"]).read_bytes()
 
 
 # --- dashboard + vai trò (nhận xét của thầy: dashboard, hồ sơ định danh, ma trận phân quyền) ---------
@@ -159,6 +163,70 @@ def test_roles_lookup(client, chain):
 def test_roles_page_sample_mode(client, no_chain):
     t = text(client.get("/roles"))
     assert "Ma trận phân quyền" in t and "Chưa kết nối contract" in t
+    assert "Sổ quyền 1: Registry" in t and "Sổ quyền 2: Certificate" in t
+
+
+# --- Certificate v2: hai sổ quyền (§H.3) -------------------------------------------------------------
+
+@pytest.fixture
+def chain_cert(chain, monkeypatch):
+    """chain + DepegEventCertificate v2 trỏ vào Registry; cấp MINTER cho một ví riêng."""
+    import json
+    import os
+    from pathlib import Path
+
+    import artifact_source
+    from eth_account import Account
+
+    from app import web3_client as wc
+
+    art = artifact_source.load("DepegEventCertificate")
+    w3, admin = chain["w3"], chain["admin"]
+    C = w3.eth.contract(abi=art["abi"], bytecode=art["bytecode"])
+    rc = w3.eth.wait_for_transaction_receipt(C.constructor(chain["registry"].address).transact({"from": admin}))
+    cert = w3.eth.contract(address=rc["contractAddress"], abi=art["abi"])
+    minter = Account.create()
+    cert.functions.grantRole(wc.role_id("MINTER_ROLE"), minter.address).transact({"from": admin})
+    (Path(os.environ["ABI_DIR"]) / "DepegEventCertificate.json").write_text(json.dumps(art["abi"]))
+    monkeypatch.setenv("CERTIFICATE_ADDRESS", cert.address)
+    return {**chain, "certificate": cert, "minter": minter}
+
+
+def test_roles_module_matches_certificate_v2():
+    from app import roles as R
+    import artifact_source
+
+    cert_fns = {i["name"] for i in artifact_source.load("DepegEventCertificate")["abi"] if i.get("type") == "function"}
+    text_all = " ".join(str(v) for r in R.ROLES for v in r.values()) + " ".join(c for row in R.MATRIX for c in row)
+    assert "linkCertificate" not in text_all and "linkCertificate" not in cert_fns   # v2 đã bỏ
+    for fn in ("mintCertificate", "verifyCertificate", "certificateOf", "safeTransferFrom"):
+        assert fn in cert_fns and fn in text_all
+    assert "T2" not in text_all
+    assert all(len(row) == 2 + len(R.MATRIX_COLS) for row in R.MATRIX)
+    assert [r["short"] for r in R.roles_of("DepegEventCertificate")] == ["ADMIN Certificate", "MINTER"]
+
+
+def test_roles_page_two_ledgers(client, chain_cert):
+    minter, cert = chain_cert["minter"].address, chain_cert["certificate"]
+    t = text(client.get("/roles"))
+    assert "Sổ quyền 1: Registry" in t and "Sổ quyền 2: Certificate" in t
+    assert f"{cert.address[:6]}…{cert.address[-4:]}" in t           # bảng Certificate ghi rõ contract
+    assert f"{minter[:6]}…{minter[-4:]}" in t                       # người giữ MINTER đọc từ event Certificate
+    assert "chưa kết nối" not in t
+
+
+def test_roles_lookup_separates_admins(client, chain_cert):
+    """Ví deployer là ADMIN ở cả hai contract nhưng là hai quyền riêng; ví minter chỉ có quyền ở Certificate."""
+    t = text(client.get(f"/roles?address={chain_cert['admin']}"))
+    assert "<th>ADMIN Registry</th>" in t and "<th>ADMIN Certificate</th>" in t
+    t = text(client.get(f"/roles?address={chain_cert['minter'].address}"))
+    assert t.count("✓ có") == 1
+    # thu hồi ADMIN Certificate không đụng tới ADMIN Registry
+    from app import web3_client as wc
+    cert, reg, admin = chain_cert["certificate"], chain_cert["registry"], chain_cert["admin"]
+    cert.functions.renounceRole(b"\x00" * 32, admin).transact({"from": admin})
+    assert wc.call(reg.functions.hasRole, b"\x00" * 32, admin) is True
+    assert wc.call(cert.functions.hasRole, b"\x00" * 32, admin) is False
 
 
 def test_redact_hides_rpc_key(monkeypatch):
@@ -168,3 +236,9 @@ def test_redact_hides_rpc_key(monkeypatch):
     assert "SECRETKEY123" not in wc.redact(msg)
     assert "SECRET" not in wc.redact("https://mainnet.infura.io/v3/abcdefSECRET")
     assert "SECRETKEY123" not in str(wc.TxError(msg))
+    # lỗi mạng/DNS của urllib3 chỉ in đường dẫn, không có host
+    net = ("HTTPSConnectionPool(host='eth-sepolia.g.alchemy.com', port=443): Max retries exceeded with "
+           "url: /v2/SECRETKEY123 (Caused by NameResolutionError)")
+    assert "SECRETKEY123" not in wc.redact(net)
+    monkeypatch.delenv("RPC_URL")
+    assert "SECRETKEY123" not in wc.redact(net)  # không có biến môi trường vẫn che nhờ mẫu /v2/<khoá>

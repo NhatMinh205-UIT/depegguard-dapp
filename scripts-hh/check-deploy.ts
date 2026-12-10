@@ -6,11 +6,14 @@
 //   npx hardhat run scripts-hh/check-deploy.ts --network localhost                         (= npm run check:local)
 //
 // Đọc địa chỉ từ nhật ký Ignition (ignition/deployments/chain-<id>/deployed_addresses.json), không nhập tay.
-// Ví mong đợi: biến môi trường PUBLISHER_ADDRESS / VERIFIER_ADDRESS / MINTER_ADDRESS nếu có, mặc định ví số 1 / 2 / 3
-// của node; admin = ví số 0 (người deploy cả hai contract).
+// Ví mong đợi, theo thứ tự ưu tiên: biến môi trường PUBLISHER_ADDRESS / VERIFIER_ADDRESS / MINTER_ADDRESS; tệp tham số
+// Ignition PARAMS_FILE (cùng tệp đã dùng cho PRE và deploy); ví số 1 / 2 / 3 của node. admin = ví số 0 (người deploy).
+// Sepolia chỉ có một ví (ADMIN) nên phải có PARAMS_FILE:
+//   PARAMS_FILE=ignition/parameters/sepolia.json npx hardhat run scripts-hh/check-deploy.ts --network sepolia
 // Thoát mã 1 nếu có dòng kiểm lỗi hoặc thiếu contract. Dùng process.exitCode thay vì process.exit(): trên Windows,
 // process.exit() khi kết nối HTTP tới node còn mở làm Node sập (assert trong libuv) và trả mã thoát sai.
 import { readFileSync } from "node:fs";
+import { readDeploymentParameters } from "@nomicfoundation/hardhat-ignition/helpers";
 import { network, artifacts } from "hardhat";
 import { getAddress, type Address, type Hex } from "viem";
 
@@ -37,7 +40,19 @@ function readDeployed(): Record<string, string> | null {
   }
 }
 
-const env = (name: string, fallback: Address): Address => getAddress((process.env[name] as Address | undefined) ?? fallback);
+const paramsFile = process.env.PARAMS_FILE?.trim() || undefined;
+const params: Record<string, Record<string, unknown>> = paramsFile ? await readDeploymentParameters(paramsFile) : {};
+
+/** Ví mong đợi của một role: biến môi trường, rồi tệp tham số, rồi ví của node (Sepolia không có ví số 1–3). */
+function expectedRole(envName: string, moduleId: string, key: string, wallet: { account: { address: Address } } | undefined): Address {
+  const fromEnv = process.env[envName]?.trim();
+  const fromParams = params[moduleId]?.[key];
+  const value = fromEnv || (typeof fromParams === "string" ? fromParams : undefined) || wallet?.account.address;
+  if (value === undefined) {
+    throw new Error(`Không biết ví ${key} mong đợi: đặt PARAMS_FILE (tệp tham số đã deploy) hoặc ${envName}`);
+  }
+  return getAddress(value);
+}
 
 const deployed = readDeployed();
 if (deployed === null) {
@@ -55,9 +70,9 @@ if (deployed === null) {
 async function report(registryAddress: Address, certificateAddress: Address): Promise<void> {
   const expected = {
     admin: getAddress(admin.account.address),
-    publisher: env("PUBLISHER_ADDRESS", publisher.account.address),
-    verifier: env("VERIFIER_ADDRESS", verifier.account.address),
-    minter: env("MINTER_ADDRESS", minter.account.address),
+    publisher: expectedRole("PUBLISHER_ADDRESS", "DepegRegistryV2", "publisher", publisher),
+    verifier: expectedRole("VERIFIER_ADDRESS", "DepegRegistryV2", "verifier", verifier),
+    minter: expectedRole("MINTER_ADDRESS", "DepegGuard", "minter", minter),
   };
 
   const regArt = await artifacts.readArtifact("DepegRegistry");

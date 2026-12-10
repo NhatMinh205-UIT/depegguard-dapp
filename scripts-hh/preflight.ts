@@ -147,7 +147,8 @@ try {
   const failed = all.filter((c) => !c.ok).length;
   if (failed === 0) {
     const net = hre.globalOptions.network ?? "localhost";
-    const p = paramsFile ? ` --parameters ${paramsFile}` : "";
+    // Module không có ví mặc định: lệnh deploy luôn kèm tệp tham số (local: ví 1/2/3 của node, = localDefaults ở trên).
+    const p = ` --parameters ${paramsFile ?? "ignition/parameters/local.json"}`;
     console.log(`Sẵn sàng deploy: ${all.length}/${all.length} dòng kiểm OK. Lệnh tiếp theo:`);
     console.log(`  npx hardhat ignition deploy ignition/modules/DepegGuard.ts --network ${net}${p}`);
     if (journal.state === "complete") console.log("  (đã deploy xong trước đó: Ignition sẽ báo không có gì mới để deploy)");
