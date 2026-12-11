@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { useConfig } from "../app/useConfig";
-import { OUTCOME_LABEL, short } from "../lib/format";
+import { OUTCOME_LABEL, OUTCOME_SHORT, short } from "../lib/format";
 
 export function Card({ title, aside, children, pad = true, testId }: {
   title?: ReactNode; aside?: ReactNode; children: ReactNode; pad?: boolean; testId?: string;
@@ -14,9 +14,11 @@ export function Card({ title, aside, children, pad = true, testId }: {
   );
 }
 
-export function OutcomePill({ outcome }: { outcome: string | null }) {
+/** compact: chỉ chữ tiếng Việt (bảng hẹp); mặc định kèm tên trạng thái trong contract. */
+export function OutcomePill({ outcome, compact = false }: { outcome: string | null; compact?: boolean }) {
   if (!outcome) return <span className="pill neutral">Chưa công bố</span>;
-  return <span className={`pill ${outcome}`}>{OUTCOME_LABEL[outcome] ?? outcome}</span>;
+  const label = (compact ? OUTCOME_SHORT : OUTCOME_LABEL)[outcome] ?? outcome;
+  return <span className={`pill ${outcome}`} title={outcome}>{label}</span>;
 }
 
 /** Ô màu sinh từ địa chỉ, giúp phân biệt ví bằng mắt. */

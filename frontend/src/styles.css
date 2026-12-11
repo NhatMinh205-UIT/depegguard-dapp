@@ -211,12 +211,14 @@ select.input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1p
 /* ---------- NFT ---------- */
 .nft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .nft { overflow: hidden; }
-.nft-art { aspect-ratio: 16 / 9; padding: 18px 20px; color: #fff; display: grid; align-content: end; gap: 2px; position: relative;
-  background: radial-gradient(120% 120% at 100% 0%, #6d8cff 0%, #2456d6 45%, #13245e 100%); }
-.nft-art.bad { background: radial-gradient(120% 120% at 100% 0%, #ff9a8f 0%, #b42318 50%, #4a0f0a 100%); }
-.nft-id { position: absolute; top: 14px; right: 18px; font-weight: 750; opacity: .85; font-variant-numeric: tabular-nums; }
-.nft-coin { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
-.nft-sub { opacity: .85; font-size: .88rem; }
+/* Đầu thẻ NFT: nền phẳng, viền màu bên trái như thẻ số liệu, không dùng gradient */
+.nft-art { padding: 16px 20px; display: grid; gap: 4px; position: relative; background: var(--surface-2);
+  border-bottom: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.nft-art.bad { border-left-color: var(--bad); }
+.nft-id { position: absolute; top: 16px; right: 20px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nft-coin { font-size: 1.6rem; font-weight: 750; line-height: 1.1; }
+.nft-sub { color: var(--fg-2); font-size: .88rem; }
+.pill { white-space: nowrap; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
 .checks li.ok { color: var(--ok); } .checks li.bad { color: var(--bad); font-weight: 650; }
 

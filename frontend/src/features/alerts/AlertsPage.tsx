@@ -74,7 +74,7 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
       {all.isLoading ? <Loading /> : all.isError ? <div className="card-pad"><ErrorBox error={all.error} /></div>
         : !rows.length ? (
           <Empty>
-            {coin === "USDe" ? "Mô hình không phát cảnh báo nào cho USDe ở FPR 1% (ca không bắt được, phải nêu trong báo cáo)."
+            {coin === "USDe" ? "AI không phát cảnh báo nào cho USDe ở mức báo động giả 1% (ca không bắt được, phải nêu trong báo cáo)."
               : "Chưa có cảnh báo nào được công bố cho bộ lọc này."}
           </Empty>
         ) : (
@@ -99,7 +99,7 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
                       {canAct && (
                         <td onClick={(e) => e.stopPropagation()}>
                           {a.outcome === "Pending" && auth.has("VERIFIER") && (
-                            a.publisher === auth.me?.address ? <span className="muted small">không tự xác minh (RB9)</span>
+                            a.publisher === auth.me?.address ? <span className="muted small" title="RB9">không được tự xác minh cảnh báo của mình</span>
                               : <button className="btn sm" onClick={() => attest(a)} data-testid={`attest-${a.id}`}>Xác minh</button>
                           )}
                           {a.outcome === "ConfirmedDepeg" && !a.certificateTokenId && auth.has("MINTER") && (
@@ -112,11 +112,11 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
                       <tr>
                         <td colSpan={canAct ? 9 : 8} style={{ background: "var(--surface-2)" }}>
                           <dl className="kv">
-                            <dt>Publisher</dt><dd><Address value={a.publisher} full /></dd>
+                            <dt>Ví công bố</dt><dd><Address value={a.publisher} full /></dd>
                             <dt>Gói bằng chứng (CID)</dt><dd className="mono break">{a.evidenceCid}</dd>
                             <dt>Độ lệch tại lúc dự báo</dt><dd>{bps(a.devSignedBps)}</dd>
-                            <dt>Dòng dữ liệu mẫu</dt><dd>{a.localId !== null ? `localId ${a.localId}` : "không khớp dòng nào"}</dd>
-                            <dt>Unix predTs</dt><dd className="mono">{a.predTs}</dd>
+                            <dt>Dòng dữ liệu mẫu</dt><dd>{a.localId !== null ? `Dòng ${a.localId}` : "không khớp dòng nào"}</dd>
+                            <dt>Thời điểm ghi trên chuỗi</dt><dd><span className="mono">{a.predTs}</span><span className="muted small"> (giây Unix)</span></dd>
                           </dl>
                           <EvidencePanel alert={a} canDecrypt={auth.has("VERIFIER")} />
                         </td>
@@ -168,15 +168,15 @@ function Samples() {
             {rows.map((s) => (
               <tr key={s.localId}>
                 <td className="num">{s.localId}</td>
-                <td className="small">{EVENT_LABEL[s.event] ?? s.event}</td>
+                <td className="small nowrap">{EVENT_LABEL[s.event] ?? s.event}</td>
                 <td className="coin">{s.coin}</td>
                 <td className="num">{s.offsetHoursBeforeOnset !== null ? `${s.offsetHoursBeforeOnset}h` : "—"}</td>
                 <td>{s.horizonH}h</td>
                 <td className="num small">{ratio(s.scoreE9, s.thetaE9)}</td>
                 <td className="num">{bps(s.realizedDevBps)}</td>
-                <td><OutcomePill outcome={s.expectedOutcome} /></td>
+                <td><OutcomePill outcome={s.expectedOutcome} compact /></td>
                 <td data-testid="sample-status">
-                  {s.alertId ? <span>#{s.alertId} · <OutcomePill outcome={s.outcome} /></span> : <span className="pill neutral">Chưa công bố</span>}
+                  {s.alertId ? <span className="nowrap">#{s.alertId} · <OutcomePill outcome={s.outcome} compact /></span> : <span className="pill neutral">Chưa công bố</span>}
                 </td>
                 {canPublish && (
                   <td>{!s.alertId && <button className="btn sm" onClick={() => publish(s)} data-testid={`publish-${s.localId}`}>Công bố</button>}</td>
@@ -197,9 +197,9 @@ const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`;
 function BundleNote({ b }: { b: Bundle }) {
   return (
     <div className="callout ok small" data-testid="bundle-note">
-      ✓ Gói bằng chứng đã ghim lên IPFS ({b.files.length} tệp mã hoá AES-256-GCM, khoá bọc cho {b.keyIds.length} người nhận):{" "}
-      {b.files.map((f) => f.name).join(", ")}.
-      <div className="mono break" style={{ marginTop: 6 }}>CID manifest: {b.manifestCid}</div>
+      ✓ Đã mã hoá và đưa lên IPFS: {b.files.map((f) => f.name).join(", ")}
+      <div className="muted" style={{ marginTop: 4 }}>{b.files.length} tệp, mã hoá AES-256-GCM, khoá giữ cho {b.keyIds.length} người nhận</div>
+      <div className="mono break" style={{ marginTop: 6 }}>Mã gói (CID): {b.manifestCid}</div>
     </div>
   );
 }
@@ -275,15 +275,15 @@ function EvidencePanel({ alert, canDecrypt }: { alert: Alert; canDecrypt: boolea
         ) : q.data && (
           <>
             <div className="small" style={{ color: "var(--ok)", marginBottom: 8 }} data-testid="evidence-ok">
-              ✓ Manifest khớp cảnh báo on-chain và provenance đã neo trên Registry (EV3)
-              {gw && <> · <a href={`${gw}${q.data.evidenceCid}`} target="_blank" rel="noopener">mở manifest trên IPFS</a></>}
+              ✓ Gói bằng chứng khớp cảnh báo trên chuỗi và đúng mô hình AI đã đóng băng<span className="muted"> (EV3)</span>
+              {gw && <> · <a href={`${gw}${q.data.evidenceCid}`} target="_blank" rel="noopener">xem danh mục gói trên IPFS</a></>}
             </div>
             <div style={{ display: "grid", gap: 6 }}>
               {q.data.manifest.files.map((f: EvidenceFile) => (
                 <div key={f.name} className="small" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                   <span className="pill neutral">{KIND[f.mime] ?? f.mime}</span>
                   <span className="mono">{f.name}</span>
-                  <span className="muted">{kb(f.size)} mã hoá · sha256 gốc {f.sha256Plain.slice(0, 12)}…</span>
+                  <span className="muted">{kb(f.size)} · mã băm bản gốc {f.sha256Plain.slice(0, 12)}…</span>
                   {canDecrypt
                     ? <OpenOriginal alertId={alert.id} file={f} />
                     : <span className="muted">Chỉ VERIFIER mở được bản gốc</span>}
@@ -291,7 +291,7 @@ function EvidencePanel({ alert, canDecrypt }: { alert: Alert; canDecrypt: boolea
               ))}
             </div>
             <div className="muted small" style={{ marginTop: 8 }}>
-              {q.data.manifest.encryption} · khoá AES bọc cho {Object.keys(q.data.manifest.wrappedKeys).length} người nhận (vault + recovery)
+              Mã hoá {q.data.manifest.encryption} · khoá giữ ở {Object.keys(q.data.manifest.wrappedKeys).length} nơi (vault của hệ thống và khoá dự phòng)
             </div>
           </>
         )}

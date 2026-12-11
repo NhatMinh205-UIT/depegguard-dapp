@@ -15,6 +15,9 @@ export const OUTCOME_LABEL: Record<string, string> = {
   Pending: "Chờ xác minh", ConfirmedDepeg: "Báo đúng · ConfirmedDepeg", NoDepeg: "Báo sai · NoDepeg",
 };
 
+/** Nhãn ngắn cho bảng dày; tên kỹ thuật vẫn hiện khi rê chuột (title). */
+export const OUTCOME_SHORT: Record<string, string> = { Pending: "Chờ xác minh", ConfirmedDepeg: "Báo đúng", NoDepeg: "Báo sai" };
+
 export const EVENT_LABEL: Record<string, string> = {
   Terra_UST: "Terra UST · 05/2022", SVB_USDC: "SVB USDC · 03/2023", USDe_Binance: "USDe · Binance",
 };

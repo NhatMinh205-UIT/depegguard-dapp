@@ -79,7 +79,7 @@ Mỗi cảnh ghi: hồ sơ Chrome đang dùng, thao tác, câu nói kèm, kết 
 | 1 | Ví thử | **Tổng quan** → **Cảnh báo** → **Vai trò** | "Mọi số liệu đọc thẳng từ chuỗi. Hệ thống có 2 contract, mỗi contract một sổ quyền. Provenance của dữ liệu AI đã neo trên chuỗi." | Số liệu, "Provenance khớp", 2 sổ quyền | — |
 | 2 | Ví thử | Góc trên: đã đăng nhập, role trống; không có nút thao tác | "Ví không giữ role đăng nhập được nhưng không làm được gì." | Không có nút Công bố, Xác minh, Cấp NFT | 1 |
 | 3 | Kiên | **Cảnh báo** → **Dữ liệu mẫu (14 dòng ML)** → dòng **4** (UST 24h, có SHAP) → **Công bố** → đọc hộp thoại → **Ký trong ví** → MetaMask **Xác nhận** | "Trước khi ký, backend mã hoá PDF và ảnh SHAP bằng AES-256-GCM, bọc khoá bằng RSA, ghim lên IPFS và đưa CID vào giao dịch. Giao dịch được chạy thử trước nên không lỗi." | CID dạng `bafy…`; giao dịch hoàn tất; mở link Etherscan có `AlertPublished` | 2 |
-| 4 | Đức | Mở cảnh báo vừa công bố → mục **Bằng chứng** → **Mở bản gốc** PDF rồi ảnh SHAP | "Mỗi lần mở, backend hỏi contract ví này còn VERIFIER không, so mã băm, rồi mới giải mã. Điểm trong ảnh SHAP đúng bằng điểm trên chuỗi." | PDF và ảnh mở ở tab mới; "Manifest khớp cảnh báo on-chain" | 6 |
+| 4 | Đức | Mở cảnh báo vừa công bố → mục **Bằng chứng** → **Mở bản gốc** PDF rồi ảnh SHAP | "Mỗi lần mở, backend hỏi contract ví này còn VERIFIER không, so mã băm, rồi mới giải mã. Điểm trong ảnh SHAP đúng bằng điểm trên chuỗi." | PDF và ảnh mở ở tab mới; dòng xanh "Gói bằng chứng khớp cảnh báo trên chuỗi và đúng mô hình AI đã đóng băng (EV3)" | 6 |
 | 5 | Đức | Cùng cảnh báo → **Xác minh** (lệch thực điền sẵn −2531 bps) → ký | "VERIFIER chỉ nhập độ lệch thực tế, contract tự chấm theo mốc −1%. Người xác minh phải khác người công bố." | Nhãn **Báo đúng · ConfirmedDepeg**; Etherscan có `OutcomeAttested` | 3 |
 | 6 | Bảo | **NFT** → **Cấp NFT** cho cảnh báo đó → ký → bấm xác thực NFT vừa cấp | "NFT chỉ cấp khi AI báo đúng, và về đúng ví đã công bố. Metadata trên IPFS được đối chiếu với chuỗi." | NFT mới; xác thực khớp; Etherscan có `CertificateIssued`, `Transfer` | 4 |
 | 7 | Kiên | **NFT** → **Chuyển NFT** sang ví thử `0xb78b…1f4b` → ký | "Chủ NFT chuyển được như NFT thường; chứng nhận vẫn gắn với cảnh báo." | Chủ sở hữu mới là ví thử; Etherscan có `Transfer` | 5 |
@@ -117,7 +117,7 @@ Trong lúc quay, ghi vào `docs/evidence/E2E_2026-12-12.md` theo mẫu `E2E_MAU.
 | Hiện tượng | Xử lý |
 |---|---|
 | Góc trên ghi "Chưa đăng nhập" dù đã chọn ví | Bấm vào ô ví → **Đăng nhập bằng ví (SIWE)** → Xác nhận |
-| Hộp thoại báo lỗi ở bước "Dựng giao dịch" | Đọc câu lỗi: thường là sai ví, sai role, hoặc cảnh báo đã công bố/xác minh. Chưa gửi gì, không mất gas |
+| Hộp thoại báo lỗi ở bước "Chuẩn bị" | Đọc câu lỗi: thường là sai ví, sai role, hoặc cảnh báo đã công bố/xác minh. Chưa gửi gì, không mất gas |
 | MetaMask treo ở "Đang chờ" | Mở MetaMask xem yêu cầu ký đang chờ; RPC chậm thì đợi 30 giây |
 | Giao dịch lâu không vào block | Sepolia đôi khi chậm 1–2 phút; xem trạng thái trên Etherscan, đừng gửi lại |
 | Lỡ tay gửi sai | Không sửa được trên chuỗi; ghi vào hồ sơ, làm lại đúng bằng dòng mẫu khác (rubric cho phép tối đa 1 lỗi giao dịch) |

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Card, Empty, ErrorBox, Loading, TxLink } from "../../components/ui";
 import { api, type Operation } from "../../lib/api";
-import { short, utc } from "../../lib/format";
+import { OUTCOME_SHORT, short, utc } from "../../lib/format";
 import { useAuth } from "../auth/AuthProvider";
 import { KIND_LABEL, STATUS_LABEL } from "./OpsProvider";
 
@@ -15,10 +15,10 @@ function summary(o: Operation): string {
   const p = o.params as Record<string, any>;
   switch (o.kind) {
     case "publish": return `${p.coin} ${p.horizonH}h · dòng mẫu ${p.localId}`;
-    case "attest": return `#${p.alertId} · ${p.realizedDevBps} bps → ${p.expectedOutcome}`;
+    case "attest": return `#${p.alertId} · lệch ${p.realizedDevBps} bps → ${OUTCOME_SHORT[p.expectedOutcome] ?? p.expectedOutcome}`;
     case "mint": return `cảnh báo #${p.alertId} → ${short(p.to)}`;
     case "transfer": return `NFT #${p.tokenId} → ${short(p.to)}`;
-    default: return `${p.role} · ${p.contract === "registry" ? "Registry" : "Certificate"} · ${short(p.account)}`;
+    default: return `${p.role} · ${p.contract === "registry" ? "sổ cảnh báo" : "sổ NFT"} · ví ${short(p.account)}`;
   }
 }
 
@@ -35,7 +35,7 @@ export function MyOpsPage() {
       <div className="page-head">
         <div>
           <h1>Giao dịch của tôi</h1>
-          <p className="lead">Backend kiểm từng giao dịch với chuỗi trước khi ghi nhận thành công.</p>
+          <p className="lead">Các thao tác ví này đã làm. Chỉ báo "Thành công" khi giao dịch đã thật sự nằm trên chuỗi.</p>
         </div>
       </div>
       {!auth.me ? <section className="card"><Empty>Đăng nhập bằng ví (góc phải) để xem.</Empty></section> : (

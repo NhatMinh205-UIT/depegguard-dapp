@@ -101,7 +101,7 @@ export function DashboardPage() {
                     {act.data.items.map((a) => (
                       <tr key={`${a.txHash}-${a.kind}`}>
                         <td className="nowrap small">{a.time.slice(5, 16).replace("T", " ")}</td>
-                        <td>{a.outcome ? <OutcomePill outcome={a.outcome} /> : <span className="pill neutral">{KIND[a.kind]}</span>}</td>
+                        <td>{a.outcome ? <OutcomePill outcome={a.outcome} compact /> : <span className="pill neutral">{KIND[a.kind]}</span>}</td>
                         <td><Link to="/alerts">#{a.alertId}</Link> <span className="muted small">{a.coin}</span></td>
                         <td><TxLink hash={a.txHash} url={a.txUrl} /></td>
                       </tr>
@@ -133,7 +133,7 @@ const STEPS: [string, string][] = [
   ["AI báo trước", "Mô hình AI (đã đóng băng) phát hiện nguy cơ một stablecoin sắp mất giá."],
   ["Ghi lên chuỗi", "Người công bố ký bằng ví. Từ lúc này cảnh báo không sửa, không xoá được."],
   ["Chấm đúng sai", "Hết thời hạn dự báo, người xác minh nhập giá thực tế; hợp đồng tự chấm."],
-  ["Cấp NFT", "Cảnh báo báo đúng được cấp một NFT chứng nhận, ai cũng kiểm được."],
+  ["Cấp NFT", "Cảnh báo nào đúng được cấp một NFT chứng nhận, ai cũng kiểm được."],
 ];
 
 function Flow() {

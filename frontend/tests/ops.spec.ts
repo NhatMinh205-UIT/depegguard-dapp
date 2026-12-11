@@ -42,7 +42,7 @@ test.describe.serial("thao tác ghi chuỗi", () => {
     // Không còn ô nhập CID: hộp thoại tự tạo gói bằng chứng (mã hoá + ghim IPFS) rồi mới dựng giao dịch (§F.3)
     await expect(page.getByTestId("field-cid")).toHaveCount(0);
     await expect(page.getByTestId("bundle-note")).toContainText("audit_report.pdf", { timeout: 30_000 });
-    const cid = (await page.getByTestId("bundle-note").innerText()).match(/CID manifest: (\S+)/)![1];
+    const cid = (await page.getByTestId("bundle-note").innerText()).match(/Mã gói \(CID\): (\S+)/)![1];
     await expect(page.getByTestId("op-preview")).toContainText(cid);          // giao dịch dùng đúng CID của gói
     await runDialog(page, "7-cong-bo");
     const sample = (await (await request.get("/api/samples")).json()).find((s: any) => s.localId === localId);

@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { BaseError } from "viem";
 import { useConnection, useSendTransaction, useSwitchChain } from "wagmi";
 
-import { Info, TxLink } from "../../components/ui";
+import { Info, OutcomePill, TxLink } from "../../components/ui";
 import { api, ApiError, type OpRequest, type Operation, type Prepared } from "../../lib/api";
 import { bps, short } from "../../lib/format";
 import { useAuth } from "../auth/AuthProvider";
@@ -228,7 +228,7 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
           {phase === "done" && op && !ok && (
             <div className="callout bad" data-testid="op-error">{STATUS_LABEL[op.status]}{op.error ? `: ${op.error}` : ""}</div>
           )}
-          {ok && <div className="callout ok" data-testid="op-success">✓ {KIND_LABEL[op!.kind]} thành công. Dữ liệu trên trang đã được cập nhật từ chuỗi.</div>}
+          {ok && <div className="callout ok" data-testid="op-success">✓ {KIND_LABEL[op!.kind]} thành công. Trang đã cập nhật theo dữ liệu trên chuỗi.</div>}
 
           {phase === "review" && (
             <div className="row-end">
@@ -251,8 +251,8 @@ function OperationDialog({ spec, onClose }: { spec: OpSpec; onClose: () => void 
 }
 
 const STEPS: { key: string; label: string }[] = [
-  { key: "prepare", label: "Dựng giao dịch" }, { key: "sign", label: "Ký trong ví" },
-  { key: "chain", label: "Vào block" }, { key: "done", label: "Hoàn tất" },
+  { key: "prepare", label: "Chuẩn bị" }, { key: "sign", label: "Ký trong ví" },
+  { key: "chain", label: "Ghi lên chuỗi" }, { key: "done", label: "Hoàn tất" },
 ];
 
 function Steps({ phase, status }: { phase: Phase; status?: string }) {
@@ -282,29 +282,29 @@ function Preview({ p }: { p: Prepared }) {
     case "publish":
       rows.push(["Cảnh báo", `${v.coin} · ${v.horizonH}h · ${v.dir === "Down" ? "giảm" : "tăng"} (dòng mẫu ${v.localId})`],
         ["Điểm / ngưỡng", `${(v.scoreE9 / 1e9).toFixed(6)} / ${(v.thetaE9 / 1e9).toFixed(6)}`],
-        ["CID bằng chứng", <span className="mono break">{v.evidenceCid}</span>]);
+        ["Mã gói bằng chứng (CID)", <span className="mono break">{v.evidenceCid}</span>]);
       break;
     case "attest":
       rows.push(["Cảnh báo", `#${v.alertId} · ${v.coin} ${v.horizonH}h`], ["Lệch thực (từ dữ liệu ML)", bps(v.realizedDevBps)],
-        ["Kết quả contract sẽ chấm", <span className={`pill ${v.expectedOutcome}`}>{v.expectedOutcome}</span>]);
+        ["Kết quả contract sẽ chấm", <OutcomePill outcome={v.expectedOutcome} />]);
       break;
     case "mint":
-      rows.push(["Cảnh báo", `#${v.alertId}`], ["Người nhận (ví publisher, NC8)", <span className="mono break">{v.to}</span>],
+      rows.push(["Cảnh báo", `#${v.alertId}`], ["Người nhận (ví đã công bố cảnh báo)", <span className="mono break">{v.to}</span>],
         ["Tên NFT", v.metadata?.name ?? "—"]);
       break;
     case "transfer":
       rows.push(["NFT", `#${v.tokenId}`], ["Từ", <span className="mono break">{v.from}</span>], ["Sang", <span className="mono break">{v.to}</span>]);
       break;
     default:
-      rows.push(["Contract", v.contract === "registry" ? "Registry" : "Certificate"], ["Role", v.role],
+      rows.push(["Sổ quyền", v.contract === "registry" ? "Sổ cảnh báo (Registry)" : "Sổ NFT (Certificate)"], ["Role", v.role],
         ["Ví", <span className="mono break">{v.account}</span>]);
   }
   return (
     <div className="preview" data-testid="op-preview">
-      <div className="small" style={{ marginBottom: 8, color: "var(--ok)" }}>✓ Đã chạy thử: contract sẽ chấp nhận</div>
+      <div className="small" style={{ marginBottom: 8, color: "var(--ok)" }}>✓ Đã chạy thử: hợp đồng sẽ chấp nhận giao dịch này</div>
       <dl className="kv">{rows.map(([k, val]) => <Row key={k} k={k} v={val} />)}
         <dt>Ví ký</dt><dd className="mono">{short(p.from)}</dd>
-        <dt>Phí</dt><dd>Chỉ phí gas</dd>
+        <dt>Phí</dt><dd>Chỉ phí gas (ETH thử nghiệm)</dd>
       </dl>
     </div>
   );
