@@ -162,6 +162,8 @@ Việc 3, sửa cụ thể trong `app/roles.py`:
 
 **Số liệu đo cho báo cáo (12/12, Minh):** thư mục [`do-luong/`](../do-luong/README.md): bảng chi phí gas (Hardhat, Sepolia thật, quy USD), độ phủ test hợp đồng 100% dòng và câu lệnh, quét Slither (code nhóm: 0 High/Medium, 1 Low đã giải thích). Sau buổi quay chạy lại `do-luong/gas/gas_sepolia.py` để có gas thật của công bố, xác minh, cấp NFT.
 
+**Nội dung slide thuyết trình (Đức dựng, mỗi người đọc phần mình): [`docs/NOI_DUNG_SLIDE.md`](NOI_DUNG_SLIDE.md).** Bản 12/12 của Minh: mẫu slide (phông, màu, cỡ chữ ≥ 20pt, chân trang, caption) và nội dung 53 slide, mỗi slide có chữ trên slide, hình/bảng kèm caption, lời nói; ảnh lấy theo tên tệp ở mục 5 kịch bản demo.
+
 **Kịch bản quay demo Chủ nhật 13/12 (dời từ 12/12; mọi người đọc): [`docs/KICH_BAN_DEMO.md`](KICH_BAN_DEMO.md).** Cập nhật 12/12: Minh chụp toàn bộ ảnh theo danh sách mục 5 (tên tệp, dùng cho slide hay mục báo cáo nào, caption gợi ý), xong chia cho từng người; thêm cảnh 6b (NFT trong MetaMask và trang token Etherscan). Chốt 10/12: Minh quay một mình trên một máy, vận hành 4 ví giữ 4 role; **Kiên, Đức, Bảo gửi riêng Minh khoá riêng của đúng tài khoản giữ role trước thứ Sáu 11/12 (không gửi 12 từ)**.
 
 Theo §J.4 bản kế hoạch; đáp ứng rubric 1 "kiểm thử thành công trên testnet", 3 "demo truy xuất", 4 "demo giao dịch". Minh điều phối và ghi hồ sơ; mỗi người tự ký bằng ví của mình.
