@@ -34,19 +34,19 @@ ROLES = [
             "(NC3), cấp cho đúng ví publisher (NC8)"},
 ]
 
-MATRIX_COLS = ["ADMIN Registry", "PUBLISHER", "VERIFIER", "ADMIN Certificate", "MINTER", "Chủ NFT", "Không role"]
+MATRIX_COLS = ["ADMIN Registry", "PUBLISHER", "VERIFIER", "ADMIN Certificate", "MINTER", "Chủ NFT", "Ví không role"]
 # (chức năng, nơi thực thi, cột được phép)
 MATRIX = [
-    ("Công bố cảnh báo", "publishAlert · on-chain", {"PUBLISHER"}),
-    ("Xác minh kết quả", "attestOutcome · on-chain, không tự xác minh (RB9)", {"VERIFIER"}),
-    ("Neo provenance", "setProvenance · on-chain, một lần", {"ADMIN Registry"}),
-    ("Cấp / thu hồi PUBLISHER, VERIFIER", "grantRole, revokeRole · Registry", {"ADMIN Registry"}),
-    ("Cấp / thu hồi MINTER", "grantRole, revokeRole · Certificate", {"ADMIN Certificate"}),
-    ("Cấp NFT", "mintCertificate · on-chain", {"MINTER"}),
-    ("Chuyển NFT", "safeTransferFrom · ERC-721", {"Chủ NFT"}),
-    ("Đọc dữ liệu on-chain", "getAlert, hasRole, verifyCertificate…", set(MATRIX_COLS)),
-    ("Đăng nhập, xem các trang", "SIWE · backend", set(MATRIX_COLS)),
-    ("Giải mã gói bằng chứng", "backend · hasRole từ phiên", {"VERIFIER"}),
+    ("Công bố cảnh báo", "hợp đồng chặn ví khác (publishAlert)", {"PUBLISHER"}),
+    ("Xác minh kết quả", "hợp đồng chặn; không tự xác minh cảnh báo của mình (attestOutcome, RB9)", {"VERIFIER"}),
+    ("Ghi dấu vân tay mô hình AI", "chỉ một lần, lúc triển khai (setProvenance)", {"ADMIN Registry"}),
+    ("Cấp / thu hồi PUBLISHER, VERIFIER", "trên sổ cảnh báo (grantRole, revokeRole · Registry)", {"ADMIN Registry"}),
+    ("Cấp / thu hồi MINTER", "trên sổ NFT (grantRole, revokeRole · Certificate)", {"ADMIN Certificate"}),
+    ("Cấp NFT", "hợp đồng chặn ví khác (mintCertificate)", {"MINTER"}),
+    ("Chuyển NFT", "chỉ người đang giữ NFT (safeTransferFrom · ERC-721)", {"Chủ NFT"}),
+    ("Xem dữ liệu trên chuỗi", "ai cũng xem được, miễn phí (getAlert, verifyCertificate…)", set(MATRIX_COLS)),
+    ("Đăng nhập, xem các trang", "ký bằng ví, không tốn phí (SIWE)", set(MATRIX_COLS)),
+    ("Mở bản gốc bằng chứng", "backend hỏi hợp đồng mỗi lần mở (hasRole)", {"VERIFIER"}),
 ]
 
 

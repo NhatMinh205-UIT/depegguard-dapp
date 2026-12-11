@@ -59,7 +59,7 @@ export function RolesPage() {
               <b> role</b> lưu trong contract (OpenZeppelin AccessControl). Backend đọc hasRole mỗi lần, nên thu hồi role
               on-chain có hiệu lực ngay.</Info>
           </h1>
-          <p className="lead">Ai giữ quyền gì, đọc trực tiếp từ contract.</p>
+          <p className="lead">Ai được làm gì. Quyền gắn với địa chỉ ví và lưu trong hợp đồng thông minh, không phải trên server.</p>
         </div>
         {auth.me && (
           <span className="chips" data-testid="my-ledger">
@@ -120,8 +120,8 @@ export function RolesPage() {
             </Card>
           ))}
 
-          <Card title={<>Ma trận phân quyền<Info>Mỗi chức năng thực thi ở đâu: on-chain (contract chặn bằng onlyRole) hay backend
-            (kiểm hasRole từ ví trong phiên đăng nhập).</Info></>} pad={false}>
+          <Card title={<>Ai làm được gì<Info>Dấu ✓ là được phép. Phần lớn do chính hợp đồng thông minh chặn (onlyRole), nên server
+            có bị tấn công cũng không vượt được. Riêng mở bản gốc bằng chứng do backend kiểm, nhưng hỏi lại hợp đồng mỗi lần.</Info></>} pad={false}>
             <div className="table-wrap">
               <table className="matrix">
                 <thead>
