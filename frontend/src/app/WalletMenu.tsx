@@ -62,7 +62,7 @@ export function WalletMenu() {
           {auth.me ? (
             <>
               <div>
-                <div className="small muted" style={{ marginBottom: 6 }}>Role on-chain</div>
+                <div className="small muted" style={{ marginBottom: 6 }}>Role của ví (đọc từ hợp đồng)</div>
                 <div className="chips" data-testid="my-roles">
                   {auth.held.length ? auth.held.map((r) => <span key={r} className="pill ok">{r}</span>)
                     : <span className="pill neutral">Không có role · chỉ xem</span>}

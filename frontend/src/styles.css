@@ -144,7 +144,10 @@ input.input:focus, .btn:focus-visible, .chip:focus-visible { outline: 2px solid 
 
 /* ---------- ví ---------- */
 .wallet { position: relative; }
-.wallet-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 320px; padding: 16px; z-index: 30; display: grid; gap: 12px; }
+.wallet-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 370px; max-width: calc(100vw - 24px); padding: 16px; z-index: 30;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.wallet-panel .addr-chip { max-width: 100%; }
+.wallet-panel .addr-chip a, .wallet-panel .addr-chip .break { overflow-wrap: anywhere; }
 .addr-chip { display: inline-flex; align-items: center; gap: 8px; }
 .avatar { width: 22px; height: 22px; border-radius: 50%; flex: none; }
 .err-text { color: var(--bad); font-size: .85rem; }
