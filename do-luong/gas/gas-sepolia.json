@@ -1,0 +1,104 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "rpc": "https://sepolia.gateway.tenderly.co",
+  "registry": "0xfB30FE7F373a7849d30F6ff720035a294E37958e",
+  "certificate": "0xEf28AC0c668C1E91C67736ED49EA725B15eAd541",
+  "fromBlock": 12282795,
+  "toBlock": 12317051,
+  "readAt": "2026-12-11T17:34:49+00:00",
+  "transactions": [
+    {
+      "hash": "0xd52afe261f70ce2b9eda3ff79378ed97d0fdfcce609cb8ecf44c2a21c3448d77",
+      "block": 12282795,
+      "contract": "DepegRegistry",
+      "function": "deploy (constructor)",
+      "status": "success",
+      "gasUsed": 12391470,
+      "effectiveGasPriceWei": 175517,
+      "feeSepoliaEth": 2.17491363999e-06
+    },
+    {
+      "hash": "0x44c89be7aaa5508f6f2f55443a9b07525cb4bfc0deae693a856f94ce625d906c",
+      "block": 12282800,
+      "contract": "DepegRegistry",
+      "function": "grantRole",
+      "status": "success",
+      "gasUsed": 470192,
+      "effectiveGasPriceWei": 236429,
+      "feeSepoliaEth": 1.11167024368e-07
+    },
+    {
+      "hash": "0x482ebe3c19385890258376b5caa5b1eef4b2ecf1b8d960f9f0b72fa3405c78cd",
+      "block": 12282800,
+      "contract": "DepegRegistry",
+      "function": "grantRole",
+      "status": "success",
+      "gasUsed": 470226,
+      "effectiveGasPriceWei": 236429,
+      "feeSepoliaEth": 1.11175062954e-07
+    },
+    {
+      "hash": "0x8863ec7bf5ca1d922d4715e50b493b2a8698cfcd664f054bf6ccab9f55bbc7a2",
+      "block": 12282800,
+      "contract": "DepegRegistry",
+      "function": "setProvenance",
+      "status": "success",
+      "gasUsed": 240694,
+      "effectiveGasPriceWei": 236429,
+      "feeSepoliaEth": 5.6907041726e-08
+    },
+    {
+      "hash": "0x487ce6422b0faf0db54a8201eeddc29cd99de72d6dea211b7863c928475eddb6",
+      "block": 12282805,
+      "contract": "DepegEventCertificate",
+      "function": "deploy (constructor)",
+      "status": "success",
+      "gasUsed": 13262644,
+      "effectiveGasPriceWei": 377708,
+      "feeSepoliaEth": 5.009406739952e-06
+    },
+    {
+      "hash": "0x9b011ed012facc0ab0186bfc069a49746fef3581454e37dda4d22f7c5b9fc6a4",
+      "block": 12282810,
+      "contract": "DepegEventCertificate",
+      "function": "grantRole",
+      "status": "success",
+      "gasUsed": 464413,
+      "effectiveGasPriceWei": 570032,
+      "feeSepoliaEth": 2.64730271216e-07
+    }
+  ],
+  "byFunction": {
+    "DepegRegistry.deploy (constructor)": {
+      "count": 1,
+      "min": 12391470,
+      "median": 12391470,
+      "max": 12391470
+    },
+    "DepegRegistry.grantRole": {
+      "count": 2,
+      "min": 470192,
+      "median": 470209,
+      "max": 470226
+    },
+    "DepegRegistry.setProvenance": {
+      "count": 1,
+      "min": 240694,
+      "median": 240694,
+      "max": 240694
+    },
+    "DepegEventCertificate.deploy (constructor)": {
+      "count": 1,
+      "min": 13262644,
+      "median": 13262644,
+      "max": 13262644
+    },
+    "DepegEventCertificate.grantRole": {
+      "count": 1,
+      "min": 464413,
+      "median": 464413,
+      "max": 464413
+    }
+  }
+}

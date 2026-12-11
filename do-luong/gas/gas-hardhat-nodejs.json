@@ -1,0 +1,258 @@
+{
+  "contracts": {
+    "contracts/DepegEventCertificate.sol:DepegEventCertificate": {
+      "sourceName": "contracts/DepegEventCertificate.sol",
+      "contractName": "DepegEventCertificate",
+      "proxyChain": [],
+      "deployment": {
+        "min": 1938024,
+        "max": 1938024,
+        "avg": 1938024,
+        "median": 1938024,
+        "count": 12,
+        "runtimeSize": 8000
+      },
+      "functions": {
+        "alertOf": {
+          "min": 25986,
+          "max": 25986,
+          "avg": 25986,
+          "median": 25986,
+          "count": 12
+        },
+        "balanceOf": {
+          "min": 24100,
+          "max": 24100,
+          "avg": 24100,
+          "median": 24100,
+          "count": 1
+        },
+        "certificateOf": {
+          "min": 23749,
+          "max": 23749,
+          "avg": 23749,
+          "median": 23749,
+          "count": 15
+        },
+        "getRoleMember": {
+          "min": 26143,
+          "max": 26527,
+          "avg": 26335,
+          "median": 26335,
+          "count": 12
+        },
+        "getRoleMemberCount": {
+          "min": 23770,
+          "max": 24154,
+          "avg": 23962,
+          "median": 23962,
+          "count": 12
+        },
+        "grantRole": {
+          "min": 118217,
+          "max": 118433,
+          "avg": 118397,
+          "median": 118433,
+          "count": 12
+        },
+        "hasRole": {
+          "min": 24278,
+          "max": 24662,
+          "avg": 24468,
+          "median": 24446,
+          "count": 13
+        },
+        "mintCertificate": {
+          "min": 173485,
+          "max": 207685,
+          "avg": 176339,
+          "median": 173485,
+          "count": 12
+        },
+        "MINTER_ROLE": {
+          "min": 21302,
+          "max": 21302,
+          "avg": 21302,
+          "median": 21302,
+          "count": 1
+        },
+        "name": {
+          "min": 24343,
+          "max": 24343,
+          "avg": 24343,
+          "median": 24343,
+          "count": 6
+        },
+        "ownerOf": {
+          "min": 23820,
+          "max": 23820,
+          "avg": 23820,
+          "median": 23820,
+          "count": 13
+        },
+        "registry": {
+          "min": 21390,
+          "max": 21390,
+          "avg": 21390,
+          "median": 21390,
+          "count": 7
+        },
+        "safeTransferFrom": {
+          "min": 62658,
+          "max": 62658,
+          "avg": 62658,
+          "median": 62658,
+          "count": 1
+        },
+        "supportsInterface": {
+          "min": 21717,
+          "max": 22051,
+          "avg": 21921,
+          "median": 21958,
+          "count": 24
+        },
+        "symbol": {
+          "min": 24388,
+          "max": 24388,
+          "avg": 24388,
+          "median": 24388,
+          "count": 6
+        },
+        "tokenURI": {
+          "min": 26959,
+          "max": 26959,
+          "avg": 26959,
+          "median": 26959,
+          "count": 12
+        },
+        "verifyCertificate": {
+          "min": 28249,
+          "max": 28249,
+          "avg": 28249,
+          "median": 28249,
+          "count": 14
+        }
+      }
+    },
+    "contracts/DepegRegistry.sol:DepegRegistry": {
+      "sourceName": "contracts/DepegRegistry.sol",
+      "contractName": "DepegRegistry",
+      "proxyChain": [],
+      "deployment": {
+        "min": 1846026,
+        "max": 1846026,
+        "avg": 1846026,
+        "median": 1846026,
+        "count": 19,
+        "runtimeSize": 7150
+      },
+      "functions": {
+        "attestOutcome": {
+          "min": 34970,
+          "max": 34980,
+          "avg": 34971,
+          "median": 34970,
+          "count": 28
+        },
+        "DEFAULT_ADMIN_ROLE": {
+          "min": 21324,
+          "max": 21324,
+          "avg": 21324,
+          "median": 21324,
+          "count": 1
+        },
+        "getAlert": {
+          "min": 33730,
+          "max": 33730,
+          "avg": 33730,
+          "median": 33730,
+          "count": 26
+        },
+        "getAlertsByCoin": {
+          "min": 24748,
+          "max": 47156,
+          "avg": 35220,
+          "median": 33757,
+          "count": 3
+        },
+        "getProvenance": {
+          "min": 25492,
+          "max": 25492,
+          "avg": 25492,
+          "median": 25492,
+          "count": 3
+        },
+        "getRoleMember": {
+          "min": 26208,
+          "max": 26592,
+          "avg": 26438,
+          "median": 26592,
+          "count": 10
+        },
+        "getRoleMemberCount": {
+          "min": 23747,
+          "max": 24131,
+          "avg": 24003,
+          "median": 24131,
+          "count": 9
+        },
+        "grantRole": {
+          "min": 107146,
+          "max": 124246,
+          "avg": 123679,
+          "median": 124212,
+          "count": 33
+        },
+        "hasRole": {
+          "min": 24201,
+          "max": 24585,
+          "avg": 24439,
+          "median": 24573,
+          "count": 11
+        },
+        "MAX_CID_LENGTH": {
+          "min": 21356,
+          "max": 21356,
+          "avg": 21356,
+          "median": 21356,
+          "count": 3
+        },
+        "publishAlert": {
+          "min": 180166,
+          "max": 197314,
+          "avg": 182557,
+          "median": 180202,
+          "count": 29
+        },
+        "PUBLISHER_ROLE": {
+          "min": 21378,
+          "max": 21378,
+          "avg": 21378,
+          "median": 21378,
+          "count": 4
+        },
+        "revokeRole": {
+          "min": 40132,
+          "max": 40132,
+          "avg": 40132,
+          "median": 40132,
+          "count": 1
+        },
+        "setProvenance": {
+          "min": 70754,
+          "max": 70754,
+          "avg": 70754,
+          "median": 70754,
+          "count": 18
+        },
+        "VERIFIER_ROLE": {
+          "min": 21400,
+          "max": 21400,
+          "avg": 21400,
+          "median": 21400,
+          "count": 4
+        }
+      }
+    }
+  }
+}
