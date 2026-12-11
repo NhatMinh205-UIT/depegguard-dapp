@@ -12,7 +12,7 @@ export const pct = (part: number, total: number) => (total ? Math.round((100 * p
 export const utc = (iso: string) => iso.replace("T", " ").replace("Z", " UTC");
 
 export const OUTCOME_LABEL: Record<string, string> = {
-  Pending: "Chờ xác minh", ConfirmedDepeg: "ConfirmedDepeg", NoDepeg: "NoDepeg",
+  Pending: "Chờ xác minh", ConfirmedDepeg: "Báo đúng · ConfirmedDepeg", NoDepeg: "Báo sai · NoDepeg",
 };
 
 export const EVENT_LABEL: Record<string, string> = {

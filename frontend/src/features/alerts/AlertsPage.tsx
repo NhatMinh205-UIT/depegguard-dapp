@@ -24,16 +24,17 @@ export function AlertsPage() {
       <div className="page-head">
         <div>
           <h1>Cảnh báo
-            <Info>Mỗi dòng là một cảnh báo đã ghi lên Registry: mô hình nói <i>coin X có thể lệch ≥ 1% trong H giờ</i>, kèm điểm,
-              ngưỡng và CID gói bằng chứng. Kết quả do contract tự chấm khi ví VERIFIER ghi độ lệch thực. Bấm một dòng để xem chi tiết.</Info>
+            <Info>Mỗi dòng là một cảnh báo đã ghi lên chuỗi: AI nói <i>"coin X có thể lệch giá từ 1% trở lên trong H giờ tới"</i>,
+              kèm điểm nguy cơ, ngưỡng và mã bằng chứng trên IPFS (CID). Hết thời hạn, người xác minh nhập giá thực tế và hợp đồng
+              tự chấm đúng sai. Bấm một dòng để xem chi tiết.</Info>
           </h1>
-          <p className="lead">Mô hình báo trước, chuỗi chấm đúng sai.</p>
+          <p className="lead">AI báo trước, hợp đồng thông minh chấm đúng sai sau khi hết thời hạn dự báo.</p>
         </div>
       </div>
       <section className="card">
         <div className="tabs" role="tablist">
           <button role="tab" className={`tab ${tab === "chain" ? "on" : ""}`} aria-selected={tab === "chain"}
-            onClick={() => set("tab", "")}>On-chain</button>
+            onClick={() => set("tab", "")}>Đã ghi lên chuỗi</button>
           <button role="tab" className={`tab ${tab === "samples" ? "on" : ""}`} aria-selected={tab === "samples"}
             data-testid="tab-samples" onClick={() => set("tab", "samples")}>Dữ liệu mẫu (14 dòng ML)</button>
         </div>
@@ -80,7 +81,7 @@ function ChainAlerts({ coin, setCoin }: { coin: string; setCoin: (c: string) => 
           <div className="table-wrap">
             <table data-testid="alerts-table">
               <thead>
-                <tr><th>#</th><th>Coin</th><th>Thời điểm dự báo</th><th>Horizon</th><th>Điểm / ngưỡng</th>
+                <tr><th>#</th><th>Coin</th><th>Thời điểm dự báo</th><th>Trong vòng</th><th>Điểm / ngưỡng</th>
                   <th>Kết quả</th><th>Lệch thực</th><th>NFT</th>{canAct && <th>Thao tác</th>}</tr>
               </thead>
               <tbody>
@@ -155,12 +156,13 @@ function Samples() {
     <>
       <div className="card-pad small muted">
         14 cảnh báo thật của mô hình (đóng băng 24/11)
-        <Info>Mô hình M2 (LightGBM) trên 2 sự kiện Terra UST và SVB USDC. Cột <b>Kỳ vọng</b> tính từ độ lệch thực sau horizon.
-          Một dòng chỉ công bố được một lần (khoá chống trùng RB5: coin, thời điểm, horizon, hướng).</Info>
+        <Info>Kết quả của mô hình AI (M2, LightGBM) trên 2 sự kiện có thật: Terra UST (05/2022) và SVB USDC (03/2023).
+          <b> Trước sự kiện</b>: AI báo sớm bao nhiêu giờ. <b>Kỳ vọng</b>: đúng hay sai, tính từ giá thực tế sau đó.
+          Mỗi dòng chỉ công bố được một lần (hợp đồng chặn trùng, RB5).</Info>
       </div>
       <div className="table-wrap">
         <table data-testid="samples-table">
-          <thead><tr><th>localId</th><th>Sự kiện</th><th>Coin</th><th>Trước sự kiện</th><th>Horizon</th><th>Điểm / ngưỡng</th>
+          <thead><tr><th>Dòng</th><th>Sự kiện</th><th>Coin</th><th>Trước sự kiện</th><th>Trong vòng</th><th>Điểm / ngưỡng</th>
             <th>Lệch thực</th><th>Kỳ vọng</th><th>Trên chuỗi</th>{canPublish && <th />}</tr></thead>
           <tbody>
             {rows.map((s) => (
