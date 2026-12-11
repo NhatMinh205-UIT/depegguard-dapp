@@ -12,7 +12,7 @@ Tham khảo slide của các nhóm cùng lớp (thư mục nộp bài trên Driv
 
 | Mục | Quy định |
 |---|---|
-| Công cụ | Google Slides (cả nhóm sửa chung), xuất PDF để nộp. Đức giữ bản gốc |
+| Công cụ | **Canva** (Bản thuyết trình 16:9), mời cả nhóm vào sửa chung, xuất PDF để nộp. Đức giữ bản gốc. Chọn mẫu theo mục A.5 |
 | Tỉ lệ | 16:9 |
 | Phông chữ | Tiêu đề: **Be Vietnam Pro** đậm (700). Nội dung: **Inter** (400, 600). Code: **JetBrains Mono**. Cả ba có trên Google Fonts và gõ đủ dấu tiếng Việt. Không có thì dùng Arial |
 | Cỡ chữ | Tiêu đề slide 36pt. Tiêu đề khối 28pt. Nội dung 22–24pt. Bảng, caption, chân trang, code **tối thiểu 20pt**. Rubric yêu cầu cỡ chữ slide **> 18**, nên **không chữ nào dưới 20pt**, kể cả số trang và chú thích ảnh |
@@ -41,6 +41,18 @@ Tham khảo slide của các nhóm cùng lớp (thư mục nộp bài trên Driv
 ### A.3 Gợi ý thời lượng
 
 Chưa có giới hạn thời gian từ thầy (cần hỏi). Nếu 20 phút: Phần 1–2 khoảng 4 phút, Phần 3 khoảng 4 phút, Phần 4, 5, 6 mỗi phần khoảng 3 phút, Phần 7 khoảng 2 phút, Phần 9 khoảng 1 phút, video demo phát riêng hoặc cắt 1–2 phút. Bộ đủ có 53 slide. Thiếu giờ thì bỏ 2 slide có dấu **(có thể bỏ)** và 8 slide mở đầu phần (giữ chữ tên phần ở chân trang), còn 43 slide.
+
+### A.5 Chọn mẫu trên Canva
+
+Tìm trong Canva → **Mẫu** → **Bản thuyết trình**, gõ một trong các từ khoá: `technology presentation`, `tech minimal presentation`, `blockchain presentation`, `thesis defense`, `project report presentation`. Lọc thêm màu xanh dương.
+
+Mẫu đạt khi:
+1. **Gõ thử tiêu đề có dấu** "Đồ án Hợp đồng thông minh Ứng dụng" vào slide bìa. Dấu bị tách, lệch hoặc đổi phông thì bỏ mẫu (nhiều phông trang trí trong mẫu Canva không có dấu tiếng Việt).
+2. Nền sáng, chữ tối cho slide nội dung; có sẵn kiểu slide bảng, slide 2 cột chữ + hình, slide mở đầu phần.
+3. Ít hình trang trí, chừa chỗ cho ảnh màn hình lớn.
+4. Mẫu miễn phí, hoặc cả nhóm có Canva Pro/Edu.
+
+Sau khi chọn mẫu: đổi phông tiêu đề sang **Be Vietnam Pro**, nội dung sang **Inter** (Canva không có thì dùng Montserrat và Roboto, cả hai có dấu tiếng Việt). Đổi bảng màu theo mục A.1. Bật **số trang** trong mẫu nếu có, không thì gõ tay ở chân trang.
 
 ### A.4 Học từ slide các nhóm khác
 
@@ -684,7 +696,7 @@ Nội dung chi tiết đã có ở `docs/BAO_CAO_MUC_4_NFT_T2.md`; các slide d�
 | Việc | Người | Khi nào |
 |---|---|---|
 | Điền họ tên, MSSV, số nhóm, mã lớp, tên GV ở slide 1 | Mỗi người tự điền dòng của mình | Trước 13/12 |
-| Dựng slide theo mục A trên Google Slides | Đức | Sau 13/12 |
+| Dựng slide theo mục A trên Canva | Đức | Sau 13/12 |
 | Vẽ Hình 2, 4, 5, 15 (sơ đồ) | Minh vẽ Hình 4, 5; Đức Hình 2, 15 | Sau 13/12 |
 | Chèn ảnh từ `docs/evidence/anh-2026-12-13/` theo tên tệp đã ghi | Đức | Sau buổi quay |
 | Điền slide 42–43 (kết quả, tx hash) | Minh | Sau buổi quay |
