@@ -1,6 +1,6 @@
 # Kịch bản quay demo DepegGuard trên Sepolia
 
-Cập nhật 12/12/2026. Ngày quay: **Chủ nhật 13/12/2026**. Người quay và vận hành: **Minh**, trên một máy. Kết quả dùng cho video nộp thầy, hồ sơ E2E (`docs/evidence/E2E_<ngày>.md`) và ảnh cho báo cáo.
+Cập nhật 12/12/2026. Ngày quay: **thứ Bảy 12/12/2026** (quay trước thành video có phụ đề để nộp, không demo trực tiếp). Người quay và vận hành: **Minh**, trên một máy. Kết quả dùng cho video nộp thầy, hồ sơ E2E (`docs/evidence/E2E_<ngày>.md`) và ảnh cho báo cáo.
 
 Cách làm đã chốt: **một người vận hành 4 ví giữ 4 role** trên một máy, mỗi ví một hồ sơ Chrome. Cả nhóm không cần có mặt lúc quay, video cũng không phải ghép clip từ nhiều máy. Contract vẫn tách quyền theo **địa chỉ ví**, nên mọi ràng buộc vẫn được kiểm như thật. Báo cáo và video phải ghi rõ: *"video do một người vận hành 4 ví giữ 4 role"*.
 
@@ -8,8 +8,8 @@ Cách làm đã chốt: **một người vận hành 4 ví giữ 4 role** trên 
 
 | Người | Việc | Hạn |
 |---|---|---|
-| **Kiên** (PUBLISHER `0x89dF…Ee3C`), **Đức** (VERIFIER `0x7cA2…8FC6`), **Bảo** (MINTER `0x4a7b…2810`) | Gửi Minh **khoá riêng của đúng tài khoản giữ role** (cách làm ở mục 1.1) | Trước buổi quay 13/12 |
-| Minh | Nhập 3 khoá vào 3 hồ sơ Chrome; kiểm địa chỉ khớp role (mục 2) | Trước buổi quay 13/12 |
+| **Kiên** (PUBLISHER `0x89dF…Ee3C`), **Đức** (VERIFIER `0x7cA2…8FC6`), **Bảo** (MINTER `0x4a7b…2810`) | Gửi Minh **khoá riêng của đúng tài khoản giữ role** (cách làm ở mục 1.1) | Trước buổi quay 12/12 |
+| Minh | Nhập 3 khoá vào 3 hồ sơ Chrome; kiểm địa chỉ khớp role (mục 2) | Trước buổi quay 12/12 |
 | Cả nhóm | Đọc mục 3 (luồng) và mục 6 (điều phải nói thật) để viết báo cáo cho khớp video | Trước khi viết báo cáo |
 | Kiên (mục 2), Đức (mục 3, gom mục 5), Bảo (mục 4) | Sau buổi quay: nhận ảnh Minh gửi (mục 5) và mã giao dịch cho phần báo cáo của mình | Sau 13/12 |
 
@@ -55,8 +55,8 @@ Script không sửa `backend/.env`, dùng DB riêng `backend/depegguard-sepolia.
 - [ ] Mở sẵn tab https://sepolia.etherscan.io.
 - [ ] Bật một cửa sổ PowerShell ở gốc repo cho cảnh 11.
 - [ ] Tắt thông báo máy, phóng trình duyệt ~110%, đóng tab thừa.
-- [ ] Mở `docs/evidence/E2E_MAU.md`, chép thành `docs/evidence/E2E_2026-12-13.md` để ghi trong lúc quay.
-- [ ] Tạo thư mục `docs/evidence/anh-2026-12-13/`; chụp 3 ảnh ở mục 5.1.
+- [ ] Mở `docs/evidence/E2E_MAU.md`, chép thành `docs/evidence/E2E_2026-12-12.md` để ghi trong lúc quay.
+- [ ] Tạo thư mục `docs/evidence/anh-2026-12-12/`; chụp 3 ảnh ở mục 5.1.
 - [ ] Mở sẵn mục 5.2 bên cạnh để chụp đủ ảnh theo từng cảnh.
 
 ## 3. Luồng nghiệp vụ (để nói đúng khi quay)
@@ -95,16 +95,26 @@ Cảnh 10 nhớ bấm **Cấp role** và **Thu hồi** ở **Sổ quyền 1 (Reg
 
 **E2E-11** (ví tự xác minh cảnh báo của mình, RB9): không dựng được bằng giao dịch thật, vì RB12 cấm một ví giữ cả PUBLISHER lẫn VERIFIER. Chỉ nói kèm ở cảnh 5 và trích test Hardhat.
 
+### 4.1 Nếu phải quay lại một cảnh
+
+Cắt ghép video thoải mái, nhưng giao dịch đã gửi lên Sepolia thì nằm vĩnh viễn, và cùng một dòng mẫu không công bố lại được (RB5). Cảnh hỏng **trước khi ký** thì quay lại tự do. Cảnh hỏng **sau khi ký** thì làm lại bằng dòng dự phòng:
+
+| Cảnh | Dòng chính | Dòng dự phòng |
+|---|---|---|
+| 3–7 | 4 (UST 24h, có SHAP) | 6, 9, 11, 13 (đều có SHAP, đều Báo đúng). Độ lệch điền sẵn ở cảnh 5 đổi theo dòng |
+| 8 | 7 | 8 (chỉ còn một lần) |
+| 10, 11 | — | Làm lại được nhiều lần (chỉ tốn ít gas) |
+
 ## 5. Chụp ảnh cho slide và báo cáo
 
 **Minh chụp toàn bộ** trong lúc quay (mọi ví nằm trên một máy), xong chia ảnh cho từng người viết phần của mình (mục 8).
 
 Cách chụp:
-- **Win + Shift + S**, chọn vùng cửa sổ trình duyệt. Windows 11 tự lưu vào `Ảnh\Ảnh chụp màn hình`. Cuối buổi, đổi tên theo cột "Tệp" rồi chép vào `docs/evidence/anh-2026-12-13/`.
+- **Win + Shift + S**, chọn vùng cửa sổ trình duyệt. Windows 11 tự lưu vào `Ảnh\Ảnh chụp màn hình`. Cuối buổi, đổi tên theo cột "Tệp" rồi chép vào `docs/evidence/anh-2026-12-12/`.
 - Chụp **ngay sau mỗi bước**, không cắt từ video (ảnh cắt từ video bị mờ). Video chỉ là bản dự phòng.
 - Mỗi giao dịch chụp **2 ảnh**: màn hình DApp lúc hoàn tất, và trang giao dịch trên Etherscan có **Status: Success** cùng tab **Logs** có tên event.
 - Không chụp phần MetaMask hiện khoá riêng, cụm 12 từ, hay ô nhập mật khẩu keystore.
-- Song song, ghi mã giao dịch, khối, event, CID vào `docs/evidence/E2E_2026-12-13.md` (mẫu `E2E_MAU.md`). Báo cáo cần bảng E2E có tx hash cho từng ca.
+- Song song, ghi mã giao dịch, khối, event, CID vào `docs/evidence/E2E_2026-12-12.md` (mẫu `E2E_MAU.md`). Báo cáo cần bảng E2E có tx hash cho từng ca.
 
 Cột "Dùng cho": **★ Slide** là ảnh nên đưa vào slide (khoảng 15 ảnh), **BC x** là mục báo cáo. Mọi ảnh đều dùng được cho báo cáo; mỗi ảnh trong báo cáo phải có caption (rubric mục 5), cột cuối là caption gợi ý.
 
@@ -173,8 +183,8 @@ Bảng gas, độ phủ test 100% và kết quả Slither có sẵn trong [`do-l
 ## 8. Sau buổi quay
 
 - [ ] Ctrl+C backend.
-- [ ] Đổi tên ảnh theo mục 5, chép vào `docs/evidence/anh-2026-12-13/`; xem lại từng ảnh không lộ khoá hay mật khẩu.
-- [ ] Commit hồ sơ `docs/evidence/E2E_2026-12-13.md` và thư mục ảnh (không có khoá, chỉ mã giao dịch và địa chỉ công khai).
+- [ ] Đổi tên ảnh theo mục 5, chép vào `docs/evidence/anh-2026-12-12/`; xem lại từng ảnh không lộ khoá hay mật khẩu.
+- [ ] Commit hồ sơ `docs/evidence/E2E_2026-12-12.md` và thư mục ảnh (không có khoá, chỉ mã giao dịch và địa chỉ công khai).
 - [ ] Chạy `.venv/Scripts/python do-luong/gas/gas_sepolia.py` để cập nhật gas thật.
 - [ ] Gửi video và toàn bộ ảnh cho Đức gom slide và báo cáo. Chia ảnh theo cột "Dùng cho": BC 1 Minh, BC 2 Kiên, BC 3 Đức, BC 4 Bảo.
 - [ ] Nhắc Kiên, Đức, Bảo bỏ ví đã gửi khoá.

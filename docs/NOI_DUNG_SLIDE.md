@@ -22,7 +22,7 @@ Tham khảo slide của các nhóm cùng lớp (thư mục nộp bài trên Driv
 | Màu trạng thái | Báo đúng `#1A7F37` (xanh lá), Báo sai `#B54708` (cam), Chờ xác minh `#5B6472` (xám). **Luôn kèm chữ** ("Báo đúng · ConfirmedDepeg"), không để màu tự nói, vì người mù màu đỏ–xanh lá không phân biệt được |
 | Chân trang (mọi slide trừ bìa) | Trái: `DepegGuard · Nhóm [__]`. Giữa: tên phần đang trình bày. Phải: `Tên người trình bày · 12/53`. Cỡ 20pt, màu `#5B6472` |
 | Caption | Mọi hình: `Hình N: ...` đặt **dưới** hình. Mọi bảng: `Bảng N: ...` đặt **trên** bảng. Đánh số liên tục cả bộ (số gợi ý có sẵn ở mục B) |
-| Ảnh chụp màn hình | Lấy từ `docs/evidence/anh-2026-12-13/` (tên tệp theo `docs/KICH_BAN_DEMO.md` mục 5). Viền mảnh `#D0D5DD`, không kéo méo, không cắt mất thanh địa chỉ khi đó là ảnh Etherscan |
+| Ảnh chụp màn hình | Lấy từ `docs/evidence/anh-2026-12-12/` (tên tệp theo `docs/KICH_BAN_DEMO.md` mục 5). Viền mảnh `#D0D5DD`, không kéo méo, không cắt mất thanh địa chỉ khi đó là ảnh Etherscan |
 | Mật độ chữ | Mỗi slide một ý. Tối đa 5 dòng gạch đầu dòng, mỗi dòng không quá 2 dòng hiển thị. Bảng tối đa 6 hàng (vì chữ ≥ 20pt); dài hơn thì tách 2 slide |
 
 ### A.2 Các kiểu slide
@@ -557,7 +557,7 @@ Nội dung chi tiết đã có ở `docs/BAO_CAO_MUC_4_NFT_T2.md`; các slide d�
 | E2E-5 | Chuyển NFT sang ví khác | [Đạt] | [0x…] |
 | E2E-6 | VERIFIER mở PDF, ảnh SHAP | [Đạt] | — |
 
-Điền từ `docs/evidence/E2E_2026-12-13.md` sau buổi quay.
+Điền từ `docs/evidence/E2E_2026-12-12.md` sau buổi quay.
 
 ### Slide 43. Kịch bản E2E trên Sepolia (2/2)
 
@@ -589,7 +589,7 @@ Nội dung chi tiết đã có ở `docs/BAO_CAO_MUC_4_NFT_T2.md`; các slide d�
 ### Slide 45. Video demo
 
 **Trên slide**
-- Video [__ phút], có phụ đề, quay trên Sepolia ngày 13/12/2026
+- Video [__ phút], có phụ đề, quay trên Sepolia ngày 12/12/2026
 - Link: [link video]
 - Các cảnh: đăng nhập ví không role → công bố → mở bằng chứng → xác minh → cấp NFT → NFT trong MetaMask → chuyển NFT → ca Báo sai → ví thử bị chặn → cấp và thu hồi role → 20 vi phạm
 
@@ -696,11 +696,11 @@ Nội dung chi tiết đã có ở `docs/BAO_CAO_MUC_4_NFT_T2.md`; các slide d�
 | Việc | Người | Khi nào |
 |---|---|---|
 | Điền họ tên, MSSV, số nhóm, mã lớp, tên GV ở slide 1 | Mỗi người tự điền dòng của mình | Trước 13/12 |
-| Dựng slide theo mục A trên Canva | Đức | Sau 13/12 |
-| Vẽ Hình 2, 4, 5, 15 (sơ đồ) | Minh vẽ Hình 4, 5; Đức Hình 2, 15 | Sau 13/12 |
-| Chèn ảnh từ `docs/evidence/anh-2026-12-13/` theo tên tệp đã ghi | Đức | Sau buổi quay |
+| Dựng slide theo mục A trên Canva | Đức | Sau buổi quay |
+| Vẽ Hình 2, 4, 5, 15 (sơ đồ) | Minh vẽ Hình 4, 5; Đức Hình 2, 15 | Sau buổi quay |
+| Chèn ảnh từ `docs/evidence/anh-2026-12-12/` theo tên tệp đã ghi | Đức | Sau buổi quay |
 | Điền slide 42–43 (kết quả, tx hash) | Minh | Sau buổi quay |
 | Điền gas Sepolia thật của attest, mint, chuyển (nếu muốn đưa vào slide 23) | Minh | Sau buổi quay |
-| Đọc lại phần mình, sửa lời nói, báo Đức | Cả nhóm | Sau 13/12 |
+| Đọc lại phần mình, sửa lời nói, báo Đức | Cả nhóm | Sau buổi quay |
 | Soát lỗi chính tả, cỡ chữ ≥ 20pt, số slide, caption đủ | Đức | Trước khi nộp |
 | Hỏi thầy giới hạn thời gian thuyết trình | Minh | Sớm nhất |
