@@ -75,7 +75,9 @@ def pick_rpc(rpc_arg: str | None, env_rpc: str, is_sepolia=check_evidence._rpc_i
 def demo_env(base: dict, origin: str, rpc: str) -> dict:
     env = dict(base)
     env.update({"DG_CHAIN_ID": str(CHAIN_ID), "DG_RPC_URL": rpc, "DG_APP_ORIGIN": origin,
-                "DG_DATABASE_URL": f"sqlite:///{DEMO_DB.as_posix()}", "PYTHONIOENCODING": "utf-8"})
+                "DG_DATABASE_URL": f"sqlite:///{DEMO_DB.as_posix()}", "PYTHONIOENCODING": "utf-8",
+                # Giao diện đọc chain lúc build (frontend/src/lib/wagmi.ts); thiếu biến này thì build ra Hardhat 31337
+                "VITE_CHAIN_ID": str(CHAIN_ID)})
     return env
 
 

@@ -49,6 +49,7 @@ def test_bien_moi_truong_demo_thang_env_file():
     env = demo.demo_env({"PATH": "x", "DG_CHAIN_ID": "31337"}, "https://a.trycloudflare.com", "https://rpc")
     assert env["PATH"] == "x" and env["DG_CHAIN_ID"] == "11155111" and env["DG_RPC_URL"] == "https://rpc"
     assert env["DG_DATABASE_URL"].endswith("depegguard-sepolia.db")
+    assert env["VITE_CHAIN_ID"] == "11155111"                                          # giao diện build cho Sepolia
     s = Settings(_env_file=None, chain_id=int(env["DG_CHAIN_ID"]), app_origin=env["DG_APP_ORIGIN"])
     assert s.allowed_origins[0] == "https://a.trycloudflare.com"
     assert s.app_domain == "a.trycloudflare.com" and s.cookie_secure
