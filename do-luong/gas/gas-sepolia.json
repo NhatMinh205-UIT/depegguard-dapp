@@ -5,8 +5,8 @@
   "registry": "0xfB30FE7F373a7849d30F6ff720035a294E37958e",
   "certificate": "0xEf28AC0c668C1E91C67736ED49EA725B15eAd541",
   "fromBlock": 12282795,
-  "toBlock": 12317051,
-  "readAt": "2026-12-11T17:34:49+00:00",
+  "toBlock": 12321577,
+  "readAt": "2026-12-12T09:52:17+00:00",
   "transactions": [
     {
       "hash": "0xd52afe261f70ce2b9eda3ff79378ed97d0fdfcce609cb8ecf44c2a21c3448d77",
@@ -67,6 +67,146 @@
       "gasUsed": 464413,
       "effectiveGasPriceWei": 570032,
       "feeSepoliaEth": 2.64730271216e-07
+    },
+    {
+      "hash": "0xedd45a7d3ef12efa0919a0e4eecf3112516ec214348136d356931d6ef81f0a5e",
+      "block": 12321013,
+      "contract": "DepegRegistry",
+      "function": "publishAlert",
+      "status": "success",
+      "gasUsed": 1035575,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 0.00155336251035575
+    },
+    {
+      "hash": "0xdccd821a65f2b13ea0632bfe0e0157c4e524cfaa3e1d4c9ac4e4b210a114d557",
+      "block": 12321096,
+      "contract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "function": "không rõ",
+      "status": "success",
+      "gasUsed": 258548,
+      "effectiveGasPriceWei": 1500000008,
+      "feeSepoliaEth": 0.000387822002068384
+    },
+    {
+      "hash": "0xdeb17e171549558d8d957f84826c556ee4126d2aa0d4d285aa4c6bd1fba4b4ec",
+      "block": 12321167,
+      "contract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "function": "không rõ",
+      "status": "success",
+      "gasUsed": 1258393,
+      "effectiveGasPriceWei": 1500000009,
+      "feeSepoliaEth": 0.001887589511325537
+    },
+    {
+      "hash": "0x3668ab74e3d9e5d262e6f59b74def177a36a56a99ba204cbebb8f7d245ad370f",
+      "block": 12321208,
+      "contract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3",
+      "function": "không rõ",
+      "status": "success",
+      "gasUsed": 1160456,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 0.00174068401160456
+    },
+    {
+      "hash": "0xe069f8ee85969a5e59cbfc4254111ddd160cee7278373c5b44ac85501f668a59",
+      "block": 12321230,
+      "contract": "DepegRegistry",
+      "function": "grantRole",
+      "status": "success",
+      "gasUsed": 372272,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 0.00055840800372272
+    },
+    {
+      "hash": "0x031e7c3c52562035bfcda46f309b816b731155e16fe731578ab9480925015120",
+      "block": 12321238,
+      "contract": "DepegRegistry",
+      "function": "revokeRole",
+      "status": "success",
+      "gasUsed": 58292,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 8.743800058292e-05
+    },
+    {
+      "hash": "0xeabfc21cdfb7624a303f5dc35394a5b7ab471cd51f352dd7a1b84d1028a8e05f",
+      "block": 12321258,
+      "contract": "DepegRegistry",
+      "function": "publishAlert",
+      "status": "success",
+      "gasUsed": 937638,
+      "effectiveGasPriceWei": 1500000011,
+      "feeSepoliaEth": 0.001406457010314018
+    },
+    {
+      "hash": "0x0c6b1017933abfb113987b1548bf8e0f209e5a8d6b246162cd479dfc53e8dcf7",
+      "block": 12321285,
+      "contract": "DepegRegistry",
+      "function": "attestOutcome",
+      "status": "success",
+      "gasUsed": 36170,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 5.42550003617e-05
+    },
+    {
+      "hash": "0x226bf1691268c17e4640ff547f1f3e8dced7b5b1b7c62a714f05ab317a469ae5",
+      "block": 12321302,
+      "contract": "DepegEventCertificate",
+      "function": "mintCertificate",
+      "status": "success",
+      "gasUsed": 1043779,
+      "effectiveGasPriceWei": 1500000009,
+      "feeSepoliaEth": 0.001565668509394011
+    },
+    {
+      "hash": "0xd3fa10e4822141a7bf044e72b8d4e6bd330dfda39ff57efffa1984ec236f056d",
+      "block": 12321323,
+      "contract": "DepegEventCertificate",
+      "function": "safeTransferFrom",
+      "status": "success",
+      "gasUsed": 147962,
+      "effectiveGasPriceWei": 1500000009,
+      "feeSepoliaEth": 0.000221943001331658
+    },
+    {
+      "hash": "0x9d988e89215049ed9f5cc567afd94bdc184b4c4f1acc1126761ed7e43fafc682",
+      "block": 12321344,
+      "contract": "DepegRegistry",
+      "function": "publishAlert",
+      "status": "success",
+      "gasUsed": 937638,
+      "effectiveGasPriceWei": 1500000009,
+      "feeSepoliaEth": 0.001406457008438742
+    },
+    {
+      "hash": "0xd8633791b6b6d28f72059cebdb617cb2ab14056681765dcd66a264d80af505b0",
+      "block": 12321354,
+      "contract": "DepegRegistry",
+      "function": "attestOutcome",
+      "status": "success",
+      "gasUsed": 36180,
+      "effectiveGasPriceWei": 1500000009,
+      "feeSepoliaEth": 5.427000032562e-05
+    },
+    {
+      "hash": "0xd7c14f30b5817e6cb39817ab8e1710feaaebc3026e1852484b39e3bd88543970",
+      "block": 12321370,
+      "contract": "DepegRegistry",
+      "function": "grantRole",
+      "status": "success",
+      "gasUsed": 372306,
+      "effectiveGasPriceWei": 1500000010,
+      "feeSepoliaEth": 0.00055845900372306
+    },
+    {
+      "hash": "0xae5b1b1af2b818840f930f3e9c39e56ba5e8ff1a8795ef9262699a133f27726b",
+      "block": 12321494,
+      "contract": "DepegRegistry",
+      "function": "revokeRole",
+      "status": "success",
+      "gasUsed": 58292,
+      "effectiveGasPriceWei": 1500000008,
+      "feeSepoliaEth": 8.7438000466336e-05
     }
   ],
   "byFunction": {
@@ -77,9 +217,9 @@
       "max": 12391470
     },
     "DepegRegistry.grantRole": {
-      "count": 2,
-      "min": 470192,
-      "median": 470209,
+      "count": 4,
+      "min": 372272,
+      "median": 421249,
       "max": 470226
     },
     "DepegRegistry.setProvenance": {
@@ -99,6 +239,42 @@
       "min": 464413,
       "median": 464413,
       "max": 464413
+    },
+    "DepegRegistry.publishAlert": {
+      "count": 3,
+      "min": 937638,
+      "median": 937638,
+      "max": 1035575
+    },
+    "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3.không rõ": {
+      "count": 3,
+      "min": 258548,
+      "median": 1160456,
+      "max": 1258393
+    },
+    "DepegRegistry.revokeRole": {
+      "count": 2,
+      "min": 58292,
+      "median": 58292,
+      "max": 58292
+    },
+    "DepegRegistry.attestOutcome": {
+      "count": 2,
+      "min": 36170,
+      "median": 36175,
+      "max": 36180
+    },
+    "DepegEventCertificate.mintCertificate": {
+      "count": 1,
+      "min": 1043779,
+      "median": 1043779,
+      "max": 1043779
+    },
+    "DepegEventCertificate.safeTransferFrom": {
+      "count": 1,
+      "min": 147962,
+      "median": 147962,
+      "max": 147962
     }
   }
 }
