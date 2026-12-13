@@ -77,12 +77,9 @@ def test_chay_het_cac_ca_va_khong_de_lai_dau_vet(env, capsys):
     assert "7 đã gửi, 0 mô phỏng, 0 bỏ qua, 0 lỗi" in out
     fails = [r for r in env.records if r["status"] == "Fail"]
     assert len(fails) == 7
-    assert sum(1 for r in env.records if r["status"] == "Success") == 1  # chỉ giao dịch chuẩn bị (alert tạm)
-    # Các giao dịch lỗi không ghi gì vào Registry: không có cảnh báo UST nào; chỉ có alert tạm của ca chưa-hết-horizon
-    assert alerts_of(env, "UST") == []
-    pending = alerts_of(env, "USDC")
-    assert len(pending) == 1
-    assert interact.alert_dict(env.registry, pending[0])["outcome"] == 0   # Pending: lần attest quá sớm bị chặn
+    assert sum(1 for r in env.records if r["status"] == "Success") == 0  # không ca nào cần giao dịch chuẩn bị
+    # Các giao dịch lỗi không ghi gì vào Registry
+    assert alerts_of(env, "UST") == [] and alerts_of(env, "USDC") == []
 
 
 def test_source_ref_tro_dung_dong_chua_rang_buoc():
@@ -143,16 +140,6 @@ def test_ca_can_role_bo_qua_khi_vi_thieu_role(env):
     assert all_nonces(env) == before
 
 
-def test_chua_het_horizon_bo_qua_khi_publisher_thieu_role_de_chuan_bi(env):
-    """Ca này tự publish một alert tạm trước. Ví publisher thiếu role thì không được thử publish rồi mới lỗi giữa chừng."""
-    deploy.send(env.w3, env.wallets["deployer"], env.registry.functions.revokeRole(PUB, env.wallets["publisher"].address), "thu-hoi", {})
-    before = all_nonces(env)
-    result = interact.run_case(env, interact.build_cases()["chua-het-horizon"])
-    assert result.status == "bo-qua" and "không chuẩn bị được alert tạm" in result.message
-    assert all_nonces(env) == before
-    assert alerts_of(env, "USDC") == []
-
-
 def test_ca_se_thanh_cong_thi_khong_gui(env):
     valid = interact.Case("hop-le", "ca hợp lệ (không được gửi)", "onlyRole(PUBLISHER_ROLE)", "publisher",
                           build=lambda e: interact.publish_fn(e), expect_reason="gì-đó", needs_role=PUB)
@@ -176,11 +163,9 @@ def test_mo_phong_khong_gui_giao_dich_nao(env, capsys):
     env.send = False
     before_nonces, before_block = all_nonces(env), env.w3.eth.get_block_number()
     assert interact.cmd_errors(env, None) == 0
-    assert "0 đã gửi, 6 mô phỏng, 1 bỏ qua, 0 lỗi" in capsys.readouterr().out
+    assert "0 đã gửi, 7 mô phỏng, 0 bỏ qua, 0 lỗi" in capsys.readouterr().out
     assert all_nonces(env) == before_nonces and env.w3.eth.get_block_number() == before_block
     assert env.records == []
-    # ca cần giao dịch chuẩn bị thì chỉ bỏ qua khi mô phỏng
-    assert interact.run_case(env, interact.build_cases()["chua-het-horizon"]).status == "bo-qua"
 
 
 def test_ten_ca_khong_co_thi_bao_loi(env):

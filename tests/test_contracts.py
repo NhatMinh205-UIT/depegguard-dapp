@@ -252,6 +252,18 @@ FROZEN_THETA = {("UST", 24, DOWN): 15_256, ("UST", 6, DOWN): 33_521,
                 ("USDC", 24, DOWN): 29_810, ("USDC", 6, DOWN): 16_988}
 
 
+def row(local_id: int) -> dict:
+    """Các trường publishAlert của một dòng thật trong alerts.json (RB15: chỉ dòng của mô hình công bố được)."""
+    a = json.loads(ALERTS_JSON.read_text(encoding="utf-8"))["alerts"][local_id]
+    return dict(coin=a["coin"], predTs=a["predTs"], horizonH=a["horizonH"], dir=DOWN if a["dir"] == "down" else UP,
+                scoreE9=a["scoreE9"], thetaE9=a["thetaE9"], devSignedBps=a["devSignedBps"])
+
+
+# RB15 (v2.2): mọi cảnh báo công bố được đều là sự kiện 2022/2023 nên horizon đã hết. Không dựng được cảnh báo
+# ở tương lai trên contract thật, nên các ca "attest trước khi hết horizon" (RB6) kiểm ở test Solidity.
+SKIP_RB6 = pytest.mark.skip(reason="RB15: contract thật chỉ nhận 14 dòng lịch sử, horizon đã hết; RB6 kiểm ở test Solidity")
+
+
 def publish_fn(registry, **override):
     """registry.functions.publishAlert(...) với VALID, ghi đè các trường trong `override`.
     Không ghi đè thetaE9 thì tự lấy đúng ngưỡng của ô (coin, horizon, hướng) nếu mô hình có ô đó."""
@@ -304,7 +316,7 @@ def test_publish_and_read(w3, registry, accounts):
 
 
 def test_alert_id_bat_dau_tu_1_va_tang_dan(w3, registry, accounts):
-    ids = [publish(w3, registry, accounts, predTs=VALID["predTs"] + i * HOUR) for i in range(3)]
+    ids = [publish(w3, registry, accounts, **row(i)) for i in range(3)]
     assert ids == [1, 2, 3]
     assert registry.functions.getAlertsByCoin("UST").call() == [1, 2, 3]
 
@@ -319,9 +331,9 @@ def test_publish_phat_event_alert_published(w3, registry, accounts):
 
 
 def test_get_alerts_by_coin_tach_theo_coin(w3, registry, accounts):
-    ust1 = publish(w3, registry, accounts, coin="UST")
-    usdc = publish(w3, registry, accounts, coin="USDC")
-    ust2 = publish(w3, registry, accounts, coin="UST", predTs=VALID["predTs"] + HOUR)
+    ust1 = publish(w3, registry, accounts, **row(0))
+    usdc = publish(w3, registry, accounts, **row(5))
+    ust2 = publish(w3, registry, accounts, **row(1))
     by_coin = lambda c: registry.functions.getAlertsByCoin(c).call()  # noqa: E731
     assert by_coin("UST") == [ust1, ust2]
     assert by_coin("USDC") == [usdc]
@@ -377,14 +389,26 @@ def test_score_thap_hon_theta_bi_revert(w3, registry, accounts):
         send(w3, publish_fn(registry, scoreE9=15_255, thetaE9=15_256), accounts.publisher)
 
 
-@pytest.mark.parametrize("score, theta", [
-    pytest.param(15_256, 15_256, id="score=theta"),
-    pytest.param(SCORE_SCALE, 15_256, id="score=thang"),
+@pytest.mark.parametrize("score", [
+    pytest.param(15_256, id="score=theta"),
+    pytest.param(SCORE_SCALE, id="score=thang"),
+    pytest.param(4_027_314, id="score+1"),
 ])
-def test_score_theta_o_bien_hop_le_duoc_chap_nhan(w3, registry, accounts, score, theta):
-    alert_id = publish(w3, registry, accounts, scoreE9=score, thetaE9=theta)
-    stored = get_alert(registry, alert_id)
-    assert (stored["scoreE9"], stored["thetaE9"]) == (score, theta)
+def test_rb15_diem_khong_phai_cua_mo_hinh_bi_revert(w3, registry, accounts, score):
+    """Điểm hợp lệ về thang và ngưỡng nhưng không phải điểm mô hình sinh ra cho dòng này."""
+    with reverts(reason="canh bao khong thuoc mo hinh"):
+        send(w3, publish_fn(registry, scoreE9=score), accounts.publisher)
+
+
+def test_rb15_bia_canh_bao_sau_khi_biet_ket_qua_bi_revert(w3, registry, accounts):
+    """Qua mọi luật cũ (coin, horizon, tròn giờ, đúng ngưỡng, điểm >= ngưỡng) nhưng không phải dòng của mô hình."""
+    with reverts(reason="canh bao khong thuoc mo hinh"):
+        send(w3, publish_fn(registry, predTs=1652108400, scoreE9=999_999_999, devSignedBps=-500), accounts.publisher)
+
+
+def test_rb15_ca_14_dong_deu_cong_bo_duoc(w3, registry, accounts):
+    ids = [publish(w3, registry, accounts, **row(i)) for i in range(14)]
+    assert ids == list(range(1, 15))
 
 
 @pytest.mark.parametrize("theta", [0, 1, 15_255, 15_257, 33_521, SCORE_SCALE])
@@ -424,7 +448,7 @@ def test_horizon_khong_phai_1_6_24_bi_revert(w3, registry, accounts, horizon):
 
 @pytest.mark.parametrize("horizon", [6, 24])   # horizon 1 hợp lệ nhưng mô hình không có ngưỡng (RB13)
 def test_horizon_hop_le_duoc_chap_nhan(w3, registry, accounts, horizon):
-    alert_id = publish(w3, registry, accounts, horizonH=horizon)
+    alert_id = publish(w3, registry, accounts, **row({24: 0, 6: 7}[horizon]))
     assert get_alert(registry, alert_id)["horizonH"] == horizon
 
 
@@ -438,7 +462,7 @@ def test_coin_khong_hop_le_bi_revert(w3, registry, accounts, coin):
 
 @pytest.mark.parametrize("coin", ["USDC", "UST"])   # DAI, USDT, USDe hợp lệ nhưng không có ngưỡng (RB13)
 def test_coin_hop_le_duoc_chap_nhan(w3, registry, accounts, coin):
-    alert_id = publish(w3, registry, accounts, coin=coin)
+    alert_id = publish(w3, registry, accounts, **row({"UST": 0, "USDC": 5}[coin]))
     assert get_alert(registry, alert_id)["coin"] == coin
     assert registry.functions.getAlertsByCoin(coin).call() == [alert_id]
 
@@ -452,24 +476,29 @@ def test_publish_trung_khoa_bi_revert(w3, registry, accounts):
     assert registry.functions.getAlertsByCoin("UST").call() == [1]
 
 
+def test_doi_CID_van_bi_chan_trung(w3, registry, accounts):
+    """Khoá chống trùng gồm (coin, predTs, horizonH, dir): cùng dòng, đổi CID vẫn là bản trùng."""
+    publish(w3, registry, accounts)
+    with reverts(reason="canh bao da ton tai"):
+        send(w3, publish_fn(registry, evidenceCid="bafy-khac"), accounts.publisher)
+
+
 @pytest.mark.parametrize("override", [
     pytest.param(dict(scoreE9=9_999_999), id="doi-score"),
     pytest.param(dict(devSignedBps=-500), id="doi-devSignedBps"),
-    pytest.param(dict(evidenceCid="bafy-khac"), id="doi-CID"),
     pytest.param(dict(scoreE9=9_999_999, devSignedBps=0, evidenceCid="bafy-khac"), id="doi-tat-ca-truong-phu"),
 ])
-def test_doi_truong_phu_van_bi_chan_trung(w3, registry, accounts, override):
-    """Khoá chống trùng chỉ gồm (coin, predTs, horizonH, dir): đổi score/dev/CID vẫn là bản trùng.
-    theta không còn tự do (RB13) nên không thử ở đây."""
+def test_rb15_sua_truong_cua_dong_da_cong_bo_bi_chan(w3, registry, accounts, override):
+    """Đổi điểm hay độ lệch thì không còn là dòng của mô hình: bị chặn trước cả bước chống trùng."""
     publish(w3, registry, accounts)
-    with reverts(reason="canh bao da ton tai"):
+    with reverts(reason="canh bao khong thuoc mo hinh"):
         send(w3, publish_fn(registry, **override), accounts.publisher)
 
 
 @pytest.mark.parametrize("override", [
-    pytest.param(dict(horizonH=6), id="doi-horizon"),
-    pytest.param(dict(predTs=VALID["predTs"] + HOUR), id="doi-predTs"),
-    pytest.param(dict(coin="USDC"), id="doi-coin"),
+    pytest.param(row(7), id="doi-horizon"),       # cùng UST, cùng predTs, horizon 6h
+    pytest.param(row(1), id="doi-predTs"),        # cùng UST 24h, giờ khác
+    pytest.param(row(5), id="doi-coin"),          # USDC
 ])
 def test_doi_thanh_phan_khoa_thi_khong_bi_chan(w3, registry, accounts, override):
     first = publish(w3, registry, accounts)
@@ -503,6 +532,7 @@ def test_attest_hai_lan_bi_revert_va_giu_ket_qua_dau(w3, registry, accounts):
 
 # --- ràng buộc 6: không xác minh trước khi hết horizon -------------------------------------
 
+@SKIP_RB6
 def test_attest_ngay_khi_predTs_bang_block_hien_tai_bi_revert(w3, registry, accounts):
     alert_id = publish(w3, registry, accounts, predTs=block_now(w3) // HOUR * HOUR, horizonH=6)
     with reverts(reason="chua het horizon"):
@@ -510,6 +540,7 @@ def test_attest_ngay_khi_predTs_bang_block_hien_tai_bi_revert(w3, registry, acco
     assert get_alert(registry, alert_id)["outcome"] == PENDING
 
 
+@SKIP_RB6
 @pytest.mark.parametrize("horizon", [6, 24])
 def test_attest_som_1_giay_bi_revert(w3, registry, accounts, horizon):
     alert_id, pred_ts = publish_in_future(w3, registry, accounts, horizon)
@@ -521,6 +552,7 @@ def test_attest_som_1_giay_bi_revert(w3, registry, accounts, horizon):
     assert get_alert(registry, alert_id)["outcome"] == PENDING
 
 
+@SKIP_RB6
 @pytest.mark.parametrize("horizon", [6, 24])
 def test_attest_dung_thoi_diem_horizon_thi_qua(w3, registry, accounts, horizon):
     alert_id, pred_ts = publish_in_future(w3, registry, accounts, horizon)

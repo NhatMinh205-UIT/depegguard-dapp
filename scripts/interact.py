@@ -246,17 +246,6 @@ class Case:
     prepare_needs: tuple[bytes, str] | None = None  # (role, tên ví) cần có để chuẩn bị
 
 
-def _prepare_pending_alert(env: Env) -> None:
-    """Publish một alert có predTs = giờ tròn của block hiện tại (chưa hết horizon) để làm ca 'attest quá sớm'.
-    Dùng ô USDC 24h Down với đúng ngưỡng của mô hình (RB13); predTs làm tròn giờ (RB14)."""
-    now = env.w3.eth.get_block("latest")["timestamp"] // 3600 * 3600
-    call = publish_fn(env, coin="USDC", predTs=now, horizonH=24, scoreE9=29_810, thetaE9=29_810, devSignedBps=-10,
-                      evidenceCid="bafy-evidence-chua-het-horizon")
-    receipt = deploy.send(env.w3, env.wallets["publisher"], call, "chuan bi: publish alert tam (predTs = hien tai)", {})
-    record(env, "chuan bi: publish alert tam (predTs = hien tai)", receipt, "chua-het-horizon")
-    env.scratch["pending_alert_id"] = env.registry.events.AlertPublished().process_receipt(receipt, errors=DISCARD)[0]["args"]["alertId"]
-
-
 def build_cases() -> dict[str, Case]:
     pub_role, ver_role = deploy.PUBLISHER_ROLE, deploy.VERIFIER_ROLE
     cases = [
@@ -272,10 +261,13 @@ def build_cases() -> dict[str, Case]:
              build=lambda env: publish_fn(env, horizonH=12), expect_reason="horizon phai la 1, 6 hoac 24", needs_role=pub_role),
         Case("coin-sai", "Ràng buộc 4: coin thuộc {DAI, USDC, USDT, USDe, UST}", "coin khong hop le", "publisher",
              build=lambda env: publish_fn(env, coin="ABC"), expect_reason="coin khong hop le", needs_role=pub_role),
-        Case("chua-het-horizon", "Ràng buộc 6: không attest trước khi hết horizon", "chua het horizon", "verifier",
-             build=lambda env: env.registry.functions.attestOutcome(env.scratch["pending_alert_id"], -500),
-             expect_reason="chua het horizon", needs_role=ver_role,
-             prepare=_prepare_pending_alert, prepare_needs=(pub_role, "publisher")),
+        # RB15 (v2.2): chỉ 14 dòng của mô hình đóng băng công bố được, đều là sự kiện 2022/2023 đã hết horizon,
+        # nên không còn dựng được ca "attest trước khi hết horizon" trên contract thật (RB6 kiểm ở test Solidity).
+        # Thay bằng ca bịa cảnh báo sau khi biết kết quả: đúng mọi luật cũ nhưng không phải dòng của mô hình.
+        Case("canh-bao-bia", "Ràng buộc 15: chỉ công bố được dòng cảnh báo của mô hình đóng băng",
+             "canh bao khong thuoc mo hinh", "publisher",
+             build=lambda env: publish_fn(env, predTs=1652108400, scoreE9=999_999_999, devSignedBps=-500),
+             expect_reason="canh bao khong thuoc mo hinh", needs_role=pub_role),
     ]
     return {c.name: c for c in cases}
 
