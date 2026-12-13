@@ -247,9 +247,10 @@ class Case:
 
 
 def _prepare_pending_alert(env: Env) -> None:
-    """Publish một alert có predTs = giờ block hiện tại (chưa hết horizon) để làm ca 'attest quá sớm'."""
-    now = env.w3.eth.get_block("latest")["timestamp"]
-    call = publish_fn(env, coin="DAI", predTs=now, horizonH=24, scoreE9=1000, thetaE9=500, devSignedBps=-10,
+    """Publish một alert có predTs = giờ tròn của block hiện tại (chưa hết horizon) để làm ca 'attest quá sớm'.
+    Dùng ô USDC 24h Down với đúng ngưỡng của mô hình (RB13); predTs làm tròn giờ (RB14)."""
+    now = env.w3.eth.get_block("latest")["timestamp"] // 3600 * 3600
+    call = publish_fn(env, coin="USDC", predTs=now, horizonH=24, scoreE9=29_810, thetaE9=29_810, devSignedBps=-10,
                       evidenceCid="bafy-evidence-chua-het-horizon")
     receipt = deploy.send(env.w3, env.wallets["publisher"], call, "chuan bi: publish alert tam (predTs = hien tai)", {})
     record(env, "chuan bi: publish alert tam (predTs = hien tai)", receipt, "chua-het-horizon")

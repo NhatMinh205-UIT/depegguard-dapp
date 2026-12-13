@@ -80,7 +80,7 @@ def test_chay_het_cac_ca_va_khong_de_lai_dau_vet(env, capsys):
     assert sum(1 for r in env.records if r["status"] == "Success") == 1  # chỉ giao dịch chuẩn bị (alert tạm)
     # Các giao dịch lỗi không ghi gì vào Registry: không có cảnh báo UST nào; chỉ có alert tạm của ca chưa-hết-horizon
     assert alerts_of(env, "UST") == []
-    pending = alerts_of(env, "DAI")
+    pending = alerts_of(env, "USDC")
     assert len(pending) == 1
     assert interact.alert_dict(env.registry, pending[0])["outcome"] == 0   # Pending: lần attest quá sớm bị chặn
 
@@ -150,7 +150,7 @@ def test_chua_het_horizon_bo_qua_khi_publisher_thieu_role_de_chuan_bi(env):
     result = interact.run_case(env, interact.build_cases()["chua-het-horizon"])
     assert result.status == "bo-qua" and "không chuẩn bị được alert tạm" in result.message
     assert all_nonces(env) == before
-    assert alerts_of(env, "DAI") == []
+    assert alerts_of(env, "USDC") == []
 
 
 def test_ca_se_thanh_cong_thi_khong_gui(env):

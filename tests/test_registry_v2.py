@@ -126,7 +126,7 @@ def test_rb9_publisher_doi_sang_verifier_khong_tu_xac_minh_canh_bao_cu(w3, regis
 
 def test_rb9_kiem_truoc_rb6(w3, registry, accounts):
     """Thứ tự kiểm: tồn tại -> chưa xác minh -> không tự xác minh -> hết horizon."""
-    alert_id = publish(w3, registry, accounts, predTs=block_now(w3) + 1_000_000)
+    alert_id = publish(w3, registry, accounts, predTs=(block_now(w3) + 1_000_000) // 3600 * 3600)
     send(w3, registry.functions.revokeRole(PUBLISHER_ROLE, accounts.publisher), accounts.admin)
     send(w3, registry.functions.grantRole(VERIFIER_ROLE, accounts.publisher), accounts.admin)
     with reverts(reason="khong tu xac minh"):

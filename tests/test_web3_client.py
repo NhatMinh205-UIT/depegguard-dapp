@@ -94,7 +94,7 @@ def test_send_without_preflight_reverts_on_chain(chain):
 
 
 def test_attest_before_horizon_rejected(chain):
-    future = dict(store.sample_row(0), predTs=int(time.time()) + 3600)
+    future = dict(store.sample_row(0), predTs=(int(time.time()) // 3600 + 1) * 3600)  # RB14: tròn giờ
     _, alert_id = publish_row(chain, future)
     with pytest.raises(wc.TxError, match="horizon"):
         wc.send_tx(chain["registry"].functions.attestOutcome, alert_id, -150, role="verifier")
