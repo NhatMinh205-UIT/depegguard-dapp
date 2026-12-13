@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
 import {DepegRegistry} from "../../contracts/DepegRegistry.sol";
 
-/// @notice Registry thật + các ô ngưỡng CHỈ DÙNG TRONG TEST (RB13).
+/// @notice Registry thật + các ô ngưỡng CHỈ DÙNG TRONG TEST (RB13), không áp danh sách trắng (RB15).
 /// @dev Mô hình đóng băng chỉ có 4 ô (UST/USDC × 6h/24h × Down). Để vẫn phủ được nhánh Up của attestOutcome
 ///      và horizon 1h, test thêm vài ô giả cho UST. Logic kiểm tra giữ nguyên của DepegRegistry.
 ///      Test RB13 trên contract thật (không có các ô này) nằm ở RegistryThreshold.t.sol.
@@ -18,6 +18,10 @@ contract DepegRegistryTestCells is DepegRegistry {
         _frozenThetaE9[_cellKey(keccak256("UST"), 6, Direction.Up)] = TEST_ONLY_THETA;
         _frozenThetaE9[_cellKey(keccak256("UST"), 24, Direction.Up)] = TEST_ONLY_THETA;
     }
+
+    /// Bỏ qua danh sách trắng RB15 để test các ràng buộc khác với cảnh báo tự dựng.
+    /// RB15 được kiểm trên DepegRegistry thật ở RegistryWhitelist.t.sol.
+    function _requireFrozenAlert(bytes32, uint64, uint8, Direction, uint64, uint64, int32) internal pure override {}
 }
 
 /// @notice Fixture dùng chung cho test Solidity của DepegRegistry v2 (G1-a, docs/KE_HOACH_CHOT_2026-11-14.md §G.1).

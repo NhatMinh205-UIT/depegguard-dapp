@@ -25,18 +25,25 @@ contract RegistryThresholdTest is Test {
     function _pub(string memory coin, uint64 predTs, uint8 h, DepegRegistry.Direction dir, uint64 score, uint64 theta)
         internal returns (uint256)
     {
+        return _pubDev(coin, predTs, h, dir, score, theta, -24);
+    }
+
+    function _pubDev(
+        string memory coin, uint64 predTs, uint8 h, DepegRegistry.Direction dir, uint64 score, uint64 theta, int32 dev
+    ) internal returns (uint256) {
         vm.prank(publisher);
-        return reg.publishAlert(coin, predTs, h, dir, score, theta, -24, "bafy-test");
+        return reg.publishAlert(coin, predTs, h, dir, score, theta, dev, "bafy-test");
     }
 
     // --- RB13 ---------------------------------------------------------------------------------------------
 
     /// Đúng 4 ô của mô hình đóng băng (khớp cột thetaE9 trong sample_data/alerts.json).
     function test_RB13_bon_o_cua_mo_hinh_cong_bo_duoc() public {
-        assertEq(reg.getAlert(_pub("UST", PRED_TS, 24, DOWN, SCORE, 15_256)).thetaE9, 15_256);
-        assertEq(reg.getAlert(_pub("UST", PRED_TS, 6, DOWN, SCORE, 33_521)).thetaE9, 33_521);
-        assertEq(reg.getAlert(_pub("USDC", PRED_TS, 24, DOWN, SCORE, 29_810)).thetaE9, 29_810);
-        assertEq(reg.getAlert(_pub("USDC", PRED_TS, 6, DOWN, SCORE, 16_988)).thetaE9, 16_988);
+        // Mỗi ô một dòng thật (RB15 chỉ nhận dòng của mô hình): localId 0, 7, 5, 12.
+        assertEq(reg.getAlert(_pubDev("UST", PRED_TS, 24, DOWN, SCORE, 15_256, -24)).thetaE9, 15_256);
+        assertEq(reg.getAlert(_pubDev("UST", PRED_TS, 6, DOWN, 70_598, 33_521, -24)).thetaE9, 33_521);
+        assertEq(reg.getAlert(_pubDev("USDC", 1678489200, 24, DOWN, 7_512_500, 29_810, -67)).thetaE9, 29_810);
+        assertEq(reg.getAlert(_pubDev("USDC", 1678489200, 6, DOWN, 3_203_788, 16_988, -67)).thetaE9, 16_988);
     }
 
     /// Lỗ hổng cũ: khai ngưỡng 0 thì điểm nào cũng "vượt ngưỡng". Giờ bị chặn.
@@ -91,15 +98,16 @@ contract RegistryThresholdTest is Test {
         _pub("UST", PRED_TS + 3599, 24, DOWN, SCORE, 15_256);
         vm.expectRevert(bytes("canh bao da ton tai"));
         _pub("UST", PRED_TS, 24, DOWN, SCORE, 15_256);
-        assertEq(_pub("UST", PRED_TS + 1 hours, 24, DOWN, SCORE, 15_256), 2, "gio khac la du bao khac");
+        // Giờ khác là dự báo khác: dòng localId 1 (12 giờ sau) vẫn công bố được.
+        assertEq(_pubDev("UST", 1652065200, 24, DOWN, 206_683, 15_256, -49), 2, "gio khac la du bao khac");
     }
 
     /// Cả 14 dòng của sample_data/alerts.json đều tròn giờ và đúng ngưỡng, nên demo vẫn chạy.
     function test_RB13_RB14_mot_dong_moi_o_trong_alerts_json() public {
-        _pub("UST", 1652022000, 24, DOWN, 4_027_313, 15_256);  // localId 0
-        _pub("USDC", 1678489200, 24, DOWN, 7_512_500, 29_810); // localId 5
-        _pub("UST", 1652022000, 6, DOWN, 70_598, 33_521);      // localId 7
-        _pub("USDC", 1678489200, 6, DOWN, 3_203_788, 16_988);  // localId 12
+        _pubDev("UST", 1652022000, 24, DOWN, 4_027_313, 15_256, -24);  // localId 0
+        _pubDev("USDC", 1678489200, 24, DOWN, 7_512_500, 29_810, -67); // localId 5
+        _pubDev("UST", 1652022000, 6, DOWN, 70_598, 33_521, -24);      // localId 7
+        _pubDev("USDC", 1678489200, 6, DOWN, 3_203_788, 16_988, -67);  // localId 12
         assertEq(reg.getAlertsByCoin("UST").length, 2);
         assertEq(reg.getAlertsByCoin("USDC").length, 2);
     }

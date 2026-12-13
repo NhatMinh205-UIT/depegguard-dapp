@@ -99,20 +99,23 @@ describe("DepegRegistry v2 qua Ignition", async () => {
   });
 
   it("RB9 trên luồng thật: publisher đổi sang verifier không tự xác minh cảnh báo của mình", async () => {
+    // Registry riêng cho test này: 14 dòng thật đã công bố hết ở test trên, mà RB15 chỉ nhận dòng thật.
+    const { registry: fresh } = await deploy();
+    assert.notEqual(getAddress(fresh.address), getAddress(registry.address), "phải là contract mới");
     const row = ALERTS[0];
-    const hash = await registry.write.publishAlert(
-      [row.coin, BigInt(row.predTs) + 3600n, row.horizonH, DIR[row.dir], BigInt(row.scoreE9), BigInt(row.thetaE9),
+    const hash = await fresh.write.publishAlert(
+      [row.coin, BigInt(row.predTs), row.horizonH, DIR[row.dir], BigInt(row.scoreE9), BigInt(row.thetaE9),
         row.devSignedBps, "bafy-rb9"],
       { account: publisher.account },
     );
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
-    const [ev] = parseEventLogs({ abi: registry.abi, logs: receipt.logs, eventName: "AlertPublished" });
+    const [ev] = parseEventLogs({ abi: fresh.abi, logs: receipt.logs, eventName: "AlertPublished" });
 
-    await registry.write.revokeRole([PUBLISHER_ROLE, publisher.account.address], { account: admin.account });
-    await registry.write.grantRole([VERIFIER_ROLE, publisher.account.address], { account: admin.account });
+    await fresh.write.revokeRole([PUBLISHER_ROLE, publisher.account.address], { account: admin.account });
+    await fresh.write.grantRole([VERIFIER_ROLE, publisher.account.address], { account: admin.account });
 
     await assert.rejects(
-      registry.write.attestOutcome([ev.args.alertId, row.realizedDevBps], { account: publisher.account }),
+      fresh.write.attestOutcome([ev.args.alertId, row.realizedDevBps], { account: publisher.account }),
       /khong tu xac minh/,
     );
   });

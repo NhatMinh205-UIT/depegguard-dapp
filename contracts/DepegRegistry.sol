@@ -62,6 +62,7 @@ contract DepegRegistry is AccessControlEnumerable {
     mapping(bytes32 => bool) private _validCoin;       // keccak256(bytes(coin)) của 5 coin hợp lệ
     mapping(bytes32 => uint256[]) private _byCoin;     // keccak256(bytes(coin)) => danh sách alertId
     mapping(bytes32 => uint64) internal _frozenThetaE9; // keccak256(coinHash, horizonH, dir) => ngưỡng của mô hình đóng băng
+    mapping(bytes32 => bool) internal _frozenAlert;     // RB15: danh sách trắng các dòng cảnh báo của mô hình đóng băng
     uint256 private _nextId = 1;                       // alertId đầu tiên là 1
     bytes32 private _codeTreeSha256;
     bytes32 private _xySha256;
@@ -80,6 +81,24 @@ contract DepegRegistry is AccessControlEnumerable {
         _frozenThetaE9[_cellKey(keccak256("UST"),   6, Direction.Down)] = 33_521;
         _frozenThetaE9[_cellKey(keccak256("USDC"), 24, Direction.Down)] = 29_810;
         _frozenThetaE9[_cellKey(keccak256("USDC"),  6, Direction.Down)] = 16_988;
+
+        // RB15: 14 dòng cảnh báo do mô hình đóng băng sinh ra (sample_data/alerts.json). Publisher không tự bịa được
+        // cảnh báo, kể cả khi đã biết kết quả: mọi trường do mô hình sinh ra phải khớp đúng một dòng ở đây.
+        // evidenceCid không nằm trong khoá vì CID sinh ra lúc mã hoá bằng chứng khi công bố.
+        _frozenAlert[_alertKey(keccak256("UST"), 1652022000, 24, Direction.Down, 4027313, 15256, -24)] = true; // localId 0
+        _frozenAlert[_alertKey(keccak256("UST"), 1652065200, 24, Direction.Down, 206683, 15256, -49)] = true; // localId 1
+        _frozenAlert[_alertKey(keccak256("UST"), 1652086800, 24, Direction.Down, 275424, 15256, -55)] = true; // localId 2
+        _frozenAlert[_alertKey(keccak256("UST"), 1652097600, 24, Direction.Down, 327195, 15256, -55)] = true; // localId 3
+        _frozenAlert[_alertKey(keccak256("UST"), 1652104800, 24, Direction.Down, 519434, 15256, -97)] = true; // localId 4
+        _frozenAlert[_alertKey(keccak256("USDC"), 1678489200, 24, Direction.Down, 7512500, 29810, -67)] = true; // localId 5
+        _frozenAlert[_alertKey(keccak256("USDC"), 1678496400, 24, Direction.Down, 14905040, 29810, -56)] = true; // localId 6
+        _frozenAlert[_alertKey(keccak256("UST"), 1652022000, 6, Direction.Down, 70598, 33521, -24)] = true; // localId 7
+        _frozenAlert[_alertKey(keccak256("UST"), 1652065200, 6, Direction.Down, 34337, 33521, -49)] = true; // localId 8
+        _frozenAlert[_alertKey(keccak256("UST"), 1652086800, 6, Direction.Down, 122616, 33521, -55)] = true; // localId 9
+        _frozenAlert[_alertKey(keccak256("UST"), 1652097600, 6, Direction.Down, 503056, 33521, -55)] = true; // localId 10
+        _frozenAlert[_alertKey(keccak256("UST"), 1652104800, 6, Direction.Down, 373588, 33521, -97)] = true; // localId 11
+        _frozenAlert[_alertKey(keccak256("USDC"), 1678489200, 6, Direction.Down, 3203788, 16988, -67)] = true; // localId 12
+        _frozenAlert[_alertKey(keccak256("USDC"), 1678496400, 6, Direction.Down, 6724048, 16988, -56)] = true; // localId 13
     }
 
     /// @notice Công bố một cảnh báo (pha 1). Kết quả còn Pending cho tới khi attestOutcome.
@@ -97,6 +116,7 @@ contract DepegRegistry is AccessControlEnumerable {
         require(scoreE9 >= thetaE9, "diem thap hon nguong");
         uint256 cidLength = bytes(evidenceCid).length;
         require(cidLength > 0 && cidLength <= MAX_CID_LENGTH, "evidenceCid khong hop le");
+        _requireFrozenAlert(coinHash, predTs, horizonH, dir, scoreE9, thetaE9, devSignedBps);
 
         {
             bytes32 key = keccak256(abi.encode(coin, predTs, horizonH, dir));
@@ -145,6 +165,23 @@ contract DepegRegistry is AccessControlEnumerable {
     function _requireFrozenTheta(bytes32 coinHash, uint8 horizonH, Direction dir, uint64 thetaE9) private view {
         uint64 frozenTheta = _frozenThetaE9[_cellKey(coinHash, horizonH, dir)];
         require(frozenTheta != 0 && thetaE9 == frozenTheta, "nguong khong khop mo hinh");
+    }
+
+    /// @dev RB15: cảnh báo phải là một dòng của mô hình đóng băng. `virtual` chỉ để test thay bằng luật lỏng hơn
+    ///      (DepegRegistryTestCells) khi thử các ràng buộc khác; contract deploy không ghi đè hàm này.
+    function _requireFrozenAlert(
+        bytes32 coinHash, uint64 predTs, uint8 horizonH, Direction dir, uint64 scoreE9, uint64 thetaE9, int32 devSignedBps
+    ) internal view virtual {
+        require(
+            _frozenAlert[_alertKey(coinHash, predTs, horizonH, dir, scoreE9, thetaE9, devSignedBps)],
+            "canh bao khong thuoc mo hinh"
+        );
+    }
+
+    function _alertKey(
+        bytes32 coinHash, uint64 predTs, uint8 horizonH, Direction dir, uint64 scoreE9, uint64 thetaE9, int32 devSignedBps
+    ) internal pure returns (bytes32) {
+        return keccak256(abi.encode(coinHash, predTs, horizonH, dir, scoreE9, thetaE9, devSignedBps));
     }
 
     function _cellKey(bytes32 coinHash, uint8 horizonH, Direction dir) internal pure returns (bytes32) {
