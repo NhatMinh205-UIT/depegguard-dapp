@@ -40,7 +40,7 @@ contract RegistryPublishTest is RegistryFixture {
 
     function test_alertId_bat_dau_tu_1_va_tang_dan() public {
         for (uint64 i = 0; i < 5; i++) {
-            assertEq(_publishAt(PRED_TS + i, HORIZON, DOWN), uint256(i) + 1);
+            assertEq(_publishAt(PRED_TS + i * 1 hours, HORIZON, DOWN), uint256(i) + 1);
         }
         assertEq(reg.getAlertsByCoin(COIN).length, 5);
         assertEq(reg.getAlertsByCoin("USDC").length, 0);
@@ -70,30 +70,41 @@ contract RegistryPublishTest is RegistryFixture {
 
     // --- RB2: thang điểm và ngưỡng -----------------------------------------------------------------------
 
-    function testFuzz_RB2_diem_va_nguong(uint64 score, uint64 theta) public {
-        if (score > SCALE || theta > SCALE) {
+    /// Ngưỡng đã cố định theo ô (RB13), nên fuzz điểm với đúng ngưỡng THETA của ô UST 24h Down.
+    function testFuzz_RB2_diem(uint64 score) public {
+        if (score > SCALE) {
             _expectReason("diem hoac nguong vuot thang");
-        } else if (score < theta) {
+        } else if (score < THETA) {
             _expectReason("diem thap hon nguong");
         }
-        uint256 id = _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, score, theta, DEV, CID);
-        if (score <= SCALE && theta <= SCALE && score >= theta) {
+        uint256 id = _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, score, THETA, DEV, CID);
+        if (score <= SCALE && score >= THETA) {
             DepegRegistry.Alert memory a = reg.getAlert(id);
             assertEq(a.scoreE9, score);
-            assertEq(a.thetaE9, theta);
+            assertEq(a.thetaE9, THETA);
         }
     }
 
+    /// Ngưỡng khai khác ngưỡng của ô: vượt thang thì lỗi thang, còn lại là lỗi không khớp mô hình (RB13).
+    function testFuzz_RB2_RB13_nguong(uint64 theta) public {
+        if (theta > SCALE) {
+            _expectReason("diem hoac nguong vuot thang");
+        } else if (theta != THETA) {
+            _expectReason("nguong khong khop mo hinh");
+        }
+        uint256 id = _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, SCORE, theta, DEV, CID);
+        if (theta == THETA) assertEq(reg.getAlert(id).thetaE9, THETA);
+    }
+
     function test_RB2_bien() public {
-        _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, SCALE, SCALE, DEV, CID);          // đúng bằng thang
-        _publishAs(publisher, COIN, PRED_TS + 1, HORIZON, DOWN, 5, 5, DEV, CID);              // score == theta
-        _publishAs(publisher, COIN, PRED_TS + 2, HORIZON, DOWN, 0, 0, DEV, CID);              // 0 / 0
+        _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, SCALE, THETA, DEV, CID);                // điểm đúng bằng thang
+        _publishAs(publisher, COIN, PRED_TS + 1 hours, HORIZON, DOWN, THETA, THETA, DEV, CID);      // score == theta
         _expectReason("diem hoac nguong vuot thang");
-        _publishAs(publisher, COIN, PRED_TS + 3, HORIZON, DOWN, SCALE + 1, 0, DEV, CID);
+        _publishAs(publisher, COIN, PRED_TS + 3 hours, HORIZON, DOWN, SCALE + 1, THETA, DEV, CID);
         _expectReason("diem hoac nguong vuot thang");
-        _publishAs(publisher, COIN, PRED_TS + 3, HORIZON, DOWN, SCALE, SCALE + 1, DEV, CID);
+        _publishAs(publisher, COIN, PRED_TS + 3 hours, HORIZON, DOWN, SCALE, SCALE + 1, DEV, CID);
         _expectReason("diem thap hon nguong");
-        _publishAs(publisher, COIN, PRED_TS + 3, HORIZON, DOWN, 15_255, 15_256, DEV, CID);
+        _publishAs(publisher, COIN, PRED_TS + 3 hours, HORIZON, DOWN, THETA - 1, THETA, DEV, CID);
     }
 
     // --- RB3: horizon --------------------------------------------------------------------------------------
@@ -108,11 +119,20 @@ contract RegistryPublishTest is RegistryFixture {
     // --- RB4: coin -----------------------------------------------------------------------------------------
 
     function test_RB4_nam_coin_hop_le() public {
+        // Cả 5 coin đều qua bước kiểm coin. Chỉ UST và USDC có ngưỡng của mô hình (RB13),
+        // 3 coin còn lại dừng ở bước kiểm ngưỡng chứ không phải "coin khong hop le".
         string[5] memory coins = ["DAI", "USDC", "USDT", "USDe", "UST"];
         for (uint256 i = 0; i < coins.length; i++) {
-            uint256 id = _publishAs(publisher, coins[i], PRED_TS, HORIZON, DOWN, SCORE, THETA, DEV, CID);
-            assertEq(reg.getAlert(id).coin, coins[i]);
-            assertEq(reg.getAlertsByCoin(coins[i]).length, 1);
+            uint64 theta = _thetaFor(coins[i], HORIZON, DOWN);
+            if (theta == 0) {
+                _expectReason("nguong khong khop mo hinh");
+                _publishAs(publisher, coins[i], PRED_TS, HORIZON, DOWN, SCORE, THETA, DEV, CID);
+                assertEq(reg.getAlertsByCoin(coins[i]).length, 0);
+            } else {
+                uint256 id = _publishAs(publisher, coins[i], PRED_TS, HORIZON, DOWN, SCORE, theta, DEV, CID);
+                assertEq(reg.getAlert(id).coin, coins[i]);
+                assertEq(reg.getAlertsByCoin(coins[i]).length, 1);
+            }
         }
     }
 
@@ -155,6 +175,7 @@ contract RegistryPublishTest is RegistryFixture {
     function testFuzz_RB5_trung_khoa_bi_chan(uint64 predTs, uint8 hSel, bool up) public {
         uint8 h = _horizonFrom(hSel);
         DepegRegistry.Direction dir = up ? UP : DOWN;
+        predTs = (predTs / 1 hours) * 1 hours; // RB14
         uint256 id = _publishAt(predTs, h, dir);
         _expectReason("canh bao da ton tai");
         _publishAt(predTs, h, dir);
@@ -164,17 +185,17 @@ contract RegistryPublishTest is RegistryFixture {
 
     function test_RB5_doi_mot_thanh_phan_khoa_thi_khong_trung() public {
         _publishValid();
-        _publishAt(PRED_TS + 1, HORIZON, DOWN);                                               // đổi predTs
+        _publishAt(PRED_TS + 1 hours, HORIZON, DOWN);                                         // đổi predTs (giờ khác)
         _publishAt(PRED_TS, 6, DOWN);                                                         // đổi horizon
         _publishAt(PRED_TS, HORIZON, UP);                                                     // đổi hướng
-        _publishAs(publisher, "USDC", PRED_TS, HORIZON, DOWN, SCORE, THETA, DEV, CID);        // đổi coin
+        _publishAs(publisher, "USDC", PRED_TS, HORIZON, DOWN, SCORE, 29_810, DEV, CID);       // đổi coin
         assertEq(reg.getAlertsByCoin(COIN).length, 4);
     }
 
     function test_RB5_truong_ngoai_khoa_khong_lam_khac_khoa() public {
         _publishValid();
         _expectReason("canh bao da ton tai");
-        _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, 9_999_999, 1, 0, "bafy-khac");
+        _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, 9_999_999, THETA, 0, "bafy-khac");
     }
 
     // --- thứ tự kiểm --------------------------------------------------------------------------------------------
@@ -191,6 +212,26 @@ contract RegistryPublishTest is RegistryFixture {
 
     function test_thu_tu_kiem_diem_truoc_cid() public {
         _expectReason("diem thap hon nguong");
+        _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, 1, THETA, DEV, "");
+    }
+
+    function test_thu_tu_kiem_horizon_truoc_predTs() public {
+        _expectReason("horizon phai la 1, 6 hoac 24");
+        _publishAs(publisher, COIN, PRED_TS + 1, 12, DOWN, SCORE, THETA, DEV, CID);
+    }
+
+    function test_thu_tu_kiem_predTs_truoc_thang_diem() public {
+        _expectReason("predTs phai tron gio");
+        _publishAs(publisher, COIN, PRED_TS + 1, HORIZON, DOWN, SCALE + 1, SCALE + 1, DEV, CID);
+    }
+
+    function test_thu_tu_kiem_thang_truoc_nguong_mo_hinh() public {
+        _expectReason("diem hoac nguong vuot thang");
+        _publishAs(publisher, "DAI", PRED_TS, HORIZON, DOWN, SCALE + 1, 1, DEV, CID);
+    }
+
+    function test_thu_tu_kiem_nguong_mo_hinh_truoc_diem() public {
+        _expectReason("nguong khong khop mo hinh");
         _publishAs(publisher, COIN, PRED_TS, HORIZON, DOWN, 1, 2, DEV, "");
     }
 

@@ -101,7 +101,7 @@ describe("DepegRegistry v2 qua Ignition", async () => {
   it("RB9 trên luồng thật: publisher đổi sang verifier không tự xác minh cảnh báo của mình", async () => {
     const row = ALERTS[0];
     const hash = await registry.write.publishAlert(
-      [row.coin, BigInt(row.predTs) + 1n, row.horizonH, DIR[row.dir], BigInt(row.scoreE9), BigInt(row.thetaE9),
+      [row.coin, BigInt(row.predTs) + 3600n, row.horizonH, DIR[row.dir], BigInt(row.scoreE9), BigInt(row.thetaE9),
         row.devSignedBps, "bafy-rb9"],
       { account: publisher.account },
     );

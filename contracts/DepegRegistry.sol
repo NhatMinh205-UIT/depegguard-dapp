@@ -61,6 +61,7 @@ contract DepegRegistry is AccessControlEnumerable {
     mapping(bytes32 => bool) private _seen;            // chống trùng: keccak256(coin, predTs, horizonH, dir)
     mapping(bytes32 => bool) private _validCoin;       // keccak256(bytes(coin)) của 5 coin hợp lệ
     mapping(bytes32 => uint256[]) private _byCoin;     // keccak256(bytes(coin)) => danh sách alertId
+    mapping(bytes32 => uint64) internal _frozenThetaE9; // keccak256(coinHash, horizonH, dir) => ngưỡng của mô hình đóng băng
     uint256 private _nextId = 1;                       // alertId đầu tiên là 1
     bytes32 private _codeTreeSha256;
     bytes32 private _xySha256;
@@ -72,6 +73,13 @@ contract DepegRegistry is AccessControlEnumerable {
         _validCoin[keccak256("USDT")] = true;
         _validCoin[keccak256("USDe")] = true;
         _validCoin[keccak256("UST")]  = true;
+
+        // RB13: ngưỡng theta (FPR 1%) của mô hình đã đóng băng, cùng nguồn với provenance
+        // (sample_data/alerts.json, cột thetaE9). Ô (coin, horizon, hướng) nào không có ở đây thì không công bố được.
+        _frozenThetaE9[_cellKey(keccak256("UST"),  24, Direction.Down)] = 15_256;
+        _frozenThetaE9[_cellKey(keccak256("UST"),   6, Direction.Down)] = 33_521;
+        _frozenThetaE9[_cellKey(keccak256("USDC"), 24, Direction.Down)] = 29_810;
+        _frozenThetaE9[_cellKey(keccak256("USDC"),  6, Direction.Down)] = 16_988;
     }
 
     /// @notice Công bố một cảnh báo (pha 1). Kết quả còn Pending cho tới khi attestOutcome.
@@ -82,7 +90,10 @@ contract DepegRegistry is AccessControlEnumerable {
         bytes32 coinHash = keccak256(bytes(coin));
         require(_validCoin[coinHash], "coin khong hop le");
         require(horizonH == 1 || horizonH == 6 || horizonH == 24, "horizon phai la 1, 6 hoac 24");
+        // RB14: mô hình dự báo theo giờ, predTs phải tròn giờ; đổi vài giây không lách được chống trùng (RB5).
+        require(predTs % 1 hours == 0, "predTs phai tron gio");
         require(scoreE9 <= SCORE_SCALE && thetaE9 <= SCORE_SCALE, "diem hoac nguong vuot thang");
+        _requireFrozenTheta(coinHash, horizonH, dir, thetaE9);
         require(scoreE9 >= thetaE9, "diem thap hon nguong");
         uint256 cidLength = bytes(evidenceCid).length;
         require(cidLength > 0 && cidLength <= MAX_CID_LENGTH, "evidenceCid khong hop le");
@@ -127,6 +138,17 @@ contract DepegRegistry is AccessControlEnumerable {
         a.outcome = confirmed ? Outcome.ConfirmedDepeg : Outcome.NoDepeg;
         a.realizedDevBps = realizedDevBps;
         emit OutcomeAttested(alertId, a.outcome, realizedDevBps);
+    }
+
+    /// @dev RB13: publisher không tự chọn ngưỡng; thetaE9 phải đúng ngưỡng của mô hình đóng băng cho ô này.
+    ///      Tách khỏi publishAlert để tránh "stack too deep".
+    function _requireFrozenTheta(bytes32 coinHash, uint8 horizonH, Direction dir, uint64 thetaE9) private view {
+        uint64 frozenTheta = _frozenThetaE9[_cellKey(coinHash, horizonH, dir)];
+        require(frozenTheta != 0 && thetaE9 == frozenTheta, "nguong khong khop mo hinh");
+    }
+
+    function _cellKey(bytes32 coinHash, uint8 horizonH, Direction dir) internal pure returns (bytes32) {
+        return keccak256(abi.encode(coinHash, horizonH, dir));
     }
 
     function getAlert(uint256 alertId) external view returns (Alert memory) {

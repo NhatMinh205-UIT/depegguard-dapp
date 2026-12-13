@@ -5,6 +5,21 @@ import {Test} from "forge-std/Test.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
 import {DepegRegistry} from "../../contracts/DepegRegistry.sol";
 
+/// @notice Registry thật + các ô ngưỡng CHỈ DÙNG TRONG TEST (RB13).
+/// @dev Mô hình đóng băng chỉ có 4 ô (UST/USDC × 6h/24h × Down). Để vẫn phủ được nhánh Up của attestOutcome
+///      và horizon 1h, test thêm vài ô giả cho UST. Logic kiểm tra giữ nguyên của DepegRegistry.
+///      Test RB13 trên contract thật (không có các ô này) nằm ở RegistryThreshold.t.sol.
+contract DepegRegistryTestCells is DepegRegistry {
+    uint64 internal constant TEST_ONLY_THETA = 10_000;
+
+    constructor() {
+        _frozenThetaE9[_cellKey(keccak256("UST"), 1, Direction.Down)] = TEST_ONLY_THETA;
+        _frozenThetaE9[_cellKey(keccak256("UST"), 1, Direction.Up)] = TEST_ONLY_THETA;
+        _frozenThetaE9[_cellKey(keccak256("UST"), 6, Direction.Up)] = TEST_ONLY_THETA;
+        _frozenThetaE9[_cellKey(keccak256("UST"), 24, Direction.Up)] = TEST_ONLY_THETA;
+    }
+}
+
 /// @notice Fixture dùng chung cho test Solidity của DepegRegistry v2 (G1-a, docs/KE_HOACH_CHOT_2026-11-14.md §G.1).
 /// @dev Mỗi test (và mỗi lượt fuzz) bắt đầu lại từ trạng thái sau setUp().
 ///      Ba ví admin / publisher / verifier tách riêng (RB12). Thời gian chuỗi đặt sau năm 2022 để dữ liệu replay
@@ -39,7 +54,7 @@ abstract contract RegistryFixture is Test {
     function setUp() public virtual {
         vm.warp(NOW);
         vm.prank(admin);
-        reg = new DepegRegistry();
+        reg = new DepegRegistryTestCells();
         PUBLISHER_ROLE = reg.PUBLISHER_ROLE();
         VERIFIER_ROLE = reg.VERIFIER_ROLE();
         vm.startPrank(admin);
@@ -63,7 +78,21 @@ abstract contract RegistryFixture is Test {
     }
 
     function _publishAt(uint64 predTs, uint8 horizonH, DepegRegistry.Direction dir) internal returns (uint256) {
-        return _publishAs(publisher, COIN, predTs, horizonH, dir, SCORE, THETA, DEV, CID);
+        return _publishAs(publisher, COIN, predTs, horizonH, dir, SCORE, _thetaFor(COIN, horizonH, dir), DEV, CID);
+    }
+
+    /// Ngưỡng đúng cho một ô (RB13): 4 ô của mô hình đóng băng (viết lại độc lập với contract)
+    /// cộng các ô chỉ có trong DepegRegistryTestCells. Ô không có thì trả 0.
+    function _thetaFor(string memory coin, uint8 h, DepegRegistry.Direction dir) internal pure returns (uint64) {
+        bytes32 c = keccak256(bytes(coin));
+        if (dir == DepegRegistry.Direction.Down) {
+            if (c == keccak256("UST") && h == 24) return 15_256;
+            if (c == keccak256("UST") && h == 6) return 33_521;
+            if (c == keccak256("USDC") && h == 24) return 29_810;
+            if (c == keccak256("USDC") && h == 6) return 16_988;
+        }
+        if (c == keccak256("UST") && (h == 1 || h == 6 || h == 24)) return 10_000; // ô chỉ có trong test
+        return 0;
     }
 
     function _attestAs(address who, uint256 alertId, int32 realized) internal {

@@ -85,7 +85,7 @@ contract RegistryAttestTest is RegistryFixture {
 
     function testFuzz_RB6_bien_thoi_gian(uint32 ahead, uint8 hSel, int32 realized) public {
         uint8 h = _horizonFrom(hSel);
-        uint64 predTs = uint64(block.timestamp) + uint64(ahead);
+        uint64 predTs = ((uint64(block.timestamp) + uint64(ahead)) / 1 hours) * 1 hours; // RB14
         uint256 id = _publishAt(predTs, h, DOWN);
         uint256 opensAt = uint256(predTs) + uint256(h) * 1 hours;
 
@@ -135,14 +135,14 @@ contract RegistryAttestTest is RegistryFixture {
         int32[7] memory downCases = [int32(-100), -99, -101, 0, 100, type(int32).min, type(int32).max];
         bool[7] memory downConfirmed = [true, false, true, false, false, true, false];
         for (uint256 i = 0; i < downCases.length; i++) {
-            uint256 id = _publishAt(PRED_TS + uint64(i), HORIZON, DOWN);
+            uint256 id = _publishAt(PRED_TS + uint64(i) * 1 hours, HORIZON, DOWN);
             _attestAs(verifier, id, downCases[i]);
             assertEq(reg.getAlert(id).outcome == DepegRegistry.Outcome.ConfirmedDepeg, downConfirmed[i]);
         }
         int32[7] memory upCases = [int32(100), 99, 101, 0, -100, type(int32).max, type(int32).min];
         bool[7] memory upConfirmed = [true, false, true, false, false, true, false];
         for (uint256 i = 0; i < upCases.length; i++) {
-            uint256 id = _publishAt(PRED_TS + uint64(i), HORIZON, UP);
+            uint256 id = _publishAt(PRED_TS + uint64(i) * 1 hours, HORIZON, UP);
             _attestAs(verifier, id, upCases[i]);
             assertEq(reg.getAlert(id).outcome == DepegRegistry.Outcome.ConfirmedDepeg, upConfirmed[i]);
         }
